@@ -24,9 +24,7 @@ use App\Leaf\XSSHelpers;
  * @return string
  */
 
- if(!class_exists('App\Leaf\XSSHelpers')){
-    require_once '/var/www/html/app/Leaf/XSSHelpers.php';
-}
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 function smarty_modifier_sanitizeRichtext($in)
 {
