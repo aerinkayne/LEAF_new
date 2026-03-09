@@ -24,8 +24,6 @@ use App\Leaf\XSSHelpers;
  * @return string
  */
 
-require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
-
 function smarty_modifier_sanitizeRichtext($in)
 {
     return XSSHelpers::sanitizeHTMLRich($in);
