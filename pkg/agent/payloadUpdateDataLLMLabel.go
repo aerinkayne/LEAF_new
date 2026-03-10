@@ -118,7 +118,7 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 		data[payload.WriteIndicatorID] = cleanResponse
 		err = a.UpdateRecord(task.SiteURL, recordID, data)
 		if err != nil {
-			task.HandleError(0, "updateDataLLMLabel:", err)
+			task.HandleError(0, "updateDataLLMLabel:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 		}
 
 	}

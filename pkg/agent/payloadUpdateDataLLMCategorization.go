@@ -64,7 +64,7 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 
 	payload.Context = strings.TrimSpace(payload.Context)
 	if payload.Context != "" {
-		payload.Context += "\n"
+		payload.Context += "\n\n"
 	}
 
 	for recordID, record := range records {
@@ -122,7 +122,7 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 			data[payload.WriteIndicatorID] = cleanResponse
 			err = a.UpdateRecord(task.SiteURL, recordID, data)
 			if err != nil {
-				task.HandleError(0, "updateDataLLMCategorization:", err)
+				task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 			}
 		} else {
 			task.HandleError(recordID, "updateDataLLMCategorization:", fmt.Errorf("LLM invalid output: '%v' TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))

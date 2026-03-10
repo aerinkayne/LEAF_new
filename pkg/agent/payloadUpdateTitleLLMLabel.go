@@ -109,7 +109,7 @@ func (a Agent) updateTitleLLMLabel(task *Task, payload UpdateTitleLLMLabelPayloa
 
 		err = a.UpdateTitle(task.SiteURL, recordID, cleanResponse)
 		if err != nil {
-			task.HandleError(0, "updateTitleLLMLabel:", err)
+			task.HandleError(0, "updateTitleLLMLabel:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 		}
 
 	}

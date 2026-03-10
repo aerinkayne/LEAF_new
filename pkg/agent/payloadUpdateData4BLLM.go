@@ -104,7 +104,7 @@ func (a Agent) updateData4BLLM(task *Task, payload UpdateData4BLLMPayload) {
 		data[payload.WriteIndicatorID] = cleanResponse
 		err = a.UpdateRecord(task.SiteURL, recordID, data)
 		if err != nil {
-			task.HandleError(0, "updateData4BLLM:", err)
+			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 		}
 
 	}
