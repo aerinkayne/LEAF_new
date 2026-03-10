@@ -56,7 +56,7 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 
 	payload.Context = strings.TrimSpace(payload.Context)
 	if payload.Context != "" {
-		payload.Context += "\n"
+		payload.Context += "\n\n"
 	}
 
 	for recordID, record := range records {
@@ -66,35 +66,31 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 		}
 
 		// Get response from LLM
-		prompt := Message{
-			Role:    "user",
-			Content: payload.Context + "Label the following text. The label must be less than 50 characters.",
-		}
-		context := ""
+		fieldContext := ""
 		inputLength := 0
 		for _, indicatorID := range payload.ReadIndicatorIDs {
 			iiD := strconv.Itoa(indicatorID)
 			if strings.TrimSpace(record.S1["id"+iiD]) != "" {
-				context += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
+				fieldContext += "\n\n\"" + indicators[indicatorID].Name + "\": " + record.S1["id"+iiD]
 				inputLength += len(record.S1["id"+iiD])
 			}
 		}
-		context = strings.TrimSpace(context)
+		fieldContext = strings.TrimSpace(fieldContext)
+
+		prompt := Message{
+			Role:    "user",
+			Content: payload.Context + "Label the following text. The label must be less than 50 characters.\n\n" + fieldContext,
+		}
 
 		// Skip record if input is empty
 		if inputLength == 0 {
 			continue
 		}
 
-		input := Message{
-			Role:    "user",
-			Content: context,
-		}
-
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt, input,
+				prompt,
 			},
 			MaxCompletionTokens: 50,
 		}

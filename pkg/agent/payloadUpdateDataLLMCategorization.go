@@ -74,28 +74,25 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 		}
 
 		// Get response from LLM
-		prompt := Message{
-			Role:    "user",
-			Content: payload.Context + "Categorize the following text. Only respond with one of these categories:\n" + categories,
-		}
-		context := ""
+		fieldContext := ""
 		for _, indicatorID := range payload.ReadIndicatorIDs {
 			iiD := strconv.Itoa(indicatorID)
 			if strings.TrimSpace(record.S1["id"+iiD]) != "" {
-				context += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
+				fieldContext += "\n\n\"" + indicators[indicatorID].Name + "\": " + record.S1["id"+iiD]
 			}
 		}
-		context = strings.TrimSpace(context)
+		fieldContext = strings.TrimSpace(fieldContext)
 
-		input := Message{
-			Role:    "user",
-			Content: context,
+		prompt := Message{
+			Role: "user",
+			Content: payload.Context + "Categorize the following answer. Consider the best response and only respond with one category:\n" +
+				categories + fieldContext,
 		}
 
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt, input,
+				prompt,
 			},
 			MaxCompletionTokens: 50,
 		}
