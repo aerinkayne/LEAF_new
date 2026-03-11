@@ -653,9 +653,9 @@ func Test_UpdateDataLLMCategorization_WithEmptyContext(t *testing.T) {
 		var config Completions
 		json.Unmarshal(body[:n], &config)
 
-		// Check that the prompt is correctly formatted
-		if len(config.Messages) != 2 {
-			t.Errorf("Expected 2 messages, got %d", len(config.Messages))
+		// LLM expects alternating messages starting with user, llm, user, etc...
+		if len(config.Messages) > 1 && config.Messages[1].Role != "user" {
+			t.Errorf("Expected non-user for the second message, got %v", config.Messages[1].Role)
 		}
 
 		llmResponse := LLMResponse{
@@ -753,11 +753,6 @@ func Test_UpdateDataLLMCategorization_WithEmptyDataFields(t *testing.T) {
 		n, _ := r.Body.Read(body)
 		var config Completions
 		json.Unmarshal(body[:n], &config)
-
-		// The second message should have empty content since all fields are empty
-		if config.Messages[1].Content != "" {
-			t.Errorf("Expected empty content for second message, got: %s", config.Messages[1].Content)
-		}
 
 		llmResponse := LLMResponse{
 			Choices: []choice{

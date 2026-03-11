@@ -528,13 +528,14 @@ func TestUpdateDataLLMLabel_WithContext(t *testing.T) {
 
 	agent.updateDataLLMLabel(&task, payload)
 
-	// Verify that context was included in the first message
-	if len(capturedConfig.Messages) < 2 {
-		t.Error("Expected at least 2 messages in LLM config")
+	// Verify that the LLM content was compiled in the expected format
+	if len(capturedConfig.Messages) != 1 {
+		t.Errorf("Expected 1 messages in LLM config, got %v", len(capturedConfig.Messages))
 		return
 	}
 
-	expectedContext := "This is custom context\nLabel the following text. The label must be less than 50 characters."
+	expectedContext := "This is custom context\n\nLabel the following text. The label must be less than 50 characters." +
+		"\n\n\"Field1\": Test data"
 	if capturedConfig.Messages[0].Content != expectedContext {
 		t.Errorf("Expected context '%s', got '%s'", expectedContext, capturedConfig.Messages[0].Content)
 	}
