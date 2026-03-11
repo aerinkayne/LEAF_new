@@ -7,7 +7,6 @@ import './LEAF_FormEditor.scss';
 export default {
     data() {
         return {
-            LEAF_DOMAIN: LEAF_DOMAIN,
             APIroot: APIroot,
             libsPath: libsPath,
             orgchartPath: orgchartPath,
@@ -16,7 +15,6 @@ export default {
             ajaxResponseMessage: '',
 
             siteSettings: {},
-            platformReport: 'platform/privacy/open/report.php?report=32wmT',
             secureStatusText: 'LEAF-Secure Certified',
             secureBtnText: 'View Details',
             secureBtnLink: '',

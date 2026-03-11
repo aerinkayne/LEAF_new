@@ -67,7 +67,7 @@ export default {
             defaultValue: this.decodeAndStripHTML(this.dialogData?.indicator?.default || ''),
             required: parseInt(this.dialogData?.indicator?.required) === 1 || false,
             is_sensitive: parseInt(this.dialogData?.indicator?.is_sensitive) === 1 || false,
-            savedPHI_Types: this.dialogData?.indicator?.phiTypes ?? [],
+            savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? 0,
             parentID: this.dialogData?.parentID || null,
             //used here for new questions.  compared against undefined since it can be 0
             sort: this.dialogData?.indicator?.sort !== undefined ? parseInt(this.dialogData?.indicator.sort) : null,
@@ -914,7 +914,7 @@ export default {
                 <sensitive-indicator
                     :indicatorID="indicatorID"
                     :indicatorSensitive="isCurrentlySensitive"
-                    :savedPHI_Types="savedPHI_Types">
+                    :savedPrivacyRequestID="savedPrivacyRequestID">
                 </sensitive-indicator>
             </template>
             <button v-if="isEditingModal" type="button" aria-controls="indicator_advanced_attributes" :aria-expanded="showAdditionalOptions"

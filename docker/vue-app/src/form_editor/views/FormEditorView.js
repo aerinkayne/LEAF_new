@@ -37,7 +37,7 @@ export default {
             ariaStatusFormDisplay: '',
             focusAfterFormUpdateSelector: null,
             indicatorsInWorkflow: {},
-            selectableTypesPHI: {},
+            privacyRequests: {},
         }
     },
     components: {
@@ -82,7 +82,7 @@ export default {
             vm.setDefaultAjaxResponseMessage();
             vm.getFileManagerTextFiles();
             vm.getWorkflowIndicators();
-            vm.getPHI_typesReport();
+            vm.getPrivacyRequests();
             if(!vm.appIsLoadingCategories && vm.queryID) {
                 vm.getFormFromQueryParam();
             }
@@ -110,7 +110,7 @@ export default {
             noForm: computed(() => this.noForm),
             mainFormID: computed(() => this.mainFormID),
             indicatorsInWorkflow: computed(() => this.indicatorsInWorkflow),
-            selectableTypesPHI: computed(() => this.selectableTypesPHI),
+            privacyRequests: computed(() => this.privacyRequests),
 
             getFormByCategoryID: this.getFormByCategoryID,
             editAdvancedOptions: this.editAdvancedOptions,
@@ -260,25 +260,30 @@ export default {
          * @returns {Object} of records from platform report.
          * Uses local mock data if domain is host.docker.internal
          */
-        getPHI_typesReport() {
-            if (this.LEAF_DOMAIN = 'https://host.docker.internal/') {
-                this.selectableTypesPHI = {
-                    'type_1': 'Type 1 (dev mode)',
-                    'type_2': 'Type 2 (dev mode)',
-                }
+        getPrivacyRequests() {
+            //TODO: NOTE: this will need to be updated to reflect a specific workflow step
+            const otherRequestID = 1;
+            const url = '/platform/privacy/api/form/query/?q={"terms":[' +
+                '{"id":"categoryID","operator":"=","match":"form_533f5","gate":"AND"},' +
+                '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
+                '"joins":[],"sort":{},"getData":["1"]}&x-filterData=recordID';
+            try {
+                fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    let arrRequests = [];
+                    for (const record of Object.values(data)) {
+                        if (record.recordID !== otherRequestID) {
+                            arrRequests.push(record)
+                        }
+                    }
+                    arrRequests.sort((a, b) => a.s1['id' + otherRequestID].localeCompare(b.s1['id' + otherRequestID]));
+                    arrRequests.push(data[otherRequestID]);
+                    this.privacyRequests = arrRequests;
+                });
 
-            } else {
-                try {
-                    fetch(`${this.LEAF_DOMAIN}${this.platformReport}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        console.log(data)
-                        //this.selectableTypesPHI = TODO:;
-                    });
-
-                } catch(error) {
-                    console.error('error getting platform report', error);
-                }
+            } catch(error) {
+                console.error('error getting platform report', error);
             }
         },
         /*
