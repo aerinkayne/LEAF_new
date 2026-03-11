@@ -195,13 +195,13 @@ server {
         add_header Content-Type text/plain;
     }
 
-    # Block executable content from public files directories.
-    location ~* ^/.+/files/.*\.(php|exe)$ {
+    # Block executable content from public files directories without intercepting API routes.
+    location ~* ^/(?!.*?/api/(?:system|form)/files(?:/|$)).+/files/.*\.(php|exe)$ {
         deny all;
     }
 
-    # Prevent MIME-sniffing attacks on public files directories.
-    location ~* ^/.+/files/ {
+    # Prevent MIME-sniffing attacks on public files directories without intercepting API routes.
+    location ~* ^/(?!.*?/api/(?:system|form)/files(?:/|$)).+/files/ {
         add_header X-Content-Type-Options "nosniff" always;
     }
 
