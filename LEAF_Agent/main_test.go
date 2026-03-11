@@ -1,4 +1,4 @@
-package main
+package main_test
 
 import (
 	"log"
@@ -43,22 +43,26 @@ func (w *testWorker) run(prompt agent.Completions) (agent.LLMResponse, error) {
 	return w.agent.GetLLMResponse(prompt)
 }
 
+var testPrompts map[string][]agent.Message = map[string][]agent.Message{
+	"categorization": {
+		{
+			Role: "user",
+			Content: "Categorize the following answer. Consider the best response and only respond with one category:\n" +
+				"- Consultation\n" +
+				"- Technical Issue\n" +
+				"- Idea\n" +
+				"\n" +
+				"It would be great if this could make coffee",
+		},
+	},
+}
+
 func TestLLMAPIResponse(t *testing.T) {
 	worker := newTestWorker()
 
 	prompt := agent.Completions{
-		Model: "gemma-3-4b-it-qat-q4_0",
-		Messages: []agent.Message{
-			{
-				Role: "user",
-				Content: "Categorize the following answer. Consider the best response and only respond with one category:\n" +
-					"- Consultation\n" +
-					"- Technical Issue\n" +
-					"- Idea\n" +
-					"\n" +
-					"It would be great if this could make coffee",
-			},
-		},
+		Model:               "gemma-3-4b-it-qat-q4_0",
+		Messages:            testPrompts["categorization"],
 		MaxCompletionTokens: 50,
 	}
 
@@ -87,18 +91,8 @@ func BenchmarkParallelLLM(b *testing.B) {
 	}
 
 	prompt := agent.Completions{
-		Model: "gemma-3-4b-it-qat-q4_0",
-		Messages: []agent.Message{
-			{
-				Role: "user",
-				Content: "Categorize the following answer. Consider the best response and only respond with one category:\n" +
-					"- Consultation\n" +
-					"- Technical Issue\n" +
-					"- Idea\n" +
-					"\n" +
-					"It would be great if this could make coffee",
-			},
-		},
+		Model:               "gemma-3-4b-it-qat-q4_0",
+		Messages:            testPrompts["categorization"],
 		MaxCompletionTokens: 50,
 	}
 
