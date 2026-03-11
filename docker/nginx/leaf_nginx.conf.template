@@ -195,14 +195,13 @@ server {
         add_header Content-Type text/plain;
     }
 
-    # Restrict uploaded files directory - no PHP or EXE delivery
-    location ~* ^/.+/files/ {
-        # Block PHP and EXE files entirely
-        location ~* \.(php|exe)$ {
-            deny all;
-        }
+    # Block executable content from public files directories.
+    location ~* ^/.+/files/.*\.(php|exe)$ {
+        deny all;
+    }
 
-        # Prevent MIME-sniffing attacks
+    # Prevent MIME-sniffing attacks on public files directories.
+    location ~* ^/.+/files/ {
         add_header X-Content-Type-Options "nosniff" always;
     }
 
