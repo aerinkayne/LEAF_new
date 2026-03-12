@@ -36,7 +36,7 @@ server {
         return 200 "ok api";
         add_header Content-Type text/plain;
     }
-    
+
     location ~ \.php$ {
         try_files $uri $uri/ /index.php =404;
         fastcgi_pass ${LEAF_LARGE_QUERIES_POD}:9000;
@@ -104,7 +104,7 @@ server {
         return 200 "ok api";
         add_header Content-Type text/plain;
     }
-    
+
     location ~ \.php$ {
         try_files $uri $uri/ /index.php =404;
         fastcgi_pass ${LEAF_LARGE_QUERIES_POD}:9000;
@@ -141,7 +141,7 @@ server {
         include fastcgi_params;
         gzip on;
 
-        
+
 
         # debuging
         add_header x-debug-root-script "$document_root$fastcgi_script_name" always;
@@ -153,7 +153,7 @@ server {
 
 
 server {
-   
+
 
     listen ${HTTPS_PORT} ssl http2 default_server;
     #listen [::]:${HTTPS_PORT} ssl http2 default_server;
