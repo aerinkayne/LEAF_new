@@ -654,7 +654,8 @@ func Test_UpdateDataLLMCategorization_WithEmptyContext(t *testing.T) {
 		json.Unmarshal(body[:n], &config)
 
 		// LLM expects alternating messages starting with user, llm, user, etc...
-		if len(config.Messages) > 1 && config.Messages[1].Role != "user" {
+		// Second message shouldn't be "user"
+		if len(config.Messages) > 1 && config.Messages[1].Role == "user" {
 			t.Errorf("Expected non-user for the second message, got %v", config.Messages[1].Role)
 		}
 
