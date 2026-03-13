@@ -22,7 +22,7 @@ var HTTP_HOST = os.Getenv("APP_HTTP_HOST")
 var LLM_API_KEY = os.Getenv("LLM_API_KEY")
 var LLM_CATEGORIZATION_URL = os.Getenv("LLM_CATEGORIZATION_URL")
 
-func Runner(ctxExit context.Context, wg *sync.WaitGroup, task chan agent.Task) {
+func Runner(ctxExit context.Context, wg *sync.WaitGroup, task chan *agent.Task) {
 	for {
 		select {
 		case t := <-task:
@@ -48,7 +48,7 @@ func ProcessTasks(ctxExit context.Context, useLLM bool) {
 	wg := &sync.WaitGroup{}
 	var startTime time.Time
 	var loopDuration int
-	taskChan := make(chan agent.Task)
+	taskChan := make(chan *agent.Task)
 
 	// Start workers
 	// Try to optimize for parallel requests on the LLM host
@@ -78,10 +78,10 @@ func ProcessTasks(ctxExit context.Context, useLLM bool) {
 			log.Println("Error finding tasks:", err)
 		}
 
-		for _, task := range tasks {
-			if (!useLLM && !taskRequiresLLM(task)) || (taskRequiresLLM(task) && useLLM) {
+		for i := range tasks {
+			if (!useLLM && !taskRequiresLLM(tasks[i])) || (taskRequiresLLM(tasks[i]) && useLLM) {
 				wg.Add(1)
-				taskChan <- task
+				taskChan <- &tasks[i] // reference needed for error handling
 
 				select {
 				case <-ctxExit.Done():
@@ -94,6 +94,22 @@ func ProcessTasks(ctxExit context.Context, useLLM bool) {
 		}
 
 		wg.Wait()
+
+		// Check for LLM Constraint Errors
+		// If an issue is found, ask the local admin to adjust the LLM context
+		for _, task := range tasks {
+			if taskRequiresLLM(task) && useLLM {
+				for _, taskError := range task.Errors {
+					if strings.Contains(taskError.Error, agent.ERROR_LLM_CONSTRAINT) {
+						err = leafAgent.RequestContextAmendment(task, taskError.Error)
+						if err != nil {
+							log.Println("ProcessTasks, RequestContextAmendment:", err)
+						}
+						break
+					}
+				}
+			}
+		}
 
 		// Each loop should be completed within 5 minutes to ensure acceptable quality of service
 		loopDuration = int(time.Since(startTime).Seconds())
