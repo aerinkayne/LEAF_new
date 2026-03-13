@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -79,7 +80,17 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 
 		prompt := Message{
 			Role:    "user",
-			Content: payload.Context + "Label the following text. The label must be less than 50 characters.\n\n" + fieldContext,
+			Content: payload.Context + "Consider a label for the following text. The label must be under 50 characters.",
+		}
+
+		model := Message{
+			Role:    "model",
+			Content: "What's the text?",
+		}
+
+		input := Message{
+			Role:    "user",
+			Content: "# Text\n" + strings.TrimSpace(fieldContext),
 		}
 
 		// Skip record if input is empty
@@ -90,14 +101,15 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt,
+				prompt, model, input,
 			},
 			MaxCompletionTokens: 50,
 		}
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "updateDataLLMLabel:", fmt.Errorf("GetLLMResponse: %w", err))
+			task.HandleError(0, "updateDataLLMLabel:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
@@ -106,7 +118,7 @@ func (a Agent) updateDataLLMLabel(task *Task, payload UpdateDataLLMLabelPayload)
 		cleanResponse = scrubber.Sanitize(cleanResponse)
 
 		if len(llmResponse.Choices[0].Message.Content) > 50 {
-			task.HandleError(recordID, "updateDataLLMLabel:", fmt.Errorf("LLM response exceeds 50 character constraint: %v", cleanResponse))
+			task.HandleError(recordID, "updateDataLLMLabel:", fmt.Errorf(ERROR_LLM_CONSTRAINT+": exceeds 50 characters: %v", cleanResponse))
 			return
 		}
 

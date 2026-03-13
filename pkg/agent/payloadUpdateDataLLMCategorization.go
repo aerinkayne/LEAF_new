@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -85,21 +86,32 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 
 		prompt := Message{
 			Role: "user",
-			Content: payload.Context + "Categorize the following answer. Consider the best response and only respond with one category:\n" +
-				categories + fieldContext,
+			Content: payload.Context + "Categorize the following answer. Consider the best option and respond with either:\n" +
+				categories,
+		}
+
+		model := Message{
+			Role:    "model",
+			Content: "What's the answer?",
+		}
+
+		input := Message{
+			Role:    "user",
+			Content: strings.TrimSpace(fieldContext),
 		}
 
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt,
+				prompt, model, input,
 			},
 			MaxCompletionTokens: 50,
 		}
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("GetLLMResponse: %w", err))
+			task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
@@ -122,7 +134,7 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 				task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 			}
 		} else {
-			task.HandleError(recordID, "updateDataLLMCategorization:", fmt.Errorf("LLM invalid output: '%v' TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
+			task.HandleError(recordID, "updateDataLLMCategorization:", fmt.Errorf(ERROR_LLM_CONSTRAINT+": invalid option `%v` TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
 		}
 	}
 }

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -89,7 +90,8 @@ func (a Agent) updateData4BLLM(task *Task, payload UpdateData4BLLMPayload) {
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("GetLLMResponse: %w", err))
+			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
