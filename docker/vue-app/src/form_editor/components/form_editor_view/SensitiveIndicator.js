@@ -2,17 +2,13 @@ export default {
     name: 'sensitive-indicator',
     data() {
         return {
-            inputElID: `sensitiveTypeSelect_${this.indicatorID}`,
-            inputLabelID: `sensitiveTypeSelect_label_${this.indicatorID}`,
+            inputElID: `sensitiveTypeSelect`,
+            inputLabelID: `sensitiveTypeSelect_label`,
             selectedType: this.savedPrivacyRequestID ?? 0,
             newDataElementType: '',
         }
     },
     props: {
-        indicatorID: {
-            type: Number,
-            required: true
-        },
         indicatorSensitive: {
             type: Boolean,
             required: true
@@ -28,6 +24,7 @@ export default {
         'privacyRequests',
         'LEAFS_lastCertified',
         'indicatorAddedTimestamp',
+        'updatePrivacyRequestID',
     ],
     mounted() {
         let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
@@ -84,7 +81,14 @@ export default {
     },
     methods: {
         submitDataElementRequest() {
-            console.log(this.newDataElementType)
+            const privacyElementCategoryID = 'form_3ae23';
+            const title = 'Privacy PHI/PII Data Request';
+            const url = '/platform/privacy/api/form/new';
+            console.log(this.newDataElementType, this.APIroot)
+            let formData = new FormData();
+            formData.append('CSRFToken', this.CSRFToken);
+            formData.append(`num${privacyElementCategoryID}`, 1);
+            formData.append('title', title);
         }
     },
     watch: {
@@ -93,6 +97,7 @@ export default {
             let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
             if(elSave !== null) {
                 elSave.disabled = newVal <= 1;
+                this.updatePrivacyRequestID(this.selectedType);
             }
         }
     },

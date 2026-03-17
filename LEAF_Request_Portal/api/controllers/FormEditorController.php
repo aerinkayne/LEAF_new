@@ -102,6 +102,8 @@ class FormEditorController extends RESTfulResponse
                 $package['required'] = (int)$_POST['required'];
                 $package['is_sensitive'] = $_POST['is_sensitive'];
                 $package['sort'] = (int)$_POST['sort'];
+                $package['privacyRequestID'] = isset($_POST['privacyRequestID']) && (int)$_POST['privacyRequestID'] > 1 ?
+                    (int)$_POST['privacyRequestID'] : null;
 
                 return $formEditor->addIndicator($package);
             });

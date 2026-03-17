@@ -54,41 +54,45 @@ class FormEditor
 
         if(!$overwriteExisting)
         {
-    	    $vars = array(':name' => $package['name'],
-    	        ':format' => $package['format'],
-    	        ':description' => $package['description'],
-    	        ':default' => $package['default'],
-    	        ':parentID' => $package['parentID'],
-    	        ':categoryID' => $package['categoryID'],
-    	        ':html' => $package['html'],
-    	        ':htmlPrint' => $package['htmlPrint'],
+            $vars = array(':name' => $package['name'],
+                ':format' => $package['format'],
+                ':description' => $package['description'],
+                ':default' => $package['default'],
+                ':parentID' => $package['parentID'],
+                ':categoryID' => $package['categoryID'],
+                ':html' => $package['html'],
+                ':htmlPrint' => $package['htmlPrint'],
                 ':conditions' => $package['conditions'],
-    	        ':required' => $package['required'],
+                ':required' => $package['required'],
                 ':is_sensitive' => $package['is_sensitive'] ?? 0,
-    	        ':sort' => isset($package['sort']) ? $package['sort'] : 1);
+                ':sort' => isset($package['sort']) ? $package['sort'] : 1,
+                ':privacyRequestID' => $package['privacyRequestID'],
+            );
 
-    	    $this->db->prepared_query('INSERT INTO indicators (indicatorID, name, format, description, `default`, parentID, categoryID, html, htmlPrint, conditions, required, is_sensitive, sort, timeAdded, disabled)
-                                            VALUES (null, :name, :format, :description, :default, :parentID, :categoryID, :html, :htmlPrint, :conditions, :required, :is_sensitive, :sort, CURRENT_TIMESTAMP, 0)', $vars);
-    	}
+            $this->db->prepared_query('INSERT INTO indicators (indicatorID, name, format, description, `default`, parentID, categoryID, html, htmlPrint, conditions, required, is_sensitive, sort, timeAdded, disabled, privacyRequestID)
+                                            VALUES (null, :name, :format, :description, :default, :parentID, :categoryID, :html, :htmlPrint, :conditions, :required, :is_sensitive, :sort, CURRENT_TIMESTAMP, 0, :privacyRequestID)', $vars);
+        }
         else
         {
-    	    $vars = array(':indicatorID' => $package['indicatorID'],
-    	        ':name' => $package['name'],
-    	        ':format' => $package['format'],
-    	        ':description' => $package['description'],
-    	        ':default' => $package['default'],
-    	        ':parentID' => $package['parentID'],
-    	        ':categoryID' => $package['categoryID'],
-    	        ':html' => $package['html'],
-    	        ':htmlPrint' => $package['htmlPrint'],
+            $vars = array(':indicatorID' => $package['indicatorID'],
+                ':name' => $package['name'],
+                ':format' => $package['format'],
+                ':description' => $package['description'],
+                ':default' => $package['default'],
+                ':parentID' => $package['parentID'],
+                ':categoryID' => $package['categoryID'],
+                ':html' => $package['html'],
+                ':htmlPrint' => $package['htmlPrint'],
                 ':conditions' => $package['conditions'],
-    	        ':required' => $package['required'],
-    	        ':is_sensitive' => $package['is_sensitive'] ?? 0,
-    	        ':sort' => isset($package['sort']) ? $package['sort'] : 1);
+                ':required' => $package['required'],
+                ':is_sensitive' => $package['is_sensitive'] ?? 0,
+                ':sort' => isset($package['sort']) ? $package['sort'] : 1,
+                ':privacyRequestID' => $package['privacyRequestID'],
+            );
 
-    	    $this->db->prepared_query('INSERT INTO indicators (indicatorID, name, format, description, `default`, parentID, categoryID, html, htmlPrint, conditions, required, is_sensitive, sort, timeAdded, disabled)
-            								VALUES (:indicatorID, :name, :format, :description, :default, :parentID, :categoryID, :html, :htmlPrint, :conditions, :required, :is_sensitive, :sort, CURRENT_TIMESTAMP, 0)
-                                            ON DUPLICATE KEY UPDATE name=:name, format=:format, description=:description, `default`=:default, parentID=:parentID, categoryID=:categoryID, html=:html, htmlPrint=:htmlPrint, conditions=:conditions, required=:required, is_sensitive=:is_sensitive, sort=:sort', $vars);
+            $this->db->prepared_query('INSERT INTO indicators (indicatorID, name, format, description, `default`, parentID, categoryID, html, htmlPrint, conditions, required, is_sensitive, sort, timeAdded, disabled, privacyRequestID)
+                VALUES (:indicatorID, :name, :format, :description, :default, :parentID, :categoryID, :html, :htmlPrint, :conditions, :required, :is_sensitive, :sort, CURRENT_TIMESTAMP, 0, :privacyRequestID)
+                ON DUPLICATE KEY UPDATE name=:name, format=:format, description=:description, `default`=:default, parentID=:parentID, categoryID=:categoryID, html=:html, htmlPrint=:htmlPrint, conditions=:conditions, required=:required, is_sensitive=:is_sensitive, sort=:sort, privacyRequestID=:privacyRequestID', $vars);
         }
 
         $newIndicatorID = $this->db->getLastInsertID();

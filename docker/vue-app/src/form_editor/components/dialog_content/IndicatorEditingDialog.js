@@ -68,6 +68,8 @@ export default {
             required: parseInt(this.dialogData?.indicator?.required) === 1 || false,
             is_sensitive: parseInt(this.dialogData?.indicator?.is_sensitive) === 1 || false,
             savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? 0,
+            selectedPrivacyRequestID: 0,
+
             parentID: this.dialogData?.parentID || null,
             //used here for new questions.  compared against undefined since it can be 0
             sort: this.dialogData?.indicator?.sort !== undefined ? parseInt(this.dialogData?.indicator.sort) : null,
@@ -116,7 +118,8 @@ export default {
             LEAFS_lastCertified: computed(() => this.LEAFS_lastCertified),
             indicatorAddedTimestamp: computed(() => this.indicatorAddedTimestamp),
             indicatorIsCertified: computed(() => this.indicatorIsCertified),
-            updateGridJSON: this.updateGridJSON
+            updateGridJSON: this.updateGridJSON,
+            updatePrivacyRequestID: this.updatePrivacyRequestID,
         }
     },
     components: {
@@ -595,6 +598,7 @@ export default {
                             required: this.required ? 1 : 0,
                             is_sensitive: this.is_sensitive ? 1 : 0,
                             sort: this.newQuestionSortValue,
+                            privacyRequestID: this.selectedPrivacyRequestID > 1 ? this.selectedPrivacyRequestID : null,
                             CSRFToken: this.CSRFToken
                         },
                         success: (res) => {},
@@ -778,6 +782,9 @@ export default {
             $('#name').trumbowyg('destroy');
             this.ariaTextEditorStatus = 'Showing formatted code.'
             document.getElementById('advNameEditor').focus();
+        },
+        updatePrivacyRequestID(requestID = 0) {
+            this.selectedPrivacyRequestID = +requestID;
         }
     },
     watch: {
@@ -912,7 +919,6 @@ export default {
             </div>
             <template v-if="is_sensitive===true">
                 <sensitive-indicator
-                    :indicatorID="indicatorID"
                     :indicatorSensitive="isCurrentlySensitive"
                     :savedPrivacyRequestID="savedPrivacyRequestID">
                 </sensitive-indicator>
