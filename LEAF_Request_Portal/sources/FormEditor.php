@@ -431,6 +431,28 @@ class FormEditor
         return $result;
     }
 
+    public function setPrivacyRequestID(int $indicatorID, int $requestID)
+    {
+        if($requestID < 1) { //1 refers to value 'Other', which should not be saved.
+            return false;
+        }
+        $vars = array(
+            ':indicatorID' => $indicatorID,
+            ':privacyRequestID' => $requestID
+        );
+        $result =  $this->db->prepared_query('UPDATE indicators
+            SET privacyRequestID=:privacyRequestID
+            WHERE indicatorID=:indicatorID', $vars
+        );
+        $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::INDICATOR, [
+            new LogItem("indicators", "indicatorID", $indicatorID),
+            new LogItem("indicators", "categoryID", $this->getCategoryID($indicatorID)),
+            new LogItem("indicators", "privacyRequestID", $requestID)
+        ]);
+
+        return $result;
+    }
+
     /**
      * @param string $name
      * @param string $description

@@ -175,6 +175,10 @@ class FormEditorController extends RESTfulResponse
                 return $formEditor->setCondition((int)$args[0], $_POST['conditions']);
             });
 
+            $this->index['POST']->register('formEditor/[digit]/privacyRequest', function ($args) use ($formEditor) {
+                return $formEditor->setPrivacyRequestID((int)$args[0], (int)$_POST['privacyRequestID']);
+            });
+
             $this->index['POST']->register('formEditor/new', function ($args) use ($formEditor) {
                 return $formEditor->createForm(
                     XSSHelpers::sanitizeHTML($_POST['name']),

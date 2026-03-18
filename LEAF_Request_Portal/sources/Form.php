@@ -549,6 +549,7 @@ class Form
             $form[$idx]['timestamp'] = isset($data[0]['timestamp']) ? $data[0]['timestamp'] : 0;
             $form[$idx]['timeAdded'] = isset($data[0]['timeAdded']) ? $data[0]['timeAdded'] : "0";
             $form[$idx]['userID'] = $data[0]['userID'];
+            $form[$idx]['privacyRequestID'] = $data[0]['privacyRequestID'];
             if(!$forceReadOnly) {
                 $form[$idx]['isWritable'] = $this->hasWriteAccess($recordID, $data[0]['categoryID']);
                 $form[$idx]['isMasked'] = isset($data[0]['groupID']) ? $this->isMasked($data[0]['indicatorID'], $recordID) : 0;

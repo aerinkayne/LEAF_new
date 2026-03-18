@@ -411,6 +411,7 @@ export default {
                 const parentIDChanged = this.parentID !== this.dialogData?.indicator.parentID;
                 const shouldArchive = this.archived === true;
                 const shouldDelete = this.deleted === true;
+                const phiTypeChanged = this.selectedPrivacyRequestID > 1 && this.selectedPrivacyRequestID !== this.savedPrivacyRequestID;
                 //keeping for now for potential debugging
                 //console.log('CHANGES?: name,descr,fullFormat,default,required,sensitive,parentID,archive,delete');
                 //console.log(nameChanged,descriptionChanged,fullFormatChanged,defaultChanged,requiredChanged,sensitiveChanged,parentIDChanged,shouldArchive,shouldDelete);
@@ -559,6 +560,24 @@ export default {
                             error: err => console.log('ind parentID post err', err)
                         })
                     );
+                }
+                if(phiTypeChanged) {
+                    indicatorEditingUpdates.push(
+                        fetch(`${this.APIroot}formEditor/${this.indicatorID}/privacyRequest`, {
+                            method: 'POST',
+                            body: new URLSearchParams({
+                                privacyRequestID: this.selectedPrivacyRequestID,
+                                CSRFToken: this.CSRFToken
+                            }),
+                        }).then(response => {
+                            if(response.ok) {
+                                return response.json();
+                            } else {
+                                throw new Error('error posting privacy requestID');
+                            }
+                        }).then((data) => {
+                        }).catch(err => console.error(err))
+                    )
                 }
 
             } else {  /* CALLS FOR CREATING A NEW QUESTION */
