@@ -2,8 +2,9 @@ export default {
     name: 'sensitive-indicator',
     data() {
         return {
-            inputElID: `sensitiveTypeSelect`,
-            inputLabelID: `sensitiveTypeSelect_label`,
+            dropdownElID: 'sensitiveTypeSelect',
+            newDataElementInputID:'new_data_element_input',
+            submitElID: 'submit_data_element_request',
             selectedType: this.savedPrivacyRequestID ?? 0,
             newDataElementType: '',
         }
@@ -81,24 +82,54 @@ export default {
     },
     methods: {
         submitDataElementRequest() {
-            const privacyElementCategoryID = 'form_3ae23';
-            const title = 'Privacy PHI/PII Data Request';
-            const url = '/platform/privacy/api/form/new';
-            console.log(this.newDataElementType, this.APIroot)
-            let formData = new FormData();
-            formData.append('CSRFToken', this.CSRFToken);
-            formData.append(`num${privacyElementCategoryID}`, 1);
-            formData.append('title', title);
+            const portalURL = new URL(window.location.href);
+            const portalPath = portalURL.pathname.replace('/admin/', '');
+            document.getElementById(this.submitElID)?.setAttribute('disabled', true);
+
+            try {
+                fetch('/platform/privacy/api/form/new', {
+                    method: 'POST',
+                    body: new URLSearchParams({
+                        CSRFToken: this.CSRFToken,
+                        numform_3ae23: 1,
+                        title: 'Privacy PHI/PII Data Request',
+                        42: this.newDataElementType,
+                        45: portalPath,
+                    }),
+                }).then(response => {
+                    if(response.ok) {
+                        response.json().then(newRequestID => {
+                            if(+newRequestID > 0) {
+                                window.open(`/platform/privacy/index.php?a=view&recordID=${newRequestID}`, '_blank');
+                            }
+                        });
+                    } else {
+                        throw new Error('error creating new request');
+                    }
+                }).catch(err => console.error(err));
+
+            } catch(e) {
+                console.error(e)
+            }
         }
     },
     watch: {
-        //this needs to be a watch because the save button is part of the modal, not this component
-        selectedType(newVal, oldVal) {
+        //needs a watch because the save button is part of the modal, not this component
+        selectedType() {
             let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
             if(elSave !== null) {
-                elSave.disabled = newVal <= 1;
+                elSave.disabled = this.selectedType <= 1;
                 this.updatePrivacyRequestID(this.selectedType);
             }
+            if(this.selectedType === 1) {
+                this.$nextTick(() => {
+                    const inputEl = document.getElementById(this.newDataElementInputID);
+                    if(inputEl !== null) {
+                        inputEl.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
+                    }
+                });
+            }
+
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
@@ -113,9 +144,8 @@ export default {
             Specification of PHI/PII type is required
         </div>
         <div>
-            TODO: disable if?
-            <label :for="inputElID">Type of PHI/PII</label>
-            <select :id="inputElID" v-model.number="selectedType">
+            <label :for="dropdownElID">Type of PHI/PII</label>
+            <select :id="dropdownElID" v-model.number="selectedType">
                 <option v-if="selectedType===0" value="0">Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in privacyRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
@@ -123,12 +153,12 @@ export default {
                 <div>Some friendly concise instructions ...</div>
                 <div :style="newDataElementStyles">
                     <div style="flex-grow:1">
-                        <label for="new_data_element_input">Enter Type of PHI/PII</label>
-                        <input id="new_data_element_input" type="text" style="width:100%;" v-model="newDataElementType">
+                        <label :for="newDataElementInputID">Enter Type of PHI/PII</label>
+                        <input :id="newDataElementInputID" type="text" style="width:100%;" v-model="newDataElementType">
                     </div>
                     <button type="button" id="submit_data_element_request" v-show="showNewElementSubmit"
                         @click="submitDataElementRequest" class="btn-confirm" style="align-self:flex-end;">
-                        Submit Request
+                        Create Request
                     </button>
                 </div>
             </div>

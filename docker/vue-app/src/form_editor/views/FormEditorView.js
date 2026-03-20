@@ -261,10 +261,10 @@ export default {
          * Uses local mock data if domain is host.docker.internal
          */
         getPrivacyRequests() {
-            //TODO: NOTE: this will need to be updated to reflect a specific workflow step
             const otherRequestID = 1;
             const url = '/platform/privacy/api/form/query/?q={"terms":[' +
                 '{"id":"categoryID","operator":"=","match":"form_533f5","gate":"AND"},' +
+                '{"id":"stepID","operator":"=","match":"13","gate":"AND"},' +
                 '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
                 '"joins":[],"sort":{},"getData":["1"]}&x-filterData=recordID';
             try {
@@ -278,7 +278,12 @@ export default {
                         }
                     }
                     arrRequests.sort((a, b) => a.s1['id' + otherRequestID].localeCompare(b.s1['id' + otherRequestID]));
-                    arrRequests.push(data[otherRequestID]);
+                    arrRequests.push({
+                        recordID: 1,
+                        s1: {
+                            id1: "Other",
+                        },
+                    });
                     this.privacyRequests = arrRequests;
                 });
 
