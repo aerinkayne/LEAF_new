@@ -3734,8 +3734,8 @@ class Form
 
                         break;
                     case 'status':
-                        $joins['LEFT JOIN (SELECT * FROM records_workflow_state) lj_status USING (recordID)
-							   LEFT JOIN (SELECT stepID, stepTitle FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
+                        $joins['LEFT JOIN (SELECT * FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                        $joins['LEFT JOIN (SELECT stepID, stepTitle FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                         break;
                     case 'categoryName':
