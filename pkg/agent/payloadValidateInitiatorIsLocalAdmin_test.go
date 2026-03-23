@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
-	"github.com/department-of-veterans-affairs/LEAF/pkg/portal/group"
+	"va.ghe.com/software/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/portal/group"
 )
 
 // Test_validateInitiatorIsLocalAdmin_Success tests the successful validation where initiator is a local admin

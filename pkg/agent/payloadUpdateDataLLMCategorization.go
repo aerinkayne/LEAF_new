@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 type UpdateDataLLMCategorizationPayload struct {

@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/agent"
+	"va.ghe.com/software/LEAF/pkg/agent"
 )
 
 var leafAgent *agent.Agent
