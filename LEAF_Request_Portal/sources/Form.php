@@ -3419,13 +3419,17 @@ class Form
 
                                 break;
                             case 'notResolved': // backwards compat
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND submitted > 0 AND deleted = 0)";
+                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                                 break;
                             case 'actionable':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND submitted > 0 AND deleted = 0)";
+                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
                                 $filterActionable = true;
 
                                 break;
@@ -3473,8 +3477,10 @@ class Form
 
                                 break;
                             case 'resolved':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND submitted > 0 AND deleted = 0)";
+                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                                 break;
                             case 'notResolved': // backwards compat
@@ -3734,8 +3740,8 @@ class Form
 
                         break;
                     case 'status':
-                        $joins['LEFT JOIN (SELECT * FROM records_workflow_state) lj_status USING (recordID)'] = 1;
-                        $joins['LEFT JOIN (SELECT stepID, stepTitle FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
+                        $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                        $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                         break;
                     case 'categoryName':
@@ -3975,14 +3981,15 @@ class Form
             {
                 $actionHistorySQL =
                        'SELECT recordID, stepID, userID, userMetadata, time, description,
-                            actionTextPasttense, actionType, comment
+                            actionTextPasttense, actionType, stepType, comment
                         FROM action_history
                         LEFT JOIN dependencies USING (dependencyID)
                         LEFT JOIN actions USING (actionType)
+                        LEFT JOIN workflow_steps USING (stepID)
                         WHERE recordID IN (' . $recordIDs . ')
                         UNION
                         SELECT recordID, "-5", userID, userMetadata, timestamp, "Note Added",
-                             "Note Added", "LEAF_note", note
+                             "Note Added", "review", "LEAF_note", note
                         FROM notes
                         WHERE recordID IN (' . $recordIDs . ')
                         AND deleted IS NULL

@@ -211,7 +211,9 @@ function processData(queryResult, workflowData, site) {
             let isCounted = false;
             let idx = Number(j);
             let lastActionTimestamp = 0;
-            if(request.action_history[idx + 1] != undefined) {
+            if(request.action_history[idx + 1] != undefined
+                && request.action_history[idx + 1].stepType == 'review'
+            ) {
                 let stepID = request.action_history[idx + 1].stepID;
                 let startTime = request.action_history[idx].time;
                 let endTime = request.action_history[idx + 1].time;
@@ -365,7 +367,7 @@ function loadData(site, categoryID) {
         query.setRootURL(siteURL);
         query.join('action_history');
         query.join('service');
-        query.setExtraParams('&x-filterData=recordID,service,categoryID,action_history.stepID,action_history.time');
+        query.setExtraParams('&x-filterData=recordID,service,categoryID,action_history.stepID,action_history.time,action_history.stepType');
         query.onSuccess(function(res) {
             processData(res, categoryData[site][categoryID], site);
             resolve();
