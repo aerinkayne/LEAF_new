@@ -1020,7 +1020,8 @@ var LeafFormSearch = function (containerID) {
                                     <option value="submitted">Submitted</option>
                                     <option value="deleted">Cancelled</option>
                                     <option value="resolved" selected>Resolved</option>
-                                    <option value="actionable">Actionable by me</option>`;
+                                    <option value="actionable">Actionable by me</option>
+                                    <option value="holding">Holding</option>`;
                 //categories += '<option value="destruction">Scheduled for Destruction</option>';
                 for (let i in allStepsData) {
                     categories += `<option value="${allStepsData[i].stepID}">${scrubHTML(allStepsData[i].description)}: ${scrubHTML(allStepsData[i].stepTitle)}</option>`;

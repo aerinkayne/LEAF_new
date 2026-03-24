@@ -3431,6 +3431,11 @@ class Form
                                 $filterActionable = true;
 
                                 break;
+                            case 'holding':
+                                $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'holding' AND submitted > 0 AND deleted = 0)";
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
+                                $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
+                                break;
                             /*case 'destruction':
                                 $conditions .= "{$gate}(categories.destructionAge IS NOT NULL AND ".
                                     "lj_status.stepID IS NULL AND submitted != 0)";
@@ -3474,6 +3479,7 @@ class Form
                                 $conditions .= "{$gate}deleted > 0";
 
                                 break;
+                            case 'holding': // functionally the same as "not resolved"
                             case 'resolved':
                                 $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
