@@ -1981,6 +1981,8 @@
             let stepType = document.querySelector('#stepType').value;
             steps[stepID].stepType = stepType;
 
+            $('.workflowStepInfo').css('display', 'none');
+
             let formData = new FormData();
             formData.append('stepType', stepType);
             formData.append('CSRFToken', CSRFToken);
@@ -1988,6 +1990,8 @@
             fetch(`../api/workflow/step/${stepID}/type`, {
                 method: 'POST',
                 body: formData
+            }).then(res => {
+                showStepInfo(stepID);
             });
         });
     }
