@@ -3,6 +3,7 @@ package agent
 import (
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -77,35 +78,43 @@ func (a Agent) routeLLM(task *Task, payload RouteLLMPayload) {
 			continue
 		}
 
-		prompt := Message{
-			Role:    "user",
-			Content: payload.Context + "Categorize the following text. Only respond with one of these categories:\n" + choices,
-		}
-		context := ""
+		fieldContext := ""
 		for _, indicatorID := range payload.ReadIndicatorIDs {
 			iiD := strconv.Itoa(indicatorID)
 			if strings.TrimSpace(record.S1["id"+iiD]) != "" {
-				context += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
+				fieldContext += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
 			}
 		}
-		context = strings.TrimSpace(context)
+		fieldContext = strings.TrimSpace(fieldContext)
+
+		prompt := Message{
+			Role: "user",
+			Content: payload.Context + "Categorize the following answer. Consider the best option and respond with either:\n" +
+				choices,
+		}
+
+		model := Message{
+			Role:    "model",
+			Content: "What's the answer?",
+		}
 
 		input := Message{
 			Role:    "user",
-			Content: context,
+			Content: strings.TrimSpace(fieldContext),
 		}
 
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt, input,
+				prompt, model, input,
 			},
 			MaxCompletionTokens: 50,
 		}
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "routeLLM:", err)
+			task.HandleError(0, "routeLLM:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
@@ -126,7 +135,7 @@ func (a Agent) routeLLM(task *Task, payload RouteLLMPayload) {
 				task.HandleError(recordID, "routeLLM:", err)
 			}
 		} else {
-			task.HandleError(recordID, "routeLLM:", fmt.Errorf("LLM invalid output: '%v' TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
+			task.HandleError(recordID, "routeLLM:", fmt.Errorf(ERROR_LLM_CONSTRAINT+": invalid action '%v' TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
 		}
 	}
 }

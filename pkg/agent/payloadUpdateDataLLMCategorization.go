@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -64,7 +65,7 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 
 	payload.Context = strings.TrimSpace(payload.Context)
 	if payload.Context != "" {
-		payload.Context += "\n"
+		payload.Context += "\n\n"
 	}
 
 	for recordID, record := range records {
@@ -74,35 +75,43 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 		}
 
 		// Get response from LLM
-		prompt := Message{
-			Role:    "user",
-			Content: payload.Context + "Categorize the following text. Only respond with one of these categories:\n" + categories,
-		}
-		context := ""
+		fieldContext := ""
 		for _, indicatorID := range payload.ReadIndicatorIDs {
 			iiD := strconv.Itoa(indicatorID)
 			if strings.TrimSpace(record.S1["id"+iiD]) != "" {
-				context += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
+				fieldContext += "\n\n\"" + indicators[indicatorID].Name + "\": " + record.S1["id"+iiD]
 			}
 		}
-		context = strings.TrimSpace(context)
+		fieldContext = strings.TrimSpace(fieldContext)
+
+		prompt := Message{
+			Role: "user",
+			Content: payload.Context + "Categorize the following answer. Consider the best option and respond with either:\n" +
+				categories,
+		}
+
+		model := Message{
+			Role:    "model",
+			Content: "What's the answer?",
+		}
 
 		input := Message{
 			Role:    "user",
-			Content: context,
+			Content: strings.TrimSpace(fieldContext),
 		}
 
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt, input,
+				prompt, model, input,
 			},
 			MaxCompletionTokens: 50,
 		}
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("GetLLMResponse: %w", err))
+			task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
@@ -122,10 +131,10 @@ func (a Agent) updateDataLLMCategorization(task *Task, payload UpdateDataLLMCate
 			data[payload.WriteIndicatorID] = cleanResponse
 			err = a.UpdateRecord(task.SiteURL, recordID, data)
 			if err != nil {
-				task.HandleError(0, "updateDataLLMCategorization:", err)
+				task.HandleError(0, "updateDataLLMCategorization:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 			}
 		} else {
-			task.HandleError(recordID, "updateDataLLMCategorization:", fmt.Errorf("LLM invalid output: '%v' TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
+			task.HandleError(recordID, "updateDataLLMCategorization:", fmt.Errorf(ERROR_LLM_CONSTRAINT+": invalid option `%v` TaskID: %v RecordID: %v", llmResponse.Choices[0].Message.Content, task.TaskID, recordID))
 		}
 	}
 }

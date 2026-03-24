@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 
@@ -56,7 +57,7 @@ func (a Agent) updateData4BLLM(task *Task, payload UpdateData4BLLMPayload) {
 
 	payload.Context = strings.TrimSpace(payload.Context)
 	if payload.Context != "" {
-		payload.Context += "\n"
+		payload.Context += "\n\n"
 	}
 
 	for recordID, record := range records {
@@ -66,34 +67,31 @@ func (a Agent) updateData4BLLM(task *Task, payload UpdateData4BLLMPayload) {
 		}
 
 		// Get response from LLM
-		prompt := Message{
-			Role:    "user",
-			Content: payload.Context,
-		}
-		context := ""
+		fieldContext := ""
 		for _, indicatorID := range payload.ReadIndicatorIDs {
 			iiD := strconv.Itoa(indicatorID)
 			if strings.TrimSpace(record.S1["id"+iiD]) != "" {
-				context += indicators[indicatorID].Name + ": " + record.S1["id"+iiD] + "\n\n"
+				fieldContext += "\n\n\"" + indicators[indicatorID].Name + "\": " + record.S1["id"+iiD]
 			}
 		}
-		context = strings.TrimSpace(context)
+		fieldContext = strings.TrimSpace(fieldContext)
 
-		input := Message{
+		prompt := Message{
 			Role:    "user",
-			Content: context,
+			Content: payload.Context + fieldContext,
 		}
 
 		config := Completions{
 			Model: "gemma-3-4b-it-qat-q4_0",
 			Messages: []Message{
-				prompt, input,
+				prompt,
 			},
 		}
 
 		llmResponse, err := a.GetLLMResponse(config)
 		if err != nil {
-			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("GetLLMResponse: %w", err))
+			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("could not reach LLM server, automatically retrying"))
+			log.Println(err)
 			return
 		}
 
@@ -104,7 +102,7 @@ func (a Agent) updateData4BLLM(task *Task, payload UpdateData4BLLMPayload) {
 		data[payload.WriteIndicatorID] = cleanResponse
 		err = a.UpdateRecord(task.SiteURL, recordID, data)
 		if err != nil {
-			task.HandleError(0, "updateData4BLLM:", err)
+			task.HandleError(0, "updateData4BLLM:", fmt.Errorf("%w TaskID: %v RecordID: %v", err, task.TaskID, recordID))
 		}
 
 	}
