@@ -2211,7 +2211,7 @@
                             <legend>Options</legend>
                             <div style="display:flex;flex-direction:column;gap:1rem;">
                                 <div>
-                                    <label for="workflowIndicator_${stepID}">Form Field:</label>
+                                    <label for="workflowIndicator_${stepID}">Inlined Form Field:</label>
                                     <select id="workflowIndicator_${stepID}" style="width:300px;">
                                         <option value="">None</option>
                                     </select>
