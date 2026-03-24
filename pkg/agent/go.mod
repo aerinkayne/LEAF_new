@@ -1,22 +1,22 @@
-module github.com/department-of-veterans-affairs/LEAF/pkg/agent
+module va.ghe.com/software/LEAF/pkg/agent
 
 go 1.25.0
 
-require github.com/department-of-veterans-affairs/LEAF/pkg/form v0.0.0-20260304194100-125d6b3ce913
+require va.ghe.com/software/LEAF/pkg/form v0.0.0-20260304194100-125d6b3ce913
 
-replace github.com/department-of-veterans-affairs/LEAF/pkg/form => ../form
+replace va.ghe.com/software/LEAF/pkg/form => ../form
 
-require github.com/department-of-veterans-affairs/LEAF/pkg/form/query v0.0.0-20260304194100-125d6b3ce913
+require va.ghe.com/software/LEAF/pkg/form/query v0.0.0-20260304194100-125d6b3ce913
 
-replace github.com/department-of-veterans-affairs/LEAF/pkg/form/query => ../form/query
+replace va.ghe.com/software/LEAF/pkg/form/query => ../form/query
 
-require github.com/department-of-veterans-affairs/LEAF/pkg/portal/group v0.0.0-20260304194100-125d6b3ce913
+require va.ghe.com/software/LEAF/pkg/portal/group v0.0.0-20260304194100-125d6b3ce913
 
-replace github.com/department-of-veterans-affairs/LEAF/pkg/portal/group => ../portal/group
+replace va.ghe.com/software/LEAF/pkg/portal/group => ../portal/group
 
-require github.com/department-of-veterans-affairs/LEAF/pkg/workflow v0.0.0-20260304194100-125d6b3ce913
+require va.ghe.com/software/LEAF/pkg/workflow v0.0.0-20260304194100-125d6b3ce913
 
-replace github.com/department-of-veterans-affairs/LEAF/pkg/workflow => ../workflow
+replace va.ghe.com/software/LEAF/pkg/workflow => ../workflow
 
 require github.com/microcosm-cc/bluemonday v1.0.27
 

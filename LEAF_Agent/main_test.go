@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/agent"
+	"va.ghe.com/software/LEAF/pkg/agent"
 )
 
 type testWorker struct {
