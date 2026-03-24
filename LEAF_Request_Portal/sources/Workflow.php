@@ -1388,6 +1388,42 @@ class Workflow
         return true;
     }
 
+    public function setStepType(int $stepID, string $stepType) : string|bool
+    {
+        if (!$this->login->checkGroup(1))
+        {
+            http_response_code(403);
+            return 'Admin access required.';
+        }
+
+        // Don't allow changes to standardized components
+        if($stepID < 0) {
+            http_response_code(400);
+            return 'Restricted command.';
+        }
+
+        $options = array('review', 'holding');
+        if(array_search($stepType, $options) === false) {
+            http_response_code(400);
+            return 'Invalid step type';
+        }
+
+        $vars = array(
+            ':stepID' => $stepID,
+            ':stepType' => $stepType
+        );
+        $this->db->prepared_query('UPDATE workflow_steps
+                                    SET stepType=:stepType
+                                    WHERE stepID=:stepID', $vars);
+
+        $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::WORKFLOW_STEP, [
+            new LogItem("workflow_steps", "stepID",  $stepID),
+            new LogItem("workflow_steps", "stepType", $stepType)
+        ]);
+
+        return true;
+    }
+
     /**
      * @param int $stepID
      *

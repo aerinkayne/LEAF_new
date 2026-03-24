@@ -1976,6 +1976,20 @@
 
             postModule(stepID, $('#workflowIndicator_' + stepID).val());
         });
+
+        document.querySelector('#stepType').addEventListener('change', function() {
+            let stepType = document.querySelector('#stepType').value;
+            steps[stepID].stepType = stepType;
+
+            let formData = new FormData();
+            formData.append('stepType', stepType);
+            formData.append('CSRFToken', CSRFToken);
+
+            fetch(`../api/workflow/step/${stepID}/type`, {
+                method: 'POST',
+                body: formData
+            });
+        });
     }
 
     function addConnection(fromStepID = null, toStepID = null) {
@@ -2217,6 +2231,13 @@
                                     </select>
                                 </div>
                                 <div>
+                                    <label for="stepType">Type of Step:</label>
+                                    <select id="stepType" style="width:300px;">
+                                        <option value="review">Process</option>
+                                        <option value="holding">Holding</option>
+                                    </select>
+                                </div>
+                                <div>
                                     <label for="toggleManageActions">
                                         <input id="toggleManageActions" type="checkbox" onchange="toggleManageActions()"/>View Step Actions
                                     </label>
@@ -2259,6 +2280,9 @@
                         $('#stepInfo_' + stepID).show('slide', 200, () => modalSetup(stepID));
                         // setup UI for form fields in the workflow area
                         buildWorkflowIndicatorDropdown(stepID, steps);
+                        // setup step type
+                        document.querySelector('#stepType').value = steps[stepID].stepType;
+
                         let counter = 0;
                         for (let i in res) {
                             group = '';
