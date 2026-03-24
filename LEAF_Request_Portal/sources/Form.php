@@ -3414,20 +3414,18 @@ class Form
 
                                 break;
                             case 'resolved':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NULL AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NULL AND submitted > 0 AND deleted = 0)";
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
 
                                 break;
                             case 'notResolved': // backwards compat
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                                 break;
                             case 'actionable':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
                                 $filterActionable = true;
@@ -3435,10 +3433,10 @@ class Form
                                 break;
                             /*case 'destruction':
                                 $conditions .= "{$gate}(categories.destructionAge IS NOT NULL AND ".
-                                    "records_workflow_state.stepID IS NULL AND submitted != 0)";
+                                    "lj_status.stepID IS NULL AND submitted != 0)";
                                 $joins["LEFT JOIN (SELECT * FROM category_count WHERE count > 0) lj_category_count USING (recordID)"] = 1;
                                 $joins["LEFT JOIN categories USING (categoryID)"] = 1;
-                                $joins["LEFT JOIN records_workflow_state USING (recordID)"] = 1;
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 break;*/
                             default:
                                 if (is_numeric($vars[':stepID' . $count]))
@@ -3477,29 +3475,28 @@ class Form
 
                                 break;
                             case 'resolved':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'review' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
 
                                 break;
                             case 'notResolved': // backwards compat
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NULL AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)]'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NULL AND submitted > 0 AND deleted = 0)";
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
 
                                 break;
                             case 'actionable':
-                                $conditions .= "{$gate}(records_workflow_state.stepID IS NULL AND submitted > 0 AND deleted = 0)";
-                                $joins['LEFT JOIN records_workflow_state USING (recordID)'] = 1;
+                                $conditions .= "{$gate}(lj_status.stepID IS NULL AND submitted > 0 AND deleted = 0)";
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
 
                                 break;
                             /*case 'destruction':
                                 $conditions .= "{$gate}(categories.destructionAge IS NULL OR ".
-                                    "(records_workflow_state.stepID IS NOT NULL OR submitted = 0)".
+                                    "(lj_status.stepID IS NOT NULL OR submitted = 0)".
                                 ")";
                                 $joins["LEFT JOIN (SELECT * FROM category_count WHERE count > 0) lj_category_count USING (recordID)"] = 1;
                                 $joins["LEFT JOIN categories USING (categoryID)"] = 1;
-                                $joins["LEFT JOIN records_workflow_state USING (recordID)"] = 1;
+                                $joins['LEFT JOIN (SELECT recordID, stepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 break;*/
                             default:
                                 if (is_numeric($vars[':stepID' . $count]))
