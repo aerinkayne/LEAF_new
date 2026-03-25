@@ -26,8 +26,10 @@ function getBaseDir()
 //$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' ? 'https://' : 'http://';
 $protocol = 'https://';
 
-$authURL = $protocol . HTTP_HOST . getBaseDir() . '/auth_cookie/index.php?r=' . base64_encode(getBaseDir());
-$authCertURL = $protocol . AUTH_CERT_URL . '/auth_token/index.php?r=' . base64_encode(getBaseDir());
+if(isset($_SESSION['userID']) && !isset($_GET['test'])){
+    header('Refresh: 4;URL=' . $login->parseURL($protocol . HTTP_HOST . getBaseDir() ) );
+    echo 'You have been already logged in, sending you to the main portal login page.';
+}
 
 ?>
 <!DOCTYPE html>

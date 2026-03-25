@@ -42,8 +42,7 @@ if (isset($_COOKIE['REMOTE_USER'])) {
             LEFT JOIN `employee_data` USING (`empUID`)
             WHERE `userName` = :userName
             AND (`indicatorID` = 6
-                OR `indicatorID` IS NULL)
-            AND `deleted` = 0';
+                OR `indicatorID` IS NULL)';
 
     $res = $globalDB->prepared_query($sql, $vars);
 
@@ -99,9 +98,9 @@ if (isset($_COOKIE['REMOTE_USER'])) {
         exit();
     }
 
-    header('Refresh: 4;URL=' . $defaultRedirect . 'login/index.php');
+    header('Refresh: 4;URL=' . $defaultRedirect . '/login/index.php');
     exit();
 }
 
-header('Refresh: 4;URL=' . $defaultRedirect. 'login/index.php');
+header('Refresh: 4;URL=' . $defaultRedirect. '/login/index.php');
 exit();
