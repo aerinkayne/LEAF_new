@@ -3,7 +3,7 @@ package agent
 import (
 	"time"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 type HoldForDurationPayload struct {

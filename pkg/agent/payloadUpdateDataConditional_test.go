@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 // TestUpdateDataConditional_Success tests the successful update of records

@@ -88,7 +88,7 @@ var LeafAgentViewer = function (containerID, siteURL) {
                 let readText = readIDs.join(', ');
 
                 let context = '';
-                if(payload.context != '') {
+                if(payload.context != null && payload.context != '') {
                     context = `<br />${payload.context}`;
                 }
                 return `Select an option in <code>(${indicator[payload.writeIndicatorID]} #${payload.writeIndicatorID})</code> based on data in <code>${readText}</code>${context}`;
@@ -150,7 +150,7 @@ var LeafAgentViewer = function (containerID, siteURL) {
                 let readText = readIDs.join(', ');
 
                 let context = '';
-                if(payload.context != '') {
+                if(payload.context != null && payload.context != '') {
                     context = `<br />${payload.context}`;
                 }
                 return `Select an option in <code>(${indicator[payload.writeIndicatorID]} #${payload.writeIndicatorID})</code> based on data in <code>${readText}</code>${context}`;
