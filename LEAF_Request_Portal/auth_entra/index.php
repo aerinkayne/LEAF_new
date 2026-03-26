@@ -17,10 +17,10 @@ require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 // For Jira Ticket:LEAF-2471/remove-all-http-redirects-from-code
 //$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' ? 'https://' : 'http://';
 $protocol = 'https://';
-
+$defaultRedirect = $protocol . HTTP_HOST . dirname(str_replace('/auth_entra','/',$_SERVER['PHP_SELF']));    
+$redirect = Security::getSafeRedirectFromRequest(HTTP_HOST, $defaultRedirect, $protocol);
 if (isset($_COOKIE['REMOTE_USER'])) {
-    $defaultRedirect = $protocol . HTTP_HOST . dirname(str_replace('/auth_entra','/',$_SERVER['PHP_SELF']));    
-    $redirect = Security::getSafeRedirectFromRequest(HTTP_HOST, $defaultRedirect, $protocol);
+    
 
     $user = Security::decryptUser($_COOKIE['REMOTE_USER'], CIPHER_KEY);
 
@@ -98,9 +98,9 @@ if (isset($_COOKIE['REMOTE_USER'])) {
         exit();
     }
 
-    header('Refresh: 4;URL=' . $defaultRedirect . '/login/index.php');
+    header('Refresh: 4;URL=' . $redirect . '/login/index.php');
     exit();
 }
 
-header('Refresh: 4;URL=' . $defaultRedirect. '/login/index.php');
+header('Refresh: 4;URL=' . $redirect. '/login/index.php');
 exit();
