@@ -178,7 +178,7 @@ server {
     gzip on;
     gzip_min_length 1024;
     gzip_comp_level 6;
-    gzip_types text/plain text/css application/json application/javascript text/xml text/javascript image/svg text/csv;
+    gzip_types text/html text/plain text/css application/json application/javascript text/xml text/javascript image/svg text/csv;
 
     # if slashes appear in the uri, we want to remove them.
     if ($request_uri ~ "//") {
