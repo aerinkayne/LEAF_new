@@ -16,9 +16,10 @@ type Task struct {
 	// Values aren't needed, so a zero-sized struct{} is used as its "value"
 	Records map[int]struct{}
 
+	// Errors for the current task execution
 	Errors []TaskError
 
-	Log             []TaskLog `json:"log"`
+	Log             []TaskLog `json:"log"` // Can contain errors from previous task executions
 	LastRun         time.Time `json:"lastRun"`
 	AverageDuration int       `json:"averageDuration"`
 }

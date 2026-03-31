@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form"
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 func Test_UpdateTitleLLMLabel_Success(t *testing.T) {

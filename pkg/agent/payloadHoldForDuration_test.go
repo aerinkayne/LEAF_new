@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 // Hold records if they're less than 20 seconds old
