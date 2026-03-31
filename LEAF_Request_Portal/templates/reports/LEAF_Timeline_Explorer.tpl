@@ -212,7 +212,7 @@ function processData(queryResult, workflowData, site) {
             let idx = Number(j);
             let lastActionTimestamp = 0;
             if(request.action_history[idx + 1] != undefined
-                && request.action_history[idx + 1].stepType == 'review'
+                && request.action_history[idx + 1].stepType == 'progress'
             ) {
                 let stepID = request.action_history[idx + 1].stepID;
                 let startTime = request.action_history[idx].time;

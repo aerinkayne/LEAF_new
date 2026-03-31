@@ -1402,7 +1402,7 @@ class Workflow
             return 'Restricted command.';
         }
 
-        $options = array('review', 'holding');
+        $options = array('progress', 'holding');
         if(array_search($stepType, $options) === false) {
             http_response_code(400);
             return 'Invalid step type';

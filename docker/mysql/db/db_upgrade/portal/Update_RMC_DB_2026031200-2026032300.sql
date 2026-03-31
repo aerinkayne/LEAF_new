@@ -1,7 +1,7 @@
 START TRANSACTION;
 
 ALTER TABLE `workflow_steps`
-ADD `stepType` enum('review','holding') NOT NULL DEFAULT 'review' AFTER `stepID`;
+ADD `stepType` enum('progress','holding') NOT NULL DEFAULT 'progress' AFTER `stepID`;
 
 UPDATE `settings` SET `data` = '2026032300' WHERE `settings`.`setting` = 'dbversion';
 

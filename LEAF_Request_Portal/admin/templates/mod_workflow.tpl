@@ -2237,9 +2237,13 @@
                                 <div>
                                     <label for="stepType">Type of Step:</label>
                                     <select id="stepType" style="width:300px;">
-                                        <option value="review">Process</option>
-                                        <option value="holding">Holding</option>
+                                        <option value="progress">Progress</option>
+                                        <option value="holding">On Hold</option>
                                     </select>
+                                    <div id="statusOnHold" class="entry_info bg-blue-5v" style="margin-top: 0.5rem; margin-bottom: 0.5rem; display: none">
+                                        <span role="img" aria-hidden="true" alt="">ℹ️</span>
+                                        <span>Records On Hold are excluded from the Inbox, and do not count against Resolution Time.</span>
+                                    </div>
                                 </div>
                                 <div>
                                     <label for="toggleManageActions">
@@ -2286,6 +2290,9 @@
                         buildWorkflowIndicatorDropdown(stepID, steps);
                         // setup step type
                         document.querySelector('#stepType').value = steps[stepID].stepType;
+                        if(steps[stepID].stepType == 'holding') {
+                            document.querySelector('#statusOnHold').style.display = 'block';
+                        }
 
                         let counter = 0;
                         for (let i in res) {
