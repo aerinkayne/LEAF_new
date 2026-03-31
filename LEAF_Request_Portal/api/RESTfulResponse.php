@@ -751,7 +751,7 @@ abstract class RESTfulResponse
     // - a list containing entities (typically recordID), attributes, and values.
     // - ISO8601 formatted timestamps instead of Unix time
     // Note:
-    // - userMetadata content is merged with its parent. The attribute names are prefixed with userMetadata-*
+    // - userMetadata content is merged with its parent. The attribute names are prefixed with userMetadata_*
     // - The user-provided data schema under the "s1" property is merged into its parent structure, and the first letter 
     //   of the keys are capitalized to avoid collision with standard keys
     private function convertToEAV(array|string|null $data): array {
