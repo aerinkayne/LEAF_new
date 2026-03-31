@@ -26,10 +26,6 @@ function getBaseDir()
 //$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' ? 'https://' : 'http://';
 $protocol = 'https://';
 
-if(isset($_SESSION['userID']) && !isset($_GET['test'])){
-    header('Refresh: 4;URL=' . $login->parseURL($protocol . HTTP_HOST . getBaseDir() ) );
-    echo 'You have been already logged in, sending you to the main portal login page.';
-}
 
 ?>
 <!DOCTYPE html>
@@ -41,6 +37,36 @@ if(isset($_SESSION['userID']) && !isset($_GET['test'])){
         @import "../css/style.css";
     </style>
     <link rel="icon" href="../vafavicon.ico" type="image/x-icon" />
+
+<script>
+
+function getCookie(name) {
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+        let c = ca[i];
+        while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+}
+let entracookie = getCookie("entraid");
+if(entracookie){
+    // unset cookie and let the user be at rest
+    document.cookie = "entraid=adattempt; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=<?= HTTP_HOST ?>; Secure; SameSite=None";
+}
+else{
+    let expires = "";
+        let days = 1;
+    let date = new Date();
+    date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+    expires = "; expires=" + date.toUTCString();
+    document.cookie = "entraid=adattempt; " + expires + "; path=/; domain=<?= HTTP_HOST ?>; Secure; SameSite=None";
+
+    //redirect to ad server
+    window.location.href = '<?= $protocol. AUTH_URL .'/?r='.base64_encode(getBaseDir()) ?>';
+}
+</script>
 </head>
 <body>
 <div id="header">
@@ -64,9 +90,8 @@ When logging into this system, you agree to the following:<br />
     <li>(4) all devices and storage media attached to this network or to a computer on this network.</li>
     </ul>
     This information system is provided for U.S. Government-authorized use only. Unauthorized or improper use of this system may result in disciplinary action, as well as civil and criminal penalties.<br /><br />
-
     <div style="font-size: 150%">
-        <a href="https://leaf-preprod.va.gov/entra/?r=<?= getBaseDir() ?>auth_entra/" style="text-decoration: none"><div class="buttonNorm" style="text-align: center">Login with <b>Entra ID</b><img src="../dynicons/?img=contact-new.svg&amp;w=32" style="padding-left: 8px" title="Icon for PIV/CAC card" alt="" /></div></a>
+        <a href="<?=$protocol.HTTP_HOST.'/entra/?r='.getBaseDIR().'auth_entra/'; ?>" style="text-decoration: none"><div class="buttonNorm" style="text-align: center">Login with <b>Entra ID</b><img src="../dynicons/?img=contact-new.svg&amp;w=32" style="padding-left: 8px" title="Icon for PIV/CAC card" alt="" /></div></a>
 
     </div>
 </div>
@@ -75,4 +100,3 @@ When logging into this system, you agree to the following:<br />
     <br /><br />Powered by VA LEAF</a>
 </div>
 </body>
-</html>
