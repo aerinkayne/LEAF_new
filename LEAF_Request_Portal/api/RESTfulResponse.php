@@ -143,7 +143,8 @@ abstract class RESTfulResponse
 
                 break;
             case 'xml':
-                header('Content-type: text/xml');
+                header('Content-type: text/xml; charset=utf-8');
+                header('X-Content-Type-Options: nosniff');
                 $xml = new \SimpleXMLElement('<?xml version="1.0"?><output></output>');
                 $this->buildXML($out, $xml);
 
