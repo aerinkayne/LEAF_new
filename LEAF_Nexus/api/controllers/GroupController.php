@@ -155,6 +155,16 @@ class GroupController extends RESTfulResponse
 
             return true;
         });
+        $this->index['POST']->register('group/[digit]/initializePrivacyOfficer', function ($args) use ($group) {
+            try
+            {
+                return $group->initializePrivacyOfficerGroup();
+            }
+            catch (\Throwable $e)
+            {
+                return $e->getMessage();
+            }
+        });
 
         $this->index['POST']->register('group/[digit]/permissions/addEmployee', function ($args) use ($group) {
             $type = isset($_POST['permission']) ? $_POST['permission'] : 'read';

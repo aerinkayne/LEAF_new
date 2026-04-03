@@ -572,15 +572,13 @@ $(function() {
         },
         cache: false
     });
-
-    <!--{if $groupID >= 2 && $groupID <= 10}-->
+    <!--{if $groupID >= 2 && $groupID <= 10 && $groupID != 4}-->
     alert('This is a special group for internal use. Do not modify.');
     setTimeout(function () {
       $("button.ui-dialog-titlebar-close").eq(1).focus();
     }, 10);
 
     <!--{/if}-->
-
     dialog = new dialogController('xhrDialog', 'xhr', 'loadIndicator', 'button_save', 'button_cancelchange');
     confirm_dialog = new dialogController('confirm_xhrDialog', 'confirm_xhr', 'confirm_loadIndicator', 'confirm_button_save', 'confirm_button_cancelchange');
     dialog_message = new dialogController('genericDialog', 'genericDialogxhr', 'genericDialogloadIndicator', 'genericDialogbutton_save', 'genericDialogbutton_cancelchange');

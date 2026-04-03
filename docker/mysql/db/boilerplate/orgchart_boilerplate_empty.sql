@@ -130,7 +130,7 @@ INSERT INTO `groups` (`groupID`, `parentID`, `groupTitle`, `groupAbbreviation`, 
 (1,	0,	'System Administrators',	NULL,	'SSTMTMNSTRTRS'),
 (2,	0,	'Everyone',	NULL,	'EFRYN'),
 (3,	0,	'Owner',	NULL,	'ONR'),
-(4,	0,	'System Reserved.2',	NULL,	'SSTMRSRFT'),
+(4,	0,	'Privacy Officer',	NULL,	'PRFSFSR'),
 (5,	0,	'System Reserved.3',	NULL,	'SSTMRSRFT'),
 (6,	0,	'System Reserved.4',	NULL,	'SSTMRSRFT'),
 (7,	0,	'System Reserved.5',	NULL,	'SSTMRSRFT'),
@@ -173,6 +173,10 @@ CREATE TABLE `group_privileges` (
   `grant` tinyint(1) NOT NULL DEFAULT '0',
   UNIQUE KEY `groupID` (`groupID`,`categoryID`,`UID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+INSERT INTO `group_privileges` (`groupID`, `categoryID`, `UID`, `read`, `write`, `grant`) VALUES
+(4, 'group', 4, 1, 1, 1),
+(4, 'group', 2, 1, 0, 0);
 
 
 DROP TABLE IF EXISTS `group_tags`;

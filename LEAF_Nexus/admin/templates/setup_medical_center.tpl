@@ -1,9 +1,10 @@
 <div id="menu" style="float: left; width: 200px; margin: 4px">
     <div onclick="setupAdmins();"><input id="menu_admins" class="buttonNorm step" style="width: 200px;"  type="button" value="1. System Administrators" /></div>
-    <div onclick="setupPreferences();"><input id="menu_preferences" class="buttonNorm step" style="width: 200px;" type="button" value="2. Site Preferences" /></div>
-    <div onclick="setupDirector();"><input id="menu_director" class="buttonNorm step" style="width: 200px;" type="button" value="3. Site Director" /></div>
-    <div  onclick="setupLeadership();"><input id="menu_leadership" class="buttonNorm step" style="width: 200px;" type="button" value="4. Executive Leadership Team" /></div>
-    <div  onclick="setupServices();"><input id="menu_services" class="buttonNorm step" style="width: 200px;" type="button" value="5. Services" /></div>
+    <div onclick="setupPrivacyOfficer();"><input id="menu_privacyOfficer" class="buttonNorm step" style="width: 200px;" type="button" value="2. Privacy Officer" /></div>
+    <div onclick="setupPreferences();"><input id="menu_preferences" class="buttonNorm step" style="width: 200px;" type="button" value="3. Site Preferences" /></div>
+    <div onclick="setupDirector();"><input id="menu_director" class="buttonNorm step" style="width: 200px;" type="button" value="4. Site Director" /></div>
+    <div  onclick="setupLeadership();"><input id="menu_leadership" class="buttonNorm step" style="width: 200px;" type="button" value="5. Executive Leadership Team" /></div>
+    <div  onclick="setupServices();"><input id="menu_services" class="buttonNorm step" style="width: 200px;" type="button" value="6. Services" /></div>
 </div>
 <div id="setupContainer" style="float: left; margin: 8px; width: 800px; height: 600px">
 
@@ -28,6 +29,60 @@ function setupPreferences() {
 	$('#menu_preferences').addClass('buttonNormSelected');
 
 	$('#setupContainer').html('<iframe style="border: 0px; width: 100%; height: 100%" src="./?a=mod_system&iframe=1"></iframe>');
+}
+
+function setupPrivacyOfficer() {
+    $('.step').removeClass('buttonNormSelected');
+    $('#menu_privacyOfficer').addClass('buttonNormSelected');
+
+    $('#setupContainer').html('<div style="padding: 16px; font-size: 120%">Loading Privacy Officer...</div>');
+
+    fetch('../api/group/4/initializePrivacyOfficer', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+        },
+        body: new URLSearchParams({
+            CSRFToken: CSRFToken
+        })
+    })
+        .then(function(response) {
+            return response.text().then(function(text) {
+                return {
+                    ok: response.ok,
+                    text: text
+                };
+            });
+        })
+        .then(function(result) {
+            if(!result.ok) {
+                throw new Error(result.text || 'Unable to load Privacy Officer setup.');
+            }
+
+            const responseText = result.text.trim();
+            let responseValue = responseText;
+
+            try {
+                responseValue = JSON.parse(responseText);
+            }
+            catch(err) {
+            }
+
+            if(Number.isNaN(Number(responseValue))) {
+                $('#setupContainer').html('<div style="padding: 16px; color: #a00; font-weight: bold">' + $('<div>').text(String(responseValue)).html() + '</div>');
+                return;
+            }
+
+            $('#setupContainer').html('<iframe style="border: 0px; width: 100%; height: 100%" src="../?a=view_group&groupID=4&iframe=1"></iframe>');
+        })
+        .catch(function(err) {
+            console.log(err);
+            let message = 'Unable to load Privacy Officer setup.';
+            if(err.message) {
+                message += '<br /><br />' + $('<div>').text(err.message).html();
+            }
+            $('#setupContainer').html('<div style="padding: 16px; color: #a00; font-weight: bold">' + message + '</div>');
+        });
 }
 
 function setupDirector() {
