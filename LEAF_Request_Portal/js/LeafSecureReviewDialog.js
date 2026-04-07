@@ -43,7 +43,28 @@ var LeafSecureReviewDialog = function(domId) {
         }
 
         if(nonSensitiveFields.length > 0) {
-            buildNonSensitiveGrid(nonSensitiveFields);
+            const linkID = prefixID + 'viewNonSensitiveLink';
+            $('#'+ prefixID +'nonSensitiveFields').html('<div style="height:2em;"></div><a href="#" id="' + linkID + '" style="font-size:20px;">View Non-Sensitive Fields</a>');
+            $('#'+ linkID).on('click', function(e) {
+                e.preventDefault();
+                $('#leafNonSensitiveModal, #leafNonSensitiveModalOverlay').remove();
+                const overlay = $('<div id="leafNonSensitiveModalOverlay"></div>').css({
+                    position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', zIndex: 9998
+                });
+                const modal = $('<div id="leafNonSensitiveModal" class="ui-dialog ui-widget ui-widget-content ui-corner-all"></div>').css({
+                    position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#fff', padding: '2rem', borderRadius: '8px', maxWidth: '900px', maxHeight: '80vh', overflowY: 'auto', zIndex: 9999, boxShadow: '0 2px 16px rgba(0,0,0,0.3)'
+                });
+                const closeBtn = $('<button type="button" class="buttonNorm">Close</button>').css({ marginTop: '1rem', float: 'right' });
+                closeBtn.on('click', function() { modal.remove(); overlay.remove(); });
+                const title = $('<h2 style="margin-top:0;">Non-Sensitive Fields</h2>');
+                const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
+                const gridDivID = popupPrefix + 'nonSensitiveFields';
+                const gridDiv = $('<div></div>').attr('id', gridDivID);
+                modal.append(title, closeBtn, gridDiv);
+                $('body').append(overlay, modal);
+                // Build the grid in the popup
+                buildNonSensitiveGrid(nonSensitiveFields, gridDivID);
+            });
         }
         else {
             $('#'+ prefixID +'nonSensitiveFields').html('');
@@ -86,6 +107,31 @@ var LeafSecureReviewDialog = function(domId) {
                     el.style.padding = '2px 4px 2px 0';
                 }
             );
+            // --- Hide non-sensitive modal and overlay if present ---
+            const nonsensModal = document.getElementById('leafNonSensitiveModal');
+            const nonsensOverlay = document.getElementById('leafNonSensitiveModalOverlay');
+            if (nonsensModal) nonsensModal.style.display = 'none';
+            if (nonsensOverlay) nonsensOverlay.style.display = 'none';
+            function restoreNonSensModal() {
+                if (nonsensModal) {
+                    nonsensModal.style.display = '';
+                    nonsensModal.style.zIndex = 9999;
+                    if (typeof nonsensModal.focus === 'function') nonsensModal.focus();
+                }
+                if (nonsensOverlay) {
+                    nonsensOverlay.style.display = '';
+                    nonsensOverlay.style.zIndex = 9998;
+                }
+            }
+            // Restore non-sensitive modal when the preview dialog is closed
+            if (dialog_message && !dialog_message._leafPatched) {
+                const origHide = dialog_message.hide.bind(dialog_message);
+                dialog_message.hide = function() {
+                    restoreNonSensModal();
+                    return origHide();
+                };
+                dialog_message._leafPatched = true;
+            }
             dialog_message.setSaveHandler(() => {
                 dialog_message.clearDialog();
                 dialog_message.hide();
@@ -144,40 +190,40 @@ var LeafSecureReviewDialog = function(domId) {
                                                 + '<p>Sensitive fields automatically enable and enforce "Need to know" data restrictions in this system.</p>');
     }
 
-    function buildNonSensitiveGrid(nonSensitiveFields) {
-        var gridNonSensitive = new LeafFormGrid(prefixID + 'nonSensitiveFields');
+    function buildNonSensitiveGrid(nonSensitiveFields, gridDivID) {
+        var gridNonSensitive = new LeafFormGrid(gridDivID);
         gridNonSensitive.hideIndex();
         gridNonSensitive.setData(nonSensitiveFields);
         gridNonSensitive.setDataBlob(nonSensitiveFields);
         gridNonSensitive.setHeaders([
-        {name: 'Form', indicatorID: 'formName', editable: false, callback: function(data, blob) {
-            const formConfig = gridNonSensitive.getDataByIndex(data.index);
-            const formName = formConfig.categoryName;
-
-            let content = formName; //only display the form name on the edit view
-            if (domId === 'leafSecureDialogContentPrint') {
-                const formID = formConfig.categoryID;
-                const listener = makeScopedPreviewFormListener(formID, formName);
-                const styles = `style="display:flex;gap:1rem;justify-content:space-between;"`;
-                const btnID = `print_${formID}_${data.index}`;
-                content = `<div ${styles}>
-                    ${formName}
-                    <button id="${btnID}" type="button" class="buttonNorm">Preview Form</button>
-                </div>`;
-                $('#'+data.cellContainerID).html(content);
-                document.getElementById(btnID)?.addEventListener('click', listener);
-            } else {
-                $('#'+data.cellContainerID).html(content);
-            }
-        }},
-        {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-            $('#'+data.cellContainerID).html(gridNonSensitive.getDataByIndex(data.index).name);
-            $('#'+data.cellContainerID).css('font-size', '14px');
-        }}
+            {name: 'Form', indicatorID: 'formName', editable: false, callback: function(data, blob) {
+                const formConfig = gridNonSensitive.getDataByIndex(data.index);
+                const formName = formConfig.categoryName;
+                let content = formName;
+                if (domId === 'leafSecureDialogContentPrint') {
+                    const formID = formConfig.categoryID;
+                    const listener = makeScopedPreviewFormListener(formID, formName);
+                    const styles = `style=\"display:flex;gap:1rem;justify-content:space-between;\"`;
+                    const btnID = `print_${formID}_${data.index}`;
+                    content = `<div ${styles}>
+                        ${formName}
+                        <button id=\"${btnID}\" type=\"button\" class=\"buttonNorm\">Preview Form</button>
+                    </div>`;
+                    $('#' + data.cellContainerID).html(content);
+                    document.getElementById(btnID)?.addEventListener('click', listener);
+                } else {
+                    $('#' + data.cellContainerID).html(content);
+                }
+            }},
+            {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
+                $('#' + data.cellContainerID).html(gridNonSensitive.getDataByIndex(data.index).name);
+                $('#' + data.cellContainerID).css('font-size', '14px');
+            }}
         ]);
         gridNonSensitive.sort('fieldName', 'desc');
         gridNonSensitive.renderBody();
-        $('#'+ prefixID +'nonSensitiveFields').prepend('<br /><h2 style="color:#c00;">Please verify the remaining fields are not sensitive.</h2>');
+        // Add the same heading as the sensitive grid
+        $('#' + gridDivID).prepend('<br /><h2 style="color:#c00;">Please verify the remaining fields are not sensitive.</h2>');
     }
 
     const validateInput = () => {
