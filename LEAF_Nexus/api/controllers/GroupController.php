@@ -158,7 +158,7 @@ class GroupController extends RESTfulResponse
         $this->index['POST']->register('group/[digit]/initializePrivacyOfficer', function ($args) use ($group) {
             try
             {
-                return $group->initializePrivacyOfficerGroup();
+                return $group->initializePrivacyOfficerGroup((int)$args[0]);
             }
             catch (\Throwable $e)
             {

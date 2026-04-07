@@ -7,18 +7,18 @@ SET `groupTitle` = 'Privacy Officer',
 WHERE `groupID` = 4;
 
 INSERT INTO `group_privileges` (`groupID`, `categoryID`, `UID`, `read`, `write`, `grant`)
-VALUES (4, 'group', 4, 1, 1, 1)
+VALUES (4, 'group', 4, 1, 1, 1) AS `new`
 ON DUPLICATE KEY UPDATE
-    `read` = 1,
-    `write` = 1,
-    `grant` = 1;
+    `read` = `new`.`read`,
+    `write` = `new`.`write`,
+    `grant` = `new`.`grant`;
 
 INSERT INTO `group_privileges` (`groupID`, `categoryID`, `UID`, `read`, `write`, `grant`)
-VALUES (4, 'group', 2, 1, 0, 0)
+VALUES (4, 'group', 2, 1, 0, 0) AS `new`
 ON DUPLICATE KEY UPDATE
-    `read` = 1,
-    `write` = 0,
-    `grant` = 0;
+    `read` = `new`.`read`,
+    `write` = `new`.`write`,
+    `grant` = `new`.`grant`;
 
 UPDATE `settings` SET `data` = '2026040200' WHERE `settings`.`setting` = 'dbversion';
 
