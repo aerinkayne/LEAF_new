@@ -21,6 +21,8 @@ use App\Leaf\Logger\LogItem;
 
 class System
 {
+    private const PRIVACY_OFFICER_GROUP_ID = 4;
+
     public $siteRoot = '';
 
     private $db;
@@ -1194,6 +1196,9 @@ class System
         foreach ($groups as $group) {
             $this->updateGroup($group['groupID'], $oc_db);
         }
+
+        // Privacy Officer is a reserved Nexus group and must always be imported into Portal.
+        $this->updateGroup(self::PRIVACY_OFFICER_GROUP_ID, $oc_db);
 
         $this->cleanupSystemAdmin();
         $this->cleanupUsers();

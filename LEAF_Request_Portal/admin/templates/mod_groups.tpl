@@ -66,6 +66,7 @@
             <div class="leaf-displayFlexRow">
                 <span id="adminList"></span>
                 <span id="primaryAdmin"></span>
+                <span id="privacyOfficer"></span>
             </div>
         </div>
 
@@ -302,6 +303,16 @@ function displayDialogOk(message) {
     dialog_ok.show();
 }
 
+const SYSTEM_ACCESS_GROUP_IDS = [1, 4];
+
+function isSystemAccessGroup(groupID) {
+    return SYSTEM_ACCESS_GROUP_IDS.includes(parseInt(groupID));
+}
+
+function isSystemAdminGroup(groupID) {
+    return parseInt(groupID) === 1;
+}
+
 function populateMembers(groupID, members) {
     $('#members' + groupID).html('');
     let memberCt = -1;
@@ -315,13 +326,13 @@ function populateMembers(groupID, members) {
     let countTxt = (memberCt > 0) ? (' + ' + memberCt + ' others') : '';
     let countAdminTxt = (adminCt > 0) ? (' + ' + adminCt + ' others') : '';
     for(let i in members) {
-        if (members[i].active == 1 && groupID != 1) {
+        if (members[i].active == 1 && !isSystemAccessGroup(groupID)) {
             if (j == 0) {
                 $('#members' + groupID).append('<div class="groupUserFirst">' + toTitleCase(members[i].Fname) + ' ' + toTitleCase(members[i].Lname) + countTxt + '</div>');
             }
             $('#members' + groupID).append('<div class="groupUser">' + toTitleCase(members[i].Fname) + ' ' + toTitleCase(members[i].Lname) + '</div>');
             j++;
-        } else if (groupID == 1) {
+        } else if (isSystemAccessGroup(groupID)) {
             if (i == 0) {
                 $('#members' + groupID).append('<div class="groupUserFirst">' + toTitleCase(members[i].Fname) + ' ' + toTitleCase(members[i].Lname) + countAdminTxt + '</div>');
             }
@@ -484,24 +495,32 @@ function getGroupList() {
         dataType: "json",
         success: function(res) {
             $('#groupList').html('');
+            $('#adminList').html('');
+            $('#primaryAdmin').html('');
+            $('#privacyOfficer').html('');
             for(let i in res) {
+                const isTopLevelGroup = res[i].parentGroupID == null;
+                const isSystemAccess = isSystemAccessGroup(res[i].groupID);
+                const isAdmin = isSystemAdminGroup(res[i].groupID);
+
             	// only show explicit groups, not ELTs
-            	if(res[i].parentGroupID == null && res[i].groupID != 1) {
+            	if(isTopLevelGroup && !isSystemAccess) {
                     userGroupCount++;
                     $('#groupList').append('<div tabindex="0" id="'+ res[i].groupID +'" title="groupID: '+ res[i].groupID +'" class="groupBlockWhite">\
                         <h2 id="groupTitle'+ res[i].groupID +'" class="groupName">'+ res[i].name +' </h2>\
                         <div id="members' + res[i].groupID + '" class="groupMemberList"></div>\
                         </div>');
             	}
-            	else if(res[i].groupID == 1) {
+            	else if(isTopLevelGroup && isSystemAccess) {
                     sysAdminCount++;
-                    $('#adminList').append('<div tabindex="0" id="'+ res[i].groupID +'" title="groupID: '+ res[i].groupID +'" class="groupBlock">\
+                    const systemAccessTarget = parseInt(res[i].groupID) === 4 ? '#privacyOfficer' : '#adminList';
+                    $(systemAccessTarget).append('<div tabindex="0" id="'+ res[i].groupID +'" title="groupID: '+ res[i].groupID +'" class="groupBlock">\
                         <h2 id="groupTitle'+ res[i].groupID +'" class="groupName">'+ res[i].name +' </h2>\
                         <div id="members'+ res[i].groupID +'"></div>\
                         </div>');
-            	}
+             	}
 
-                if(res[i].groupID != 1) { // if not admin
+                if(!isAdmin) { // only group 1 uses the dedicated admin editor
                     function openGroup(groupID, parentGroupID, groupName) {
                         $.ajax({
                             type: 'GET',
@@ -895,7 +914,7 @@ function getGroupList() {
                 populateMembers(res[i].groupID, res[i].members);
 
                 //Primary Admin Section
-                if(res[i].groupID == 1) {
+                if(isAdmin) {
                     sysAdminCount++;
                     $('#primaryAdmin').append('<div tabindex="0" class="groupBlock">\
                         <h3 id="groupTitlePrimaryAdmin" class="groupName">Primary Admin</h3>\
