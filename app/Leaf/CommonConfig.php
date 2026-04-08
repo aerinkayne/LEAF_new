@@ -33,7 +33,6 @@ class CommonConfig
                                             'ai', 'eps',
                                             'pdf',
                                             'txt',
-                                            'htm', 'html',
                                             'png', 'jpg', 'jpeg', 'bmp', 'gif', 'tif', 'svg',
                                             'vsd',
                                             'rtf',
