@@ -182,13 +182,22 @@ export default {
             return str.length <= maxlength ? str : str.slice(0, maxlength) + overflow;
         },
         /**
-         * @param {string} content
-         * @returns removes encoded chars by passing through div and then strips all tags
+         * Uses the DOMParser API to provide a secure, native alternative to RegEx for stripping HTML.
+         * It handles complex or malformed structures by leveraging the browser's built-in parsing engine.
+         * This method recursively extracts only the text of the input, eliminating any DOM elements that might
+         * contain scripts or other malicious content.
+         * @param {string} input
+         * @returns string
          */
-        decodeAndStripHTML(content = '') {
-            const elDiv = document.createElement('div');
-            elDiv.innerHTML = content;
-            return XSSHelpers.stripAllTags(elDiv.innerText);
+        decodeAndStripHTML(input = '') {
+            if(input == undefined) {
+                return '';
+            }
+            let t = new DOMParser().parseFromString(input, 'text/html').body;
+            if(input != t.textContent) {
+                return this.decodeAndStripHTML(t.textContent);
+            }
+            return t.textContent;
         },
         /**
          * @param {string} selectID id of the select element

@@ -617,7 +617,7 @@ export default {
                             required: this.required ? 1 : 0,
                             is_sensitive: this.is_sensitive ? 1 : 0,
                             sort: this.newQuestionSortValue,
-                            privacyRequestID: this.selectedPrivacyRequestID > 1 ? this.selectedPrivacyRequestID : null,
+                            privacyRequestID: this.is_sensitive && this.selectedPrivacyRequestID > 1 ? this.selectedPrivacyRequestID : null,
                             CSRFToken: this.CSRFToken
                         },
                         success: (res) => {},
@@ -919,7 +919,7 @@ export default {
                     </label>
                     <label class="checkable leaf_check" for="sensitive" style="margin-right: 4rem;">
                         <input type="checkbox" id="sensitive" v-model="is_sensitive" name="sensitive" class="icheck leaf_check"
-                            @change="preventSelectionIfFormatNone" :disabled="indicatorIsCertified">
+                            @change="preventSelectionIfFormatNone">
                         <span class="leaf_check"></span>Sensitive Data (PHI/PII)
                     </label>
                 </template>
@@ -936,12 +936,12 @@ export default {
                     </label>
                 </template>
             </div>
-            <template v-if="is_sensitive===true">
-                <sensitive-indicator
-                    :indicatorSensitive="isCurrentlySensitive"
-                    :savedPrivacyRequestID="savedPrivacyRequestID">
-                </sensitive-indicator>
-            </template>
+
+            <sensitive-indicator v-if="is_sensitive === true"
+                :isCurrentlySensitive="isCurrentlySensitive"
+                :savedPrivacyRequestID="savedPrivacyRequestID">
+            </sensitive-indicator>
+
             <button v-if="isEditingModal" type="button" aria-controls="indicator_advanced_attributes" :aria-expanded="showAdditionalOptions"
                 class="btn-general"
                 aria-label="edit additional options"

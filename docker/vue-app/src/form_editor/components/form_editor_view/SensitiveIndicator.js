@@ -10,7 +10,7 @@ export default {
         }
     },
     props: {
-        indicatorSensitive: {
+        isCurrentlySensitive: {
             type: Boolean,
             required: true
         },
@@ -41,18 +41,10 @@ export default {
     },
     computed: {
         /**
-         * True if:
-         * site is not yet certified,
-         * indicator is new or was added after certification,
-         * indicator is not senstive (user is trying to update it to sensitive),
-         * or other is chosen as the PHI/PII type
          * @returns Boolaen for conditional rendering
          */
-        showPrivacyOfficerReview() {
-            return this.LEAFS_lastCertified === 0 ||
-                this.indAddedAfterLastCertified ||
-                !this.indicatorSensitive ||
-                this.selectedType === 1
+        isNewIndicator() {
+            return  this.indicatorAddedTimestamp === 0;
         },
         showNewElementSubmit() {
             return this.newDataElementType.trim().length > 2;
@@ -72,18 +64,12 @@ export default {
                 gap: '1rem'
             }
         },
-        /**
-         * @returns {Boolean} true if new indicator (0), certified prior to added time, or being updated to sensitive
-         */
-        indAddedAfterLastCertified() {
-            const indTime = this.indicatorAddedTimestamp;
-            return indTime === 0 || this.LEAFS_lastCertified < indTime || !this.indicatorSensitive;
-        },
     },
     methods: {
         submitDataElementRequest() {
-            const portalURL = new URL(window.location.href);
-            const portalPath = portalURL.pathname.replace('/admin/', '');
+            const portalURL = window.location.href;
+            const portalAdminIdx = portalURL.indexOf('/admin/');
+            const portalPath = portalURL.slice(0, portalAdminIdx);
             document.getElementById(this.submitElID)?.setAttribute('disabled', true);
 
             try {
@@ -114,7 +100,7 @@ export default {
         }
     },
     watch: {
-        //needs a watch because the save button is part of the modal, not this component
+        //needs a watch because the save button is part of the modal, not the content component
         selectedType() {
             let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
             if(elSave !== null) {
@@ -125,7 +111,12 @@ export default {
                 this.$nextTick(() => {
                     const inputEl = document.getElementById(this.newDataElementInputID);
                     if(inputEl !== null) {
-                        inputEl.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
+                        inputEl.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                            inline: "nearest",
+                        });
+                        inputEl.focus();
                     }
                 });
             }
@@ -133,15 +124,9 @@ export default {
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
-        <div v-if="showPrivacyOfficerReview" class="entry_warning bg-yellow-5">
+        <div v-if="isNewIndicator" class="entry_warning bg-yellow-5">
             <span role="img" aria-hidden="true" alt="">⚠️</span>
-            <p v-if="indAddedAfterLastCertified">
-                Re/Certification is required.<br>
-                Logic for new/edited inds? added/edit needs to be PRIOR to cert.
-            </p>
-        </div>
-        <div class="entry_info bg-blue-5v">
-            Specification of PHI/PII type is required
+            LEAF-S Certification will be required.<br>
         </div>
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>

@@ -261,6 +261,7 @@ export default {
          * Uses local mock data if domain is host.docker.internal
          */
         getPrivacyRequests() {
+            const typeIndicatorID = 1;
             const otherRequestID = 1;
             const url = '/platform/privacy/api/form/query/?q={"terms":[' +
                 '{"id":"categoryID","operator":"=","match":"form_533f5","gate":"AND"},' +
@@ -274,10 +275,11 @@ export default {
                     let arrRequests = [];
                     for (const record of Object.values(data)) {
                         if (record.recordID !== otherRequestID) {
+                            record.s1['id' + typeIndicatorID] = this.decodeAndStripHTML(record.s1['id' + typeIndicatorID]);
                             arrRequests.push(record)
                         }
                     }
-                    arrRequests.sort((a, b) => a.s1['id' + otherRequestID].localeCompare(b.s1['id' + otherRequestID]));
+                    arrRequests.sort((a, b) => a.s1['id' + typeIndicatorID].localeCompare(b.s1['id' + typeIndicatorID]));
                     arrRequests.push({
                         recordID: 1,
                         s1: {
