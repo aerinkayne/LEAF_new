@@ -59,8 +59,16 @@ var LeafSecureReviewDialog = function(domId) {
                 const title = $('<h2 style="margin-top:0;">Non-Sensitive Fields</h2>');
                 const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
                 const gridDivID = popupPrefix + 'nonSensitiveFields';
-                const gridDiv = $('<div></div>').attr('id', gridDivID);
-                modal.append(title, closeBtn, gridDiv);
+                const gridDiv = $('<div></div>').attr('id', gridDivID)
+                    .css({
+                        maxHeight: '60vh',
+                        overflowY: 'auto',
+                        marginTop: '1em'
+                    });
+                // Add row count above the gridDiv
+                const rowCount = nonSensitiveFields.length;
+                const rowCountDiv = $('<div style="font-size:14px;font-weight:bold;margin-bottom:0.5em;">Amount of fields found: ' + rowCount + '</div>');
+                modal.append(title, closeBtn, rowCountDiv, gridDiv);
                 $('body').append(overlay, modal);
                 // Build the grid in the popup
                 buildNonSensitiveGrid(nonSensitiveFields, gridDivID);
