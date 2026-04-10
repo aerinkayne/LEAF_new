@@ -131,7 +131,7 @@ function addHeader(column) {
                     if(blob[data.recordID].deleted > 0) {
                         status += ', Cancelled';
                     }
-                    document.querySelector(`#${data.cellContainerID}`).innerHTML = status;
+                    document.querySelector(`#${data.cellContainerID}`).textContent = status;
             }});
             break;
         case 'initiator':
