@@ -757,7 +757,7 @@ function doSubmit(recordID) {
     const recordHistoryState = {
         page: 1,
         pageSize: 6,
-        type: 'all'
+        type: 'workflow'
     };
 
     function buildRecordHistoryDialogContent() {
@@ -835,10 +835,10 @@ function doSubmit(recordID) {
                     <div class="history-request-meta">Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
                 </div>
                 <div id="record-history-tabs" role="tablist" aria-label="Record history tabs">
-                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="all">All</button>
                     <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="workflow">Workflow</button>
                     <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="notes">Notes</button>
                     <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="email">Email Delivery</button>
+                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="all">All</button>
                 </div>
                 <div id="record-history-status"></div>
                 <div id="record-history-table-wrapper">
@@ -893,6 +893,7 @@ function doSubmit(recordID) {
         }
 
         return items.map(function(item) {
+            const showTypeLabel = recordHistoryState.type === 'all';
             let typeLabel = 'Workflow';
             if (item.historyType === 'email') {
                 typeLabel = 'Email Delivery';
@@ -905,7 +906,7 @@ function doSubmit(recordID) {
                 <tr>
                     <td class="leaf-textLeft leaf-width30pct">${escapeHistoryHTML(formatHistoryTimestamp(item.timestamp))}</td>
                     <td>
-                        <div style="font-size:0.9rem; color:#5c5c5c; margin-bottom:0.25rem;">${escapeHistoryHTML(typeLabel)}</div>
+                        ${showTypeLabel ? `<div style="font-size:0.9rem; font-weight:700; color:#5c5c5c; margin-bottom:0.25rem;">${escapeHistoryHTML(typeLabel)}</div>` : ''}
                         <div>${escapeHistoryHTML(item.description)}${userText}</div>
                         ${renderHistoryComment(item)}
                     </td>
@@ -1024,7 +1025,7 @@ function doSubmit(recordID) {
 
     function viewHistory() {
         recordHistoryState.page = 1;
-        recordHistoryState.type = 'all';
+        recordHistoryState.type = 'workflow';
         dialog_message.setTitle('View History');
         dialog_message.setContent(buildRecordHistoryDialogContent());
         dialog_message.show();
