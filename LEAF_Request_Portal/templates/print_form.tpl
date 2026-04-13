@@ -754,21 +754,281 @@ function doSubmit(recordID) {
         $('div[role="dialog"]').css('height', '20%');
     }
 
-    function viewHistory() {
-        dialog_message.setContent('');
-        dialog_message.show();
-        dialog_message.indicateBusy();
-        $.ajax({
-            type: 'GET',
-            url: 'ajaxIndex.php?a=getstatus&recordID=<!--{$recordID|strip_tags}-->',
-            dataType: 'text',
-            success: function(res) {
-                dialog_message.setContent(res);
-                dialog_message.indicateIdle();
-            },
-            error: function() { console.log('There was an error collecting the history!'); },
-            cache: false
+    const recordHistoryState = {
+        page: 1,
+        pageSize: 6,
+        type: 'all'
+    };
+
+    function buildRecordHistoryDialogContent() {
+        return `
+            <div id="record-history-dialog">
+                <style>
+                    #record-history-dialog {
+                        min-width: 760px;
+                    }
+
+                    #record-history-summary {
+                        margin-bottom: 0.9rem;
+                    }
+
+                    #record-history-summary .history-print-link {
+                        display: inline-block;
+                        margin-bottom: 0.4rem;
+                    }
+
+                    #record-history-summary .history-request-title {
+                        font-size: 2rem;
+                        font-weight: 700;
+                        line-height: 1.15;
+                        margin-bottom: 0.15rem;
+                    }
+
+                    #record-history-summary .history-request-meta {
+                        line-height: 1.3;
+                    }
+
+                    #record-history-tabs {
+                        display: flex;
+                        flex-wrap: nowrap;
+                        align-items: flex-end;
+                        gap: 0;
+                        margin-bottom: 0.75rem;
+                        border-bottom: 1px solid #8a8a8a;
+                    }
+
+                    #record-history-tabs .history-tab {
+                        appearance: none;
+                        border: 1px solid #8a8a8a;
+                        border-bottom: none;
+                        background: #e6e6e6;
+                        color: #1b1b1b;
+                        padding: 0.6rem 1rem;
+                        margin: 0;
+                        font-weight: 600;
+                        line-height: 1.2;
+                        cursor: pointer;
+                        white-space: nowrap;
+                    }
+
+                    #record-history-tabs .history-tab + .history-tab {
+                        margin-left: 0.25rem;
+                    }
+
+                    #record-history-tabs .history-tab.active {
+                        background: #ffffff;
+                        position: relative;
+                        top: 1px;
+                    }
+
+                    #record-history-status {
+                        margin: 0 0 0.75rem 0;
+                        padding: 0;
+                    }
+                </style>
+                <div id="record-history-summary">
+                    <a class="history-print-link" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
+                        <img src="dynicons/?img=printer.svg&amp;w=16" alt="Print history" />
+                    </a>
+                    <div class="history-request-title">History of Request ID#: <!--{$recordID|sanitize}--></div>
+                    <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
+                    <div class="history-request-meta">Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
+                </div>
+                <div id="record-history-tabs" role="tablist" aria-label="Record history tabs">
+                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="all">All</button>
+                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="workflow">Workflow</button>
+                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="notes">Notes</button>
+                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="email">Email Delivery</button>
+                </div>
+                <div id="record-history-status"></div>
+                <div id="record-history-table-wrapper">
+                    <table class="agenda" style="background-color:white; width:100%;">
+                        <thead>
+                            <tr>
+                                <th style="width:28%;">Timestamp</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="record-history-body"></tbody>
+                    </table>
+                </div>
+                <div id="record-history-pagination" style="display:flex; justify-content:space-between; margin-top:1rem;">
+                    <button type="button" id="record-history-prev" class="usa-button usa-button--base">Previous page</button>
+                    <button type="button" id="record-history-next" class="usa-button">Next page</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function escapeHistoryHTML(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatHistoryTimestamp(timestamp) {
+        return new Date(timestamp * 1000).toLocaleString();
+    }
+
+    function renderHistoryComment(item) {
+        if (!item.comment) {
+            return '';
+        }
+
+        const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
+
+        if (item.historyType === 'email') {
+            return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
+        }
+
+        return `<div style="margin-top:0.35rem;">Comment: ${escapedComment}</div>`;
+    }
+
+    function renderRecordHistoryRows(items) {
+        if (!Array.isArray(items) || items.length === 0) {
+            return '<tr><td colspan="2">No history to show.</td></tr>';
+        }
+
+        return items.map(function(item) {
+            let typeLabel = 'Workflow';
+            if (item.historyType === 'email') {
+                typeLabel = 'Email Delivery';
+            } else if (item.historyType === 'notes') {
+                typeLabel = 'Notes';
+            }
+            const userText = item.userName ? ` by ${escapeHistoryHTML(item.userName)}` : '';
+
+            return `
+                <tr>
+                    <td class="leaf-textLeft leaf-width30pct">${escapeHistoryHTML(formatHistoryTimestamp(item.timestamp))}</td>
+                    <td>
+                        <div style="font-size:0.9rem; color:#5c5c5c; margin-bottom:0.25rem;">${escapeHistoryHTML(typeLabel)}</div>
+                        <div>${escapeHistoryHTML(item.description)}${userText}</div>
+                        ${renderHistoryComment(item)}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function updateRecordHistoryTabSelection() {
+        document.querySelectorAll('#record-history-tabs .history-tab').forEach(function(button) {
+            const isActive = button.dataset.historyType === recordHistoryState.type;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-selected', isActive ? 'true' : 'false');
         });
+    }
+
+    function updateRecordHistoryPagination(res) {
+        const prevButton = document.getElementById('record-history-prev');
+        const nextButton = document.getElementById('record-history-next');
+        const status = document.getElementById('record-history-status');
+
+        if (prevButton) {
+            prevButton.disabled = !res.hasPrev;
+            prevButton.style.visibility = res.hasPrev ? 'visible' : 'hidden';
+        }
+
+        if (nextButton) {
+            nextButton.disabled = !res.hasNext;
+            nextButton.style.visibility = res.hasNext ? 'visible' : 'hidden';
+        }
+
+        if (status) {
+            let typeLabel = 'All';
+            if (res.type === 'email') {
+                typeLabel = 'Email Delivery';
+            } else if (res.type === 'workflow') {
+                typeLabel = 'Workflow';
+            } else if (res.type === 'notes') {
+                typeLabel = 'Notes';
+            }
+            status.textContent = `Showing ${typeLabel} history, page ${res.page}`;
+        }
+    }
+
+    async function loadRecordHistoryPage() {
+        const body = document.getElementById('record-history-body');
+        if (!body) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            type: recordHistoryState.type,
+            page: recordHistoryState.page,
+            pageSize: recordHistoryState.pageSize
+        });
+
+        body.innerHTML = '<tr><td colspan="2">Loading history...</td></tr>';
+        dialog_message.indicateBusy();
+
+        try {
+            const response = await fetch(`api/form/<!--{$recordID|strip_tags}-->/history?${params.toString()}`, {
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`History request failed with status ${response.status}`);
+            }
+
+            const res = await response.json();
+            body.innerHTML = renderRecordHistoryRows(res.items);
+            updateRecordHistoryTabSelection();
+            updateRecordHistoryPagination(res);
+        } catch (error) {
+            console.error('There was an error collecting the history!', error);
+            body.innerHTML = '<tr><td colspan="2">There was an error collecting the history.</td></tr>';
+        } finally {
+            dialog_message.indicateIdle();
+        }
+    }
+
+    function initializeRecordHistoryDialog() {
+        document.querySelectorAll('#record-history-tabs .history-tab').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const nextType = button.dataset.historyType || 'all';
+                if (recordHistoryState.type !== nextType) {
+                    recordHistoryState.type = nextType;
+                    recordHistoryState.page = 1;
+                    loadRecordHistoryPage();
+                }
+            });
+        });
+
+        const prevButton = document.getElementById('record-history-prev');
+        if (prevButton) {
+            prevButton.addEventListener('click', function() {
+                if (recordHistoryState.page > 1) {
+                    recordHistoryState.page -= 1;
+                    loadRecordHistoryPage();
+                }
+            });
+        }
+
+        const nextButton = document.getElementById('record-history-next');
+        if (nextButton) {
+            nextButton.addEventListener('click', function() {
+                recordHistoryState.page += 1;
+                loadRecordHistoryPage();
+            });
+        }
+
+        updateRecordHistoryTabSelection();
+        loadRecordHistoryPage();
+    }
+
+    function viewHistory() {
+        recordHistoryState.page = 1;
+        recordHistoryState.type = 'all';
+        dialog_message.setTitle('View History');
+        dialog_message.setContent(buildRecordHistoryDialogContent());
+        dialog_message.show();
+        initializeRecordHistoryDialog();
     }
 
     function cancelRequest() {
