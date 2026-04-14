@@ -106,10 +106,11 @@ class FormController extends RESTfulResponse
 
         $this->index['GET']->register('form/[digit]/history', function ($args) use ($view) {
             $type = isset($_GET['type']) ? XSSHelpers::xscrub($_GET['type']) : 'all';
+            $types = isset($_GET['types']) ? XSSHelpers::xscrub($_GET['types']) : '';
             $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
             $pageSize = isset($_GET['pageSize']) ? (int)$_GET['pageSize'] : 6;
 
-            return $view->getRecordHistoryPage((int)$args[0], $type, $page, $pageSize);
+            return $view->getRecordHistoryPage((int)$args[0], $type, $page, $pageSize, $types);
         });
 
         $this->index['GET']->register('form/[digit]/data/tree', function ($args) use ($form) {

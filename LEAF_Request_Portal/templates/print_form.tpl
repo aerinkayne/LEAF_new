@@ -757,7 +757,7 @@ function doSubmit(recordID) {
     const recordHistoryState = {
         page: 1,
         pageSize: 6,
-        type: 'workflow'
+        types: ['workflow']
     };
 
     function buildRecordHistoryDialogContent() {
@@ -788,42 +788,36 @@ function doSubmit(recordID) {
                         line-height: 1.3;
                     }
 
-                    #record-history-tabs {
+                    #record-history-filters {
                         display: flex;
-                        flex-wrap: nowrap;
-                        align-items: flex-end;
-                        gap: 0;
+                        flex-wrap: wrap;
+                        gap: 0.75rem 1rem;
                         margin-bottom: 0.75rem;
-                        border-bottom: 1px solid #8a8a8a;
                     }
 
-                    #record-history-tabs .history-tab {
-                        appearance: none;
-                        border: 1px solid #8a8a8a;
-                        border-bottom: none;
-                        background: #e6e6e6;
-                        color: #1b1b1b;
-                        padding: 0.6rem 1rem;
-                        margin: 0;
+                    #record-history-filters .history-filter {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.35rem;
                         font-weight: 600;
-                        line-height: 1.2;
-                        cursor: pointer;
-                        white-space: nowrap;
-                    }
-
-                    #record-history-tabs .history-tab + .history-tab {
-                        margin-left: 0.25rem;
-                    }
-
-                    #record-history-tabs .history-tab.active {
-                        background: #ffffff;
-                        position: relative;
-                        top: 1px;
                     }
 
                     #record-history-status {
                         margin: 0 0 0.75rem 0;
                         padding: 0;
+                    }
+
+                    #record-history-table-wrapper .history-type-column {
+                        display: none;
+                        width: 18%;
+                    }
+
+                    #record-history-dialog.multi-type-history #record-history-table-wrapper .history-type-column {
+                        display: table-cell;
+                    }
+
+                    #record-history-dialog.multi-type-history #record-history-table-wrapper .history-timestamp-column {
+                        width: 24%;
                     }
                 </style>
                 <div id="record-history-summary">
@@ -834,18 +828,18 @@ function doSubmit(recordID) {
                     <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
                     <div class="history-request-meta">Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
                 </div>
-                <div id="record-history-tabs" role="tablist" aria-label="Record history tabs">
-                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="workflow">Workflow</button>
-                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="notes">Notes</button>
-                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="email">Email Delivery</button>
-                    <button type="button" class="history-tab" role="tab" aria-selected="false" data-history-type="all">All</button>
+                <div id="record-history-filters" aria-label="Record history filters">
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="workflow" checked="checked" />Action</label>
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="notes" />Notes</label>
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="email" />Email Delivery</label>
                 </div>
                 <div id="record-history-status"></div>
                 <div id="record-history-table-wrapper">
                     <table class="agenda" style="background-color:white; width:100%;">
                         <thead>
                             <tr>
-                                <th style="width:28%;">Timestamp</th>
+                                <th class="history-timestamp-column" style="width:28%;">Timestamp</th>
+                                <th class="history-type-column">Type</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -889,12 +883,12 @@ function doSubmit(recordID) {
 
     function renderRecordHistoryRows(items) {
         if (!Array.isArray(items) || items.length === 0) {
-            return '<tr><td colspan="2">No history to show.</td></tr>';
+            return `<tr><td colspan="${recordHistoryState.types.length > 1 ? 3 : 2}">No history to show.</td></tr>`;
         }
 
         return items.map(function(item) {
-            const showTypeLabel = recordHistoryState.type === 'all';
-            let typeLabel = 'Workflow';
+            const showTypeLabel = recordHistoryState.types.length > 1;
+            let typeLabel = 'Action';
             if (item.historyType === 'email') {
                 typeLabel = 'Email Delivery';
             } else if (item.historyType === 'notes') {
@@ -905,8 +899,8 @@ function doSubmit(recordID) {
             return `
                 <tr>
                     <td class="leaf-textLeft leaf-width30pct">${escapeHistoryHTML(formatHistoryTimestamp(item.timestamp))}</td>
+                    ${showTypeLabel ? `<td>${escapeHistoryHTML(typeLabel)}</td>` : ''}
                     <td>
-                        ${showTypeLabel ? `<div style="font-size:0.9rem; font-weight:700; color:#5c5c5c; margin-bottom:0.25rem;">${escapeHistoryHTML(typeLabel)}</div>` : ''}
                         <div>${escapeHistoryHTML(item.description)}${userText}</div>
                         ${renderHistoryComment(item)}
                     </td>
@@ -915,12 +909,35 @@ function doSubmit(recordID) {
         }).join('');
     }
 
-    function updateRecordHistoryTabSelection() {
-        document.querySelectorAll('#record-history-tabs .history-tab').forEach(function(button) {
-            const isActive = button.dataset.historyType === recordHistoryState.type;
-            button.classList.toggle('active', isActive);
-            button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    function getRecordHistoryTypeLabel(types) {
+        if (!Array.isArray(types) || types.length === 0) {
+            return 'Action';
+        }
+
+        if (types.length === 3) {
+            return 'All';
+        }
+
+        return types.map(function(type) {
+            if (type === 'email') {
+                return 'Email Delivery';
+            }
+            if (type === 'notes') {
+                return 'Notes';
+            }
+            return 'Action';
+        }).join(', ');
+    }
+
+    function updateRecordHistoryFilterSelection() {
+        document.querySelectorAll('#record-history-filters .history-filter-input').forEach(function(input) {
+            input.checked = recordHistoryState.types.includes(input.dataset.historyType);
         });
+
+        const dialog = document.getElementById('record-history-dialog');
+        if (dialog) {
+            dialog.classList.toggle('multi-type-history', recordHistoryState.types.length > 1);
+        }
     }
 
     function updateRecordHistoryPagination(res) {
@@ -939,14 +956,7 @@ function doSubmit(recordID) {
         }
 
         if (status) {
-            let typeLabel = 'All';
-            if (res.type === 'email') {
-                typeLabel = 'Email Delivery';
-            } else if (res.type === 'workflow') {
-                typeLabel = 'Workflow';
-            } else if (res.type === 'notes') {
-                typeLabel = 'Notes';
-            }
+            const typeLabel = getRecordHistoryTypeLabel(res.types);
             status.textContent = `Showing ${typeLabel} history, page ${res.page}`;
         }
     }
@@ -958,7 +968,7 @@ function doSubmit(recordID) {
         }
 
         const params = new URLSearchParams({
-            type: recordHistoryState.type,
+            types: recordHistoryState.types.join(','),
             page: recordHistoryState.page,
             pageSize: recordHistoryState.pageSize
         });
@@ -979,7 +989,7 @@ function doSubmit(recordID) {
 
             const res = await response.json();
             body.innerHTML = renderRecordHistoryRows(res.items);
-            updateRecordHistoryTabSelection();
+            updateRecordHistoryFilterSelection();
             updateRecordHistoryPagination(res);
         } catch (error) {
             console.error('There was an error collecting the history!', error);
@@ -990,14 +1000,27 @@ function doSubmit(recordID) {
     }
 
     function initializeRecordHistoryDialog() {
-        document.querySelectorAll('#record-history-tabs .history-tab').forEach(function(button) {
-            button.addEventListener('click', function() {
-                const nextType = button.dataset.historyType || 'all';
-                if (recordHistoryState.type !== nextType) {
-                    recordHistoryState.type = nextType;
-                    recordHistoryState.page = 1;
-                    loadRecordHistoryPage();
+        document.querySelectorAll('#record-history-filters .history-filter-input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                const historyType = input.dataset.historyType || 'workflow';
+                const nextTypes = recordHistoryState.types.filter(function(type) {
+                    return type !== historyType;
+                });
+
+                if (input.checked) {
+                    nextTypes.push(historyType);
                 }
+
+                if (nextTypes.length === 0) {
+                    input.checked = true;
+                    return;
+                }
+
+                recordHistoryState.types = ['workflow', 'notes', 'email'].filter(function(type) {
+                    return nextTypes.includes(type);
+                });
+                recordHistoryState.page = 1;
+                loadRecordHistoryPage();
             });
         });
 
@@ -1019,13 +1042,13 @@ function doSubmit(recordID) {
             });
         }
 
-        updateRecordHistoryTabSelection();
+        updateRecordHistoryFilterSelection();
         loadRecordHistoryPage();
     }
 
     function viewHistory() {
         recordHistoryState.page = 1;
-        recordHistoryState.type = 'workflow';
+        recordHistoryState.types = ['workflow'];
         dialog_message.setTitle('View History');
         dialog_message.setContent(buildRecordHistoryDialogContent());
         dialog_message.show();

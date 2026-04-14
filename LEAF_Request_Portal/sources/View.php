@@ -151,16 +151,17 @@ class View
 
     }
 
-    public function getRecordHistoryPage(int $recordID, string $type = self::HISTORY_TYPE_ALL, int $page = 1, int $pageSize = 6): array
+    public function getRecordHistoryPage(int $recordID, string $type = self::HISTORY_TYPE_ALL, int $page = 1, int $pageSize = 6, string $types = ''): array
     {
-        $type = $this->normalizeHistoryType($type);
+        $selectedTypes = $this->normalizeHistoryTypes($type, $types);
         $page = max(1, $page);
         $pageSize = max(1, min(50, $pageSize));
 
         $form = new Form($this->db, $this->login);
         if (!$form->hasReadAccess($recordID)) {
             return [
-                'type' => $type,
+                'type' => $this->buildHistoryTypeLabel($selectedTypes),
+                'types' => $selectedTypes,
                 'page' => $page,
                 'pageSize' => $pageSize,
                 'hasNext' => false,
@@ -170,7 +171,7 @@ class View
         }
 
         $offset = ($page - 1) * $pageSize;
-        $rows = $this->getRecordHistoryRows($recordID, $type, $pageSize + 1, $offset);
+        $rows = $this->getRecordHistoryRows($recordID, $selectedTypes, $pageSize + 1, $offset);
         $hasNext = count($rows) > $pageSize;
 
         if ($hasNext) {
@@ -178,7 +179,8 @@ class View
         }
 
         return [
-            'type' => $type,
+            'type' => $this->buildHistoryTypeLabel($selectedTypes),
+            'types' => $selectedTypes,
             'page' => $page,
             'pageSize' => $pageSize,
             'hasNext' => $hasNext,
@@ -187,38 +189,43 @@ class View
         ];
     }
 
-    private function normalizeHistoryType(string $type): string
+    private function normalizeHistoryTypes(string $type, string $types): array
     {
-        $type = strtolower(trim($type));
+        $rawTypes = trim($types) !== '' ? explode(',', $types) : [$type];
+        $normalized = [];
 
-        return match ($type) {
-            self::HISTORY_TYPE_WORKFLOW, self::HISTORY_TYPE_NOTES, self::HISTORY_TYPE_EMAIL => $type,
-            default => self::HISTORY_TYPE_ALL,
-        };
+        foreach ($rawTypes as $candidate) {
+            $candidate = strtolower(trim($candidate));
+
+            if ($candidate === self::HISTORY_TYPE_ALL) {
+                return [
+                    self::HISTORY_TYPE_WORKFLOW,
+                    self::HISTORY_TYPE_NOTES,
+                    self::HISTORY_TYPE_EMAIL,
+                ];
+            }
+
+            if (in_array($candidate, [self::HISTORY_TYPE_WORKFLOW, self::HISTORY_TYPE_NOTES, self::HISTORY_TYPE_EMAIL], true)
+                && !in_array($candidate, $normalized, true)) {
+                $normalized[] = $candidate;
+            }
+        }
+
+        return count($normalized) > 0 ? $normalized : [self::HISTORY_TYPE_WORKFLOW];
     }
 
-    private function getRecordHistoryRows(int $recordID, string $type, int $limit, int $offset): array
+    private function getRecordHistoryRows(int $recordID, array $types, int $limit, int $offset): array
     {
         $limit = max(1, $limit);
         $offset = max(0, $offset);
         $vars = [':recordID' => $recordID];
 
-        $sql = match ($type) {
-            self::HISTORY_TYPE_WORKFLOW => $this->buildWorkflowHistorySQL($limit, $offset),
-            self::HISTORY_TYPE_NOTES => $this->buildNotesHistorySQL($limit, $offset),
-            self::HISTORY_TYPE_EMAIL => $this->buildEmailHistorySQL($limit, $offset),
-            default => $this->buildAllHistorySQL($limit, $offset),
-        };
-
-        return $this->db->prepared_query($sql, $vars);
+        return $this->db->prepared_query($this->buildCombinedHistorySQL($types, $limit, $offset), $vars);
     }
 
-    private function buildWorkflowHistorySQL(int $limit, int $offset): string
+    private function buildWorkflowHistorySelect(): string
     {
-        return sprintf(
-            "SELECT *
-            FROM (
-                SELECT
+        return "SELECT
                     'opened' AS sourceType,
                     r.date AS timestamp,
                     0 AS sortOrder,
@@ -278,19 +285,12 @@ class View
                     s.signature
                 FROM signatures s
                 LEFT JOIN workflow_steps ws USING (stepID)
-                WHERE s.recordID = :recordID
-            ) history
-            ORDER BY timestamp ASC, sortOrder ASC
-            LIMIT %d OFFSET %d",
-            $limit,
-            $offset
-        );
+                WHERE s.recordID = :recordID";
     }
 
-    private function buildNotesHistorySQL(int $limit, int $offset): string
+    private function buildNotesHistorySelect(): string
     {
-        return sprintf(
-            "SELECT
+        return "SELECT
                 'note' AS sourceType,
                 n.timestamp AS timestamp,
                 20 AS sortOrder,
@@ -307,18 +307,12 @@ class View
                 NULL AS signature
             FROM notes n
             WHERE n.recordID = :recordID
-                AND n.deleted IS NULL
-            ORDER BY timestamp ASC, sortOrder ASC
-            LIMIT %d OFFSET %d",
-            $limit,
-            $offset
-        );
+                AND n.deleted IS NULL";
     }
 
-    private function buildEmailHistorySQL(int $limit, int $offset): string
+    private function buildEmailHistorySelect(): string
     {
-        return sprintf(
-            "SELECT
+        return "SELECT
                 'email' AS sourceType,
                 et.timestamp AS timestamp,
                 40 AS sortOrder,
@@ -334,127 +328,45 @@ class View
                 et.subject,
                 NULL AS signature
             FROM email_tracker et
-            WHERE et.recordID = :recordID
+            WHERE et.recordID = :recordID";
+    }
+
+    private function buildCombinedHistorySQL(array $types, int $limit, int $offset): string
+    {
+        $selects = [];
+
+        if (in_array(self::HISTORY_TYPE_WORKFLOW, $types, true)) {
+            $selects[] = $this->buildWorkflowHistorySelect();
+        }
+
+        if (in_array(self::HISTORY_TYPE_NOTES, $types, true)) {
+            $selects[] = $this->buildNotesHistorySelect();
+        }
+
+        if (in_array(self::HISTORY_TYPE_EMAIL, $types, true)) {
+            $selects[] = $this->buildEmailHistorySelect();
+        }
+
+        return sprintf(
+            "SELECT *
+            FROM (
+                %s
+            ) history
             ORDER BY timestamp ASC, sortOrder ASC
             LIMIT %d OFFSET %d",
+            implode("\n\nUNION ALL\n\n", $selects),
             $limit,
             $offset
         );
     }
 
-    private function buildAllHistorySQL(int $limit, int $offset): string
+    private function buildHistoryTypeLabel(array $types): string
     {
-        return sprintf(
-            "SELECT *
-            FROM (
-                SELECT
-                    'opened' AS sourceType,
-                    r.date AS timestamp,
-                    0 AS sortOrder,
-                    r.userID,
-                    r.userMetadata,
-                    NULL AS dependencyID,
-                    NULL AS description,
-                    NULL AS actionText,
-                    NULL AS stepTitle,
-                    NULL AS comment,
-                    NULL AS note,
-                    NULL AS recipients,
-                    NULL AS subject,
-                    NULL AS signature
-                FROM records r
-                WHERE r.recordID = :recordID
+        if (count($types) === 3) {
+            return self::HISTORY_TYPE_ALL;
+        }
 
-                UNION ALL
-
-                SELECT
-                    'action' AS sourceType,
-                    ah.time AS timestamp,
-                    10 AS sortOrder,
-                    ah.userID,
-                    ah.userMetadata,
-                    ah.dependencyID,
-                    d.description,
-                    a.actionText,
-                    ws.stepTitle,
-                    ah.comment,
-                    NULL AS note,
-                    NULL AS recipients,
-                    NULL AS subject,
-                    NULL AS signature
-                FROM action_history ah
-                LEFT JOIN dependencies d USING (dependencyID)
-                LEFT JOIN workflow_steps ws USING (stepID)
-                LEFT JOIN actions a USING (actionType)
-                WHERE ah.recordID = :recordID
-
-                UNION ALL
-
-                SELECT
-                    'note' AS sourceType,
-                    n.timestamp AS timestamp,
-                    20 AS sortOrder,
-                    n.userID,
-                    NULL AS userMetadata,
-                    NULL AS dependencyID,
-                    NULL AS description,
-                    NULL AS actionText,
-                    NULL AS stepTitle,
-                    NULL AS comment,
-                    n.note AS note,
-                    NULL AS recipients,
-                    NULL AS subject,
-                    NULL AS signature
-                FROM notes n
-                WHERE n.recordID = :recordID
-                    AND n.deleted IS NULL
-
-                UNION ALL
-
-                SELECT
-                    'signature' AS sourceType,
-                    s.timestamp AS timestamp,
-                    30 AS sortOrder,
-                    s.userID,
-                    NULL AS userMetadata,
-                    NULL AS dependencyID,
-                    NULL AS description,
-                    NULL AS actionText,
-                    ws.stepTitle,
-                    NULL AS comment,
-                    NULL AS note,
-                    NULL AS recipients,
-                    NULL AS subject,
-                    s.signature
-                FROM signatures s
-                LEFT JOIN workflow_steps ws USING (stepID)
-                WHERE s.recordID = :recordID
-
-                UNION ALL
-
-                SELECT
-                    'email' AS sourceType,
-                    et.timestamp AS timestamp,
-                    40 AS sortOrder,
-                    et.userID,
-                    NULL AS userMetadata,
-                    NULL AS dependencyID,
-                    NULL AS description,
-                    NULL AS actionText,
-                    NULL AS stepTitle,
-                    NULL AS comment,
-                    NULL AS note,
-                    et.recipients,
-                    et.subject,
-                    NULL AS signature
-                FROM email_tracker et
-                WHERE et.recordID = :recordID
-            ) history
-            ORDER BY timestamp ASC, sortOrder ASC
-            LIMIT %d OFFSET %d",
-            $limit,
-            $offset
-        );
+        return implode(',', $types);
     }
 
     private function formatRecordHistoryRows(array $rows): array
