@@ -54,9 +54,56 @@ var LeafSecureReviewDialog = function(domId) {
                 const modal = $('<div id="leafNonSensitiveModal" class="ui-dialog ui-widget ui-widget-content ui-corner-all"></div>').css({
                     position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#fff', padding: '2rem', borderRadius: '8px', maxWidth: '900px', maxHeight: '80vh', overflowY: 'auto', zIndex: 9999, boxShadow: '0 2px 16px rgba(0,0,0,0.3)'
                 });
-                const closeBtn = $('<button type="button" class="buttonNorm">Close</button>').css({ marginTop: '1rem', float: 'right' });
+                const header = $('<div></div>').css({
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    background: '#e9f2ff',
+                    padding: '0.5rem 1rem 0.5rem 1.5rem',
+                    borderTopLeftRadius: '8px',
+                    borderTopRightRadius: '8px',
+                    margin: '-2rem -2rem 1.5rem -2rem',
+                    minHeight: '48px',
+                    position: 'relative'
+                });
+                const xBtn = $('<button type="button" aria-label="Close" tabindex="0">×</button>').css({
+                    width: '32px',
+                    height: '32px',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#333',
+                    fontSize: '24px',
+                    fontWeight: 'bold',
+                    borderRadius: '16px',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                }).hover(
+                    function() { $(this).css('background', '#e0e0e0'); },
+                    function() { $(this).css('background', 'transparent'); }
+                );
+                xBtn.on('click', function() { modal.remove(); overlay.remove(); });
+                const title = $('<h2 style="margin:0;font-size:1.3rem;font-weight:600;color:#222;">Non-Sensitive Fields</h2>');
+                header.append(title, xBtn);
+                const closeBtn = $('<button type="button" class="buttonNorm">Close</button>').css({
+                    marginTop: '1.5rem',
+                    marginBottom: '0',
+                    marginLeft: '0',
+                    float: 'none',
+                    position: 'relative',
+                    left: 0,
+                    display: 'block',
+                    minWidth: '40px',
+                    maxWidth: '80px',
+                    width: 'fit-content',
+                    textAlign: 'left',
+                    background: '#005ea2',
+                    color: '#ffffff',
+                    borderRadius: '2px'
+                });
                 closeBtn.on('click', function() { modal.remove(); overlay.remove(); });
-                const title = $('<h2 style="margin-top:0;">Non-Sensitive Fields</h2>');
                 const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
                 const gridDivID = popupPrefix + 'nonSensitiveFields';
                 const gridDiv = $('<div></div>').attr('id', gridDivID)
@@ -65,12 +112,10 @@ var LeafSecureReviewDialog = function(domId) {
                         overflowY: 'auto',
                         marginTop: '1em'
                     });
-                // Add row count above the gridDiv
                 const rowCount = nonSensitiveFields.length;
-                const rowCountDiv = $('<div style="font-size:14px;font-weight:bold;margin-bottom:0.5em;">Amount of fields found: ' + rowCount + '</div>');
-                modal.append(title, closeBtn, rowCountDiv, gridDiv);
+                const rowCountDiv = $('<div style="font-size:14px;font-weight:bold;margin-bottom:0.5em;">Showing ' + rowCount + ' Non-Sensitive Fields</div>');
+                modal.append(header, rowCountDiv, gridDiv, closeBtn);
                 $('body').append(overlay, modal);
-                // Build the grid in the popup
                 buildNonSensitiveGrid(nonSensitiveFields, gridDivID);
             });
         }
