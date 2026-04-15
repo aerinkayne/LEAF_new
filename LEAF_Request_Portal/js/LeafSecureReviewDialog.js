@@ -101,7 +101,8 @@ var LeafSecureReviewDialog = function(domId) {
                     textAlign: 'left',
                     background: '#005ea2',
                     color: '#ffffff',
-                    borderRadius: '2px'
+                    borderRadius: '2px',
+                    padding: '8px 10px'
                 });
                 closeBtn.on('click', function() { modal.remove(); overlay.remove(); });
                 const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
