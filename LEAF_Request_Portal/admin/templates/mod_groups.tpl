@@ -28,7 +28,7 @@
             <h3 class='navhead'>Access categories</h3>
             <ul class='usa-sidenav'>
                 <li class='usa-sidenav__item'><a href='javascript:void(0)' id='allGroupsLink' class='usa-current'>All groups (<span id='allGroupsCount'>-</span>)</a></li>
-                <li class='usa-sidenav__item'><a href='javascript:void(0)' id='sysAdminsLink'>System administrators (<span id='sysAdminsCount'>-</span>)</a></li>
+                <li class='usa-sidenav__item'><a href='javascript:void(0)' id='sysAdminsLink'>System roles (<span id='sysAdminsCount'>-</span>)</a></li>
                 <li class='usa-sidenav__item'><a href='javascript:void(0)' id='userGroupsLink'>User groups (<span id='userGroupsCount'>-</span>)</a></li>
             </ul>
         </aside>
@@ -62,7 +62,7 @@
         </div>
 
         <div id="sysAdmins" class="leaf-marginTop-1rem">
-            <h3 role="heading" tabindex="-1" class="groupHeaders groupSysAdmins">System administrators</h3>
+            <h3 role="heading" tabindex="-1" class="groupHeaders groupSysAdmins">System roles</h3>
             <div class="leaf-displayFlexRow">
                 <span id="adminList"></span>
                 <span id="primaryAdmin"></span>

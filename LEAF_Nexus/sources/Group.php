@@ -363,59 +363,6 @@ class Group extends Data
         return $groupID;
     }
 
-    /**
-     * Ensures the reserved Privacy Officer group has the expected title and
-     * persisted default permissions.
-     */
-    public function initializePrivacyOfficerGroup(int $groupID)
-    {
-        $memberships = $this->login->getMembership();
-        if (!isset($memberships['groupID'][1]) || $memberships['groupID'][1] != 1)
-        {
-            throw new Exception('Access denied');
-        }
-
-        if ($groupID !== 4)
-        {
-            throw new Exception('Invalid Privacy Officer group.');
-        }
-
-        $this->editTitle($groupID, 'Privacy Officer');
-
-        $permissionRows = array(
-            array(
-                ':groupID' => $groupID,
-                ':categoryID' => 'group',
-                ':UID' => $groupID,
-                ':read' => 1,
-                ':write' => 1,
-                ':grant' => 1,
-            ),
-            array(
-                ':groupID' => $groupID,
-                ':categoryID' => 'group',
-                ':UID' => 2,
-                ':read' => 1,
-                ':write' => 0,
-                ':grant' => 0,
-            ),
-        );
-
-        foreach ($permissionRows as $permissionRow)
-        {
-            $this->db->prepared_query(
-                'INSERT INTO group_privileges (groupID, categoryID, UID, `read`, `write`, `grant`)
-                    VALUES (:groupID, :categoryID, :UID, :read, :write, :grant) AS new
-                    ON DUPLICATE KEY UPDATE
-                        `read` = new.`read`,
-                        `write` = new.`write`,
-                        `grant` = new.`grant`',
-                $permissionRow
-            );
-        }
-
-        return $groupID;
-    }
 
     /**
      * Get a group's parent ID
