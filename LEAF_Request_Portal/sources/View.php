@@ -352,7 +352,7 @@ class View
             FROM (
                 %s
             ) history
-            ORDER BY timestamp ASC, sortOrder ASC
+            ORDER BY timestamp DESC, sortOrder ASC
             LIMIT %d OFFSET %d",
             implode("\n\nUNION ALL\n\n", $selects),
             $limit,

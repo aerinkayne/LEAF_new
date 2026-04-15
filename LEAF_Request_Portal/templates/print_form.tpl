@@ -756,9 +756,16 @@ function doSubmit(recordID) {
 
     const recordHistoryState = {
         page: 1,
-        pageSize: 6,
-        types: ['workflow']
+        pageSize: 20,
+        types: ['workflow'],
+        items: [],
+        requestID: 0,
+        isLoadingMore: false,
+        sortKey: 'timestampText',
+        sortOrder: 'desc'
     };
+    let recordHistoryGrid = null;
+    let recordHistoryGridColumnCount = 0;
 
     function buildRecordHistoryDialogContent() {
         return `
@@ -807,17 +814,14 @@ function doSubmit(recordID) {
                         padding: 0;
                     }
 
-                    #record-history-table-wrapper .history-type-column {
-                        display: none;
-                        width: 18%;
+                    #record-history-table-wrapper table {
+                        width: 100%;
                     }
 
-                    #record-history-dialog.multi-type-history #record-history-table-wrapper .history-type-column {
-                        display: table-cell;
-                    }
-
-                    #record-history-dialog.multi-type-history #record-history-table-wrapper .history-timestamp-column {
-                        width: 24%;
+                    #record-history-table-wrapper {
+                        max-height: 34rem;
+                        overflow-y: auto;
+                        border: 1px solid #d0d0d0;
                     }
                 </style>
                 <div id="record-history-summary">
@@ -835,20 +839,7 @@ function doSubmit(recordID) {
                 </div>
                 <div id="record-history-status"></div>
                 <div id="record-history-table-wrapper">
-                    <table class="agenda" style="background-color:white; width:100%;">
-                        <thead>
-                            <tr>
-                                <th class="history-timestamp-column" style="width:28%;">Timestamp</th>
-                                <th class="history-type-column">Type</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="record-history-body"></tbody>
-                    </table>
-                </div>
-                <div id="record-history-pagination" style="display:flex; justify-content:space-between; margin-top:1rem;">
-                    <button type="button" id="record-history-prev" class="usa-button usa-button--base">Previous page</button>
-                    <button type="button" id="record-history-next" class="usa-button">Next page</button>
+                    <div id="record-history-grid"></div>
                 </div>
             </div>
         `;
@@ -881,32 +872,128 @@ function doSubmit(recordID) {
         return `<div style="margin-top:0.35rem;">Comment: ${escapedComment}</div>`;
     }
 
-    function renderRecordHistoryRows(items) {
-        if (!Array.isArray(items) || items.length === 0) {
-            return `<tr><td colspan="${recordHistoryState.types.length > 1 ? 3 : 2}">No history to show.</td></tr>`;
+    function getRecordHistoryItemTypeLabel(item) {
+        if (item.historyType === 'email') {
+            return 'Email Delivery';
         }
 
-        return items.map(function(item) {
-            const showTypeLabel = recordHistoryState.types.length > 1;
-            let typeLabel = 'Action';
-            if (item.historyType === 'email') {
-                typeLabel = 'Email Delivery';
-            } else if (item.historyType === 'notes') {
-                typeLabel = 'Notes';
-            }
-            const userText = item.userName ? ` by ${escapeHistoryHTML(item.userName)}` : '';
+        if (item.historyType === 'notes') {
+            return 'Notes';
+        }
 
-            return `
-                <tr>
-                    <td class="leaf-textLeft leaf-width30pct">${escapeHistoryHTML(formatHistoryTimestamp(item.timestamp))}</td>
-                    ${showTypeLabel ? `<td>${escapeHistoryHTML(typeLabel)}</td>` : ''}
-                    <td>
-                        <div>${escapeHistoryHTML(item.description)}${userText}</div>
-                        ${renderHistoryComment(item)}
-                    </td>
-                </tr>
-            `;
-        }).join('');
+        return 'Action';
+    }
+
+    function getRecordHistoryGridHeaders() {
+        const headers = [
+            {name: 'Timestamp', indicatorID: 'timestampText', editable: false, callback: function(data, blob) {
+                $('#' + data.cellContainerID).text(blob[data.recordID].timestampDisplay);
+            }}
+        ];
+
+        if (recordHistoryState.types.length > 1) {
+            headers.push({name: 'Type', indicatorID: 'typeLabel', editable: false, callback: function(data, blob) {
+                $('#' + data.cellContainerID).text(blob[data.recordID].typeLabel);
+            }});
+        }
+
+        headers.push({name: 'Action', indicatorID: 'actionDisplay', editable: false, callback: function(data, blob) {
+            $('#' + data.cellContainerID).html(blob[data.recordID].actionDisplay);
+        }});
+
+        return headers;
+    }
+
+    function setRecordHistoryGridMessage(message) {
+        if (!recordHistoryGrid) {
+            return;
+        }
+
+        const tbody = document.getElementById(recordHistoryGrid.getPrefixID() + 'tbody');
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="${recordHistoryGrid.headers().length}" style="text-align:center;">${escapeHistoryHTML(message)}</td></tr>`;
+        }
+    }
+
+    function sortRecordHistoryItems(items) {
+        if (!Array.isArray(items)) {
+            return [];
+        }
+
+        const collator = new Intl.Collator(undefined, {
+            numeric: true,
+            sensitivity: 'base'
+        });
+        const sortKey = recordHistoryState.sortKey || 'timestampText';
+        const sortOrder = recordHistoryState.sortOrder === 'asc' ? 'asc' : 'desc';
+
+        return items.slice().sort(function(a, b) {
+            let comparison = 0;
+
+            if (sortKey === 'timestampText') {
+                comparison = (a.timestamp || 0) - (b.timestamp || 0);
+            } else if (sortKey === 'typeLabel') {
+                comparison = collator.compare(
+                    getRecordHistoryItemTypeLabel(a),
+                    getRecordHistoryItemTypeLabel(b)
+                );
+            } else {
+                const actionA = `${a.description || ''} ${a.comment || ''}`;
+                const actionB = `${b.description || ''} ${b.comment || ''}`;
+                comparison = collator.compare(actionA, actionB);
+            }
+
+            return sortOrder === 'asc' ? comparison : comparison * -1;
+        });
+    }
+
+    function renderRecordHistoryGrid(items) {
+        const nextColumnCount = recordHistoryState.types.length > 1 ? 3 : 2;
+        const gridData = {};
+        const sortedItems = sortRecordHistoryItems(items);
+        const gridRows = sortedItems.map(function(item, index) {
+            const recordID = index + 1;
+            const userText = item.userName ? ` by ${escapeHistoryHTML(item.userName)}` : '';
+            const timestampText = formatHistoryTimestamp(item.timestamp);
+
+            gridData[recordID] = {
+                recordID: recordID,
+                timestampText: item.timestamp,
+                timestampDisplay: timestampText,
+                typeLabel: getRecordHistoryItemTypeLabel(item),
+                actionDisplay: `<div>${escapeHistoryHTML(item.description)}${userText}</div>${renderHistoryComment(item)}`
+            };
+
+            return {
+                recordID: recordID,
+                timestampText: item.timestamp,
+                typeLabel: gridData[recordID].typeLabel,
+                actionDisplay: gridData[recordID].actionDisplay
+            };
+        });
+
+        document.getElementById('record-history-grid').innerHTML = '';
+        recordHistoryGrid = new LeafFormGrid('record-history-grid', {readOnly: true});
+        recordHistoryGrid.hideIndex();
+        recordHistoryGrid.setPostSortRequestFunc(function(key, order) {
+            recordHistoryState.sortKey = key;
+            recordHistoryState.sortOrder = order;
+        });
+        recordHistoryGridColumnCount = nextColumnCount;
+
+        recordHistoryGrid.setHeaders(getRecordHistoryGridHeaders());
+        recordHistoryGrid.setDataBlob(gridData);
+        recordHistoryGrid.setData(gridRows);
+        if (recordHistoryState.sortKey) {
+            recordHistoryGrid.sort(recordHistoryState.sortKey, recordHistoryState.sortOrder);
+        }
+        recordHistoryGrid.renderBody(0, Infinity);
+
+        $('#' + recordHistoryGrid.getPrefixID() + 'table').css('width', '100%');
+
+        if (gridRows.length === 0) {
+            setRecordHistoryGridMessage('No history to show.');
+        }
     }
 
     function getRecordHistoryTypeLabel(types) {
@@ -940,60 +1027,104 @@ function doSubmit(recordID) {
         }
     }
 
-    function updateRecordHistoryPagination(res) {
-        const prevButton = document.getElementById('record-history-prev');
-        const nextButton = document.getElementById('record-history-next');
+    function updateRecordHistoryStatus(res) {
         const status = document.getElementById('record-history-status');
-
-        if (prevButton) {
-            prevButton.disabled = !res.hasPrev;
-            prevButton.style.visibility = res.hasPrev ? 'visible' : 'hidden';
-        }
-
-        if (nextButton) {
-            nextButton.disabled = !res.hasNext;
-            nextButton.style.visibility = res.hasNext ? 'visible' : 'hidden';
-        }
 
         if (status) {
             const typeLabel = getRecordHistoryTypeLabel(res.types);
-            status.textContent = `Showing ${typeLabel} history, page ${res.page}`;
+            const loadingSuffix = recordHistoryState.isLoadingMore ? ' Loading more...' : '';
+            status.textContent = `Showing ${typeLabel} history. ${recordHistoryState.items.length} loaded.${loadingSuffix}`;
+        }
+    }
+
+    async function fetchRecordHistoryPage(page) {
+        const params = new URLSearchParams({
+            types: recordHistoryState.types.join(','),
+            page: page,
+            pageSize: recordHistoryState.pageSize
+        });
+
+        const response = await fetch(`api/form/<!--{$recordID|strip_tags}-->/history?${params.toString()}`, {
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`History request failed with status ${response.status}`);
+        }
+
+        return response.json();
+    }
+
+    async function loadRemainingRecordHistoryPages(requestID, startPage) {
+        let nextPage = startPage;
+
+        while (recordHistoryState.requestID === requestID && recordHistoryState.isLoadingMore) {
+            const res = await fetchRecordHistoryPage(nextPage);
+            if (recordHistoryState.requestID !== requestID) {
+                return;
+            }
+
+            recordHistoryState.items = recordHistoryState.items.concat(res.items || []);
+            renderRecordHistoryGrid(recordHistoryState.items);
+            updateRecordHistoryFilterSelection();
+            updateRecordHistoryStatus(res);
+
+            if (!res.hasNext) {
+                recordHistoryState.isLoadingMore = false;
+                updateRecordHistoryStatus(res);
+                return;
+            }
+
+            nextPage += 1;
         }
     }
 
     async function loadRecordHistoryPage() {
-        const body = document.getElementById('record-history-body');
-        if (!body) {
+        const gridContainer = document.getElementById('record-history-grid');
+        if (!gridContainer) {
             return;
         }
 
-        const params = new URLSearchParams({
-            types: recordHistoryState.types.join(','),
-            page: recordHistoryState.page,
-            pageSize: recordHistoryState.pageSize
-        });
-
-        body.innerHTML = '<tr><td colspan="2">Loading history...</td></tr>';
+        recordHistoryState.requestID += 1;
+        const requestID = recordHistoryState.requestID;
+        recordHistoryState.items = [];
+        recordHistoryState.page = 1;
+        recordHistoryState.isLoadingMore = false;
+        renderRecordHistoryGrid([]);
+        setRecordHistoryGridMessage('Loading history...');
         dialog_message.indicateBusy();
 
         try {
-            const response = await fetch(`api/form/<!--{$recordID|strip_tags}-->/history?${params.toString()}`, {
-                headers: {
-                    'Accept': 'application/json'
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error(`History request failed with status ${response.status}`);
+            const res = await fetchRecordHistoryPage(1);
+            if (recordHistoryState.requestID !== requestID) {
+                return;
             }
 
-            const res = await response.json();
-            body.innerHTML = renderRecordHistoryRows(res.items);
+            recordHistoryState.items = res.items || [];
+            renderRecordHistoryGrid(recordHistoryState.items);
             updateRecordHistoryFilterSelection();
-            updateRecordHistoryPagination(res);
+            recordHistoryState.isLoadingMore = res.hasNext;
+            updateRecordHistoryStatus(res);
+
+            if (res.hasNext) {
+                loadRemainingRecordHistoryPages(requestID, 2).catch(function(error) {
+                    if (recordHistoryState.requestID !== requestID) {
+                        return;
+                    }
+
+                    console.error('There was an error collecting the remaining history!', error);
+                    recordHistoryState.isLoadingMore = false;
+                    updateRecordHistoryStatus({
+                        types: recordHistoryState.types
+                    });
+                });
+            }
         } catch (error) {
             console.error('There was an error collecting the history!', error);
-            body.innerHTML = '<tr><td colspan="2">There was an error collecting the history.</td></tr>';
+            renderRecordHistoryGrid([]);
+            setRecordHistoryGridMessage('There was an error collecting the history.');
         } finally {
             dialog_message.indicateIdle();
         }
@@ -1019,28 +1150,9 @@ function doSubmit(recordID) {
                 recordHistoryState.types = ['workflow', 'notes', 'email'].filter(function(type) {
                     return nextTypes.includes(type);
                 });
-                recordHistoryState.page = 1;
                 loadRecordHistoryPage();
             });
         });
-
-        const prevButton = document.getElementById('record-history-prev');
-        if (prevButton) {
-            prevButton.addEventListener('click', function() {
-                if (recordHistoryState.page > 1) {
-                    recordHistoryState.page -= 1;
-                    loadRecordHistoryPage();
-                }
-            });
-        }
-
-        const nextButton = document.getElementById('record-history-next');
-        if (nextButton) {
-            nextButton.addEventListener('click', function() {
-                recordHistoryState.page += 1;
-                loadRecordHistoryPage();
-            });
-        }
 
         updateRecordHistoryFilterSelection();
         loadRecordHistoryPage();
@@ -1049,6 +1161,8 @@ function doSubmit(recordID) {
     function viewHistory() {
         recordHistoryState.page = 1;
         recordHistoryState.types = ['workflow'];
+        recordHistoryGrid = null;
+        recordHistoryGridColumnCount = 0;
         dialog_message.setTitle('View History');
         dialog_message.setContent(buildRecordHistoryDialogContent());
         dialog_message.show();
