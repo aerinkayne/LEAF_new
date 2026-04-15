@@ -26,19 +26,9 @@ export default {
         'LEAFS_lastCertified',
         'indicatorAddedTimestamp',
         'updatePrivacyRequestID',
+        'decodeAndStripHTML',
+        'focusedFormRecord',
     ],
-    mounted() {
-        let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
-        if(elSave !== null && this.savedPrivacyRequestID === 0) {
-            elSave.disabled = true;
-        }
-    },
-    beforeUnmount() {
-        let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
-        if(elSave !== null) {
-            elSave.disabled = false;
-        }
-    },
     computed: {
         /**
          * @returns Boolaen for conditional rendering
@@ -46,8 +36,8 @@ export default {
         isNewIndicator() {
             return  this.indicatorAddedTimestamp === 0;
         },
-        showNewElementSubmit() {
-            return this.newDataElementType.trim().length > 2;
+        newElementSubmitDisabled() {
+            return this.newDataElementType.trim().length <= 2;
         },
         sectionStyles() {
             return {
@@ -64,6 +54,12 @@ export default {
                 gap: '1rem'
             }
         },
+        operationalPurpose() {
+            const catID = this.decodeAndStripHTML(this.focusedFormRecord.categoryID);
+            const catName = 'Form Name: ' + this.decodeAndStripHTML(this.focusedFormRecord.categoryName);
+            const catDesc = 'Form Description: ' + this.decodeAndStripHTML(this.focusedFormRecord?.categoryDescription ?? '');
+            return `${catName} (${catID})<br><br>${catDesc}`;
+        }
     },
     methods: {
         submitDataElementRequest() {
@@ -80,6 +76,7 @@ export default {
                         numform_3ae23: 1,
                         title: 'Privacy PHI/PII Data Request',
                         42: this.newDataElementType,
+                        43: this.operationalPurpose,
                         45: portalPath,
                     }),
                 }).then(response => {
@@ -100,13 +97,8 @@ export default {
         }
     },
     watch: {
-        //needs a watch because the save button is part of the modal, not the content component
         selectedType() {
-            let elSave = document.querySelector('#leaf-vue-dialog-cancel-save #button_save');
-            if(elSave !== null) {
-                elSave.disabled = this.selectedType <= 1;
-                this.updatePrivacyRequestID(this.selectedType);
-            }
+            this.updatePrivacyRequestID(this.selectedType);
             if(this.selectedType === 1) {
                 this.$nextTick(() => {
                     const inputEl = document.getElementById(this.newDataElementInputID);
@@ -124,9 +116,9 @@ export default {
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
-        <div v-if="isNewIndicator" class="entry_warning bg-yellow-5">
-            <span role="img" aria-hidden="true" alt="">⚠️</span>
-            LEAF-S Certification will be required.<br>
+        <div v-if="isNewIndicator" class="entry_info bg-blue-5v">
+            <span role="img" aria-hidden="true" alt="">ℹ️</span>
+            The LEAF-S Certification is required for collection of sensitive data.<br>
         </div>
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>
@@ -135,14 +127,15 @@ export default {
                 <option v-for="(rec, idx) in privacyRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
             <div v-show="this.selectedType===1" :style="sectionStyles">
-                <div>Some friendly concise instructions ...</div>
+                <div class="entry_info bg-blue-5v">Some friendly concise instructions ...</div>
                 <div :style="newDataElementStyles">
                     <div style="flex-grow:1">
                         <label :for="newDataElementInputID">Enter Type of PHI/PII</label>
-                        <input :id="newDataElementInputID" type="text" style="width:100%;" v-model="newDataElementType">
+                        <input :id="newDataElementInputID" type="text" style="width:100%;" maxlength="100" v-model="newDataElementType">
                     </div>
-                    <button type="button" id="submit_data_element_request" v-show="showNewElementSubmit"
-                        @click="submitDataElementRequest" class="btn-confirm" style="align-self:flex-end;">
+                    <button type="button" id="submit_data_element_request" :disabled="newElementSubmitDisabled"
+                        @click="submitDataElementRequest"
+                        class="btn-confirm" style="align-self:flex-end;min-height:1.5rem;">
                         Create Request
                     </button>
                 </div>
