@@ -363,7 +363,6 @@ class Group extends Data
         return $groupID;
     }
 
-
     /**
      * Get a group's parent ID
      * @param int $groupID
