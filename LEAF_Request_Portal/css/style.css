@@ -736,7 +736,29 @@ table.leaf_grid>tbody>tr>td {
 
 .entry_info {
   border-left: 4px solid #00bde3;
+  background-color: #e8f5ff;
 }
+.entry_error {
+  border-left: 4px solid #B50909;
+  color: #B50909;
+  font-weight: bold;
+  background-color: #f8e1de;
+}
+.icon_error {
+  padding: 0.25em;
+  width: 1rem;
+  height: 1rem;
+  text-align: center;
+  color: #FFF;
+  display: inline-block;
+  border-radius: 50%;
+  background-color: #b50909;
+}
+.entry_warning {
+  border-left: 4px solid #ffbe2e;
+  background-color: #faf3d1;
+}
+
 
 .bg-blue-5v {background-color: #e8f5ff;}
 
