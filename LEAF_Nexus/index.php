@@ -556,6 +556,23 @@ switch ($action) {
             $main->assign('body', $t_form->fetch(customTemplate('view_summary.tpl')));
 
         break;
+    case 'privacy':
+        $t_form = new \Smarty;
+        $t_form->left_delimiter = '<!--{';
+        $t_form->right_delimiter = '}-->';
+
+        if ($oc_login->isPrivacyOfficer())
+        {
+            $main->assign('body', $t_form->fetch(customTemplate('view_privacy_dashboard.tpl')));
+        }
+        else
+        {
+            $main->assign('body', 'You require Privacy Officer access to view this section.');
+        }
+
+        $tabText = 'Privacy Dashboard';
+
+        break;
     case 'about':
         $t_form = new \Smarty;
         $t_form->left_delimiter = '<!--{';
@@ -599,6 +616,7 @@ switch ($action) {
             $t_form->assign('groupLeader', $groupLeader);
 
             $t_form->assign('is_admin', $oc_login->getMembership()['groupID'][1]);
+            $t_form->assign('is_privacy_officer', $oc_login->isPrivacyOfficer());
 
             $main->assign('javascripts', array(
                 APP_JS_PATH . '/dompurify/dompurify.min.js',

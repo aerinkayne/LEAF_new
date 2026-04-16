@@ -90,6 +90,14 @@ switch ($key) {
         });
 
         break;
+    case 'privacy':
+        $controllerMap->register('privacy', function () use ($orgchart_db, $oc_login, $launchpad_db, $action) {
+            $platform = new Orgchart\Platform($orgchart_db, $oc_login, $launchpad_db);
+            $privacyController = new Orgchart\PrivacyController($orgchart_db, $oc_login, $platform);
+            $privacyController->handler($action);
+        });
+
+        break;
     case 'national':
         $controllerMap->register('national', function () use ($action) {
             $orgchart_db_nat = new Db(DIRECTORY_HOST, DIRECTORY_USER, DIRECTORY_PASS, DIRECTORY_DB);
