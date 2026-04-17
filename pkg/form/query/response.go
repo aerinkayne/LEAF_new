@@ -61,6 +61,7 @@ type Record struct {
 	BlockingStepID          int                    `json:"blockingStepID"`
 	LastNotified            string                 `json:"lastNotified"`
 	InitialNotificationSent int                    `json:"initialNotificationSent"`
+	StepType                string                 `json:"stepType"`
 	StepTitle               string                 `json:"stepTitle"`
 	CategoryNames           []string               `json:"categoryNames"`
 	CategoryIDs             []string               `json:"categoryIDs"`
@@ -79,6 +80,7 @@ type Record struct {
 type ActionHistory struct {
 	RecordID            RecordID         `json:"recordID"`
 	StepID              int              `json:"stepID"`
+	StepType            string           `json:"stepType"`
 	UserID              string           `json:"userID"`
 	Time                int              `json:"time"`
 	Description         string           `json:"description"`
