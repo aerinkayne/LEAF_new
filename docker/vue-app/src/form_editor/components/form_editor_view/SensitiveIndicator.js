@@ -10,10 +10,6 @@ export default {
         }
     },
     props: {
-        isCurrentlySensitive: {
-            type: Boolean,
-            required: true
-        },
         savedPrivacyRequestID: {
             type: Number,
             required: true
@@ -23,19 +19,11 @@ export default {
         'APIroot',
         'CSRFToken',
         'privacyRequests',
-        'LEAFS_lastCertified',
-        'indicatorAddedTimestamp',
         'updatePrivacyRequestID',
         'decodeAndStripHTML',
         'focusedFormRecord',
     ],
     computed: {
-        /**
-         * @returns Boolaen for conditional rendering
-         */
-        isNewIndicator() {
-            return  this.indicatorAddedTimestamp === 0;
-        },
         newElementSubmitDisabled() {
             return this.newDataElementType.trim().length <= 2;
         },
@@ -116,10 +104,6 @@ export default {
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
-        <div v-if="isNewIndicator" class="entry_info bg-blue-5v">
-            <span role="img" aria-hidden="true" alt="">ℹ️</span>
-            The LEAF-S Certification is required for collection of sensitive data.<br>
-        </div>
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>
             <select :id="dropdownElID" v-model.number="selectedType">
@@ -127,7 +111,11 @@ export default {
                 <option v-for="(rec, idx) in privacyRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
             <div v-show="this.selectedType===1" :style="sectionStyles">
-                <div class="entry_info bg-blue-5v">Some friendly concise instructions ...</div>
+                <div class="entry_info bg-blue-5v">
+                    Request a new PHI/PII Type<br>
+                    Other == question pending?<br>
+                    If request exists, show link
+                </div>
                 <div :style="newDataElementStyles">
                     <div style="flex-grow:1">
                         <label :for="newDataElementInputID">Enter Type of PHI/PII</label>

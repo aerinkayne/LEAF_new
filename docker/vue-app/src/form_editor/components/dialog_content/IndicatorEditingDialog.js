@@ -115,9 +115,6 @@ export default {
     provide() {
         return {
             gridJSON: computed(() => this.gridJSON),
-            LEAFS_lastCertified: computed(() => this.LEAFS_lastCertified),
-            indicatorAddedTimestamp: computed(() => this.indicatorAddedTimestamp),
-            indicatorIsCertified: computed(() => this.indicatorIsCertified),
             updateGridJSON: this.updateGridJSON,
             updatePrivacyRequestID: this.updatePrivacyRequestID,
         }
@@ -315,28 +312,6 @@ export default {
 
             return `This field is used in a workflow and must be removed from there before you can change its format.<br /><br />${messageParts.join('<br />')}`;
         },
-        indicatorAddedTimestamp() {
-            const timeAdded = this.dialogData?.indicator?.timeAdded ?? 0
-            const offset = new Date().getTimezoneOffset() * 60 * 1000;
-            const indAddedTime = +timeAdded !== 0 ?
-                new Date(timeAdded).getTime() - offset : 0;
-            return indAddedTime;
-        },
-        LEAFS_lastCertified() {
-            const certTime = +(this.siteSettings?.leafSecure ?? 0) * 1000; //epoch secs to ms
-            return certTime;
-        },
-        isCurrentlySensitive() {
-            return this.dialogData?.indicator?.is_sensitive === 1;
-        },
-        /**
-         * TODO:: story req is to disable editing, or certain fields, but there need to be
-         * reasonable ways to edit things.  Esp back compat for sites that do not have types added
-         * @returns Boolean true if the currently saved value is sensitive and certified
-         */
-        indicatorIsCertified() {
-            return this.LEAFS_lastCertified > this.indicatorAddedTimestamp && this.isCurrentlySensitive;
-        }
     },
     methods: {
         containsRichText(txt) {
@@ -411,7 +386,7 @@ export default {
                 const parentIDChanged = this.parentID !== this.dialogData?.indicator.parentID;
                 const shouldArchive = this.archived === true;
                 const shouldDelete = this.deleted === true;
-                const phiTypeChanged = this.selectedPrivacyRequestID > 1 && this.selectedPrivacyRequestID !== this.savedPrivacyRequestID;
+                const phiTypeChanged = this.selectedPrivacyRequestID !== this.savedPrivacyRequestID;
                 //keeping for now for potential debugging
                 //console.log('CHANGES?: name,descr,fullFormat,default,required,sensitive,parentID,archive,delete');
                 //console.log(nameChanged,descriptionChanged,fullFormatChanged,defaultChanged,requiredChanged,sensitiveChanged,parentIDChanged,shouldArchive,shouldDelete);
@@ -562,11 +537,12 @@ export default {
                     );
                 }
                 if(phiTypeChanged) {
+                    const newPrivacyRequestID = this.selectedPrivacyRequestID > 0 ? this.selectedPrivacyRequestID : null;
                     indicatorEditingUpdates.push(
                         fetch(`${this.APIroot}formEditor/${this.indicatorID}/privacyRequest`, {
                             method: 'POST',
                             body: new URLSearchParams({
-                                privacyRequestID: this.selectedPrivacyRequestID,
+                                privacyRequestID: newPrivacyRequestID,
                                 CSRFToken: this.CSRFToken
                             }),
                         }).then(response => {
@@ -938,7 +914,6 @@ export default {
             </div>
 
             <sensitive-indicator v-if="is_sensitive === true"
-                :isCurrentlySensitive="isCurrentlySensitive"
                 :savedPrivacyRequestID="savedPrivacyRequestID">
             </sensitive-indicator>
 
