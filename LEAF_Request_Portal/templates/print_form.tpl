@@ -772,6 +772,7 @@ function doSubmit(recordID) {
             <div id="record-history-dialog">
                 <style>
                     #record-history-dialog {
+                        font-family: verdana;
                         min-width: 760px;
                     }
 
@@ -779,8 +780,10 @@ function doSubmit(recordID) {
                         margin-bottom: 0.9rem;
                     }
 
-                    #record-history-summary .history-print-link {
-                        display: inline-block;
+                    #record-history-summary .history-print-button {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.35rem;
                         margin-bottom: 0.4rem;
                     }
 
@@ -825,8 +828,8 @@ function doSubmit(recordID) {
                     }
                 </style>
                 <div id="record-history-summary">
-                    <a class="history-print-link" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
-                        <img src="dynicons/?img=printer.svg&amp;w=16" alt="Print history" />
+                    <a class="buttonNorm history-print-button" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
+                        <img src="dynicons/?img=printer.svg&amp;w=16" alt="" /> Print
                     </a>
                     <div class="history-request-title">History of Request ID#: <!--{$recordID|sanitize}--></div>
                     <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
