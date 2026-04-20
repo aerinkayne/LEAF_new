@@ -1976,6 +1976,24 @@
 
             postModule(stepID, $('#workflowIndicator_' + stepID).val());
         });
+
+        document.querySelector('#stepType').addEventListener('change', function() {
+            let stepType = document.querySelector('#stepType').value;
+            steps[stepID].stepType = stepType;
+
+            $('.workflowStepInfo').css('display', 'none');
+
+            let formData = new FormData();
+            formData.append('stepType', stepType);
+            formData.append('CSRFToken', CSRFToken);
+
+            fetch(`../api/workflow/step/${stepID}/type`, {
+                method: 'POST',
+                body: formData
+            }).then(res => {
+                showStepInfo(stepID);
+            });
+        });
     }
 
     function addConnection(fromStepID = null, toStepID = null) {
@@ -2211,10 +2229,21 @@
                             <legend>Options</legend>
                             <div style="display:flex;flex-direction:column;gap:1rem;">
                                 <div>
-                                    <label for="workflowIndicator_${stepID}">Form Field:</label>
+                                    <label for="workflowIndicator_${stepID}">Inlined Form Field:</label>
                                     <select id="workflowIndicator_${stepID}" style="width:300px;">
                                         <option value="">None</option>
                                     </select>
+                                </div>
+                                <div>
+                                    <label for="stepType">Type of Step:</label>
+                                    <select id="stepType" style="width:300px;">
+                                        <option value="progress">Progress</option>
+                                        <option value="holding">On Hold</option>
+                                    </select>
+                                    <div id="statusOnHold" class="entry_info bg-blue-5v" style="margin-top: 0.5rem; margin-bottom: 0.5rem; display: none">
+                                        <span role="img" aria-hidden="true" alt="">ℹ️</span>
+                                        <span>Records On Hold are excluded from the Inbox, and do not count against Resolution Time.</span>
+                                    </div>
                                 </div>
                                 <div>
                                     <label for="toggleManageActions">
@@ -2259,6 +2288,12 @@
                         $('#stepInfo_' + stepID).show('slide', 200, () => modalSetup(stepID));
                         // setup UI for form fields in the workflow area
                         buildWorkflowIndicatorDropdown(stepID, steps);
+                        // setup step type
+                        document.querySelector('#stepType').value = steps[stepID].stepType;
+                        if(steps[stepID].stepType == 'holding') {
+                            document.querySelector('#statusOnHold').style.display = 'block';
+                        }
+
                         let counter = 0;
                         for (let i in res) {
                             group = '';

@@ -75,6 +75,9 @@ function renderResult(leafSearch, res) {
                 }
                 status = '<span style="font-weight: bold">' + lastStatus + '</span>';
             }
+            else if(blob[data.recordID].stepType != null && blob[data.recordID].stepType == 'holding') {
+                status = '<span style="font-weight: bold">' + blob[data.recordID].stepTitle + '</span>';
+            }
             else {
                 status = waitText + blob[data.recordID].stepTitle;
             }
