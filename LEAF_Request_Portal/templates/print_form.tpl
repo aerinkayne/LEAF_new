@@ -762,7 +762,7 @@ function doSubmit(recordID) {
         requestID: 0,
         isLoadingMore: false,
         sortKey: 'timestampText',
-        sortOrder: 'desc'
+        sortOrder: 'asc'
     };
     let recordHistoryGrid = null;
     let recordHistoryGridColumnCount = 0;
@@ -772,30 +772,31 @@ function doSubmit(recordID) {
             <div id="record-history-dialog">
                 <style>
                     #record-history-dialog {
+                        box-sizing: border-box;
                         font-family: verdana;
-                        min-width: 760px;
+                        max-width: calc(100vw - 4rem);
+                        width: 465px;
                     }
 
                     #record-history-summary {
-                        margin-bottom: 0.9rem;
+                        margin-bottom: 0.75rem;
                     }
 
                     #record-history-summary .history-print-button {
                         display: inline-flex;
                         align-items: center;
                         gap: 0.35rem;
-                        margin-bottom: 0.4rem;
+                        margin-bottom: 0.35rem;
                     }
 
                     #record-history-summary .history-request-title {
-                        font-size: 2rem;
-                        font-weight: 700;
-                        line-height: 1.15;
-                        margin-bottom: 0.15rem;
+                        font-size: 16px;
+                        font-weight: bold;
+                        line-height: normal;
                     }
 
                     #record-history-summary .history-request-meta {
-                        line-height: 1.3;
+                        line-height: normal;
                     }
 
                     #record-history-filters {
@@ -813,18 +814,43 @@ function doSubmit(recordID) {
                     }
 
                     #record-history-status {
-                        margin: 0 0 0.75rem 0;
+                        margin: 0 0 0.5rem 0;
                         padding: 0;
                     }
 
-                    #record-history-table-wrapper table {
+                    #record-history-table-wrapper {
+                        max-height: none;
+                        overflow-y: visible;
+                        padding: 2px;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid {
+                        border: 1px solid black;
+                        border-collapse: collapse;
+                        border-spacing: 0;
+                        margin: 0;
                         width: 100%;
                     }
 
-                    #record-history-table-wrapper {
-                        max-height: 34rem;
-                        overflow-y: auto;
-                        border: 1px solid #d0d0d0;
+                    #record-history-table-wrapper table.leaf_grid th {
+                        background-color: white;
+                        border: 1px solid black;
+                        font-weight: bold;
+                        padding: 8px 4px;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid th:hover,
+                    #record-history-table-wrapper table.leaf_grid th:focus {
+                        background-color: white;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid td {
+                        border: 1px solid black;
+                        padding: 8px 4px;
+                    }
+
+                    #record-history-table-wrapper .sort_icon_span {
+                        display: none;
                     }
                 </style>
                 <div id="record-history-summary">
@@ -858,7 +884,17 @@ function doSubmit(recordID) {
     }
 
     function formatHistoryTimestamp(timestamp) {
-        return new Date(timestamp * 1000).toLocaleString();
+        const date = new Date(timestamp * 1000);
+        const monthName = date.toLocaleString(undefined, {month: 'long'});
+        const day = date.getDate();
+        const year = date.getFullYear();
+        let hour = date.getHours();
+        const minute = String(date.getMinutes()).padStart(2, '0');
+        const meridiem = hour >= 12 ? 'PM' : 'AM';
+
+        hour = hour % 12 || 12;
+
+        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
     }
 
     function renderHistoryComment(item) {
@@ -900,7 +936,7 @@ function doSubmit(recordID) {
             }});
         }
 
-        headers.push({name: 'Action', indicatorID: 'actionDisplay', editable: false, callback: function(data, blob) {
+        headers.push({name: 'Action Taken', indicatorID: 'actionDisplay', editable: false, callback: function(data, blob) {
             $('#' + data.cellContainerID).html(blob[data.recordID].actionDisplay);
         }});
 
@@ -958,13 +994,14 @@ function doSubmit(recordID) {
             const recordID = index + 1;
             const userText = item.userName ? ` by ${escapeHistoryHTML(item.userName)}` : '';
             const timestampText = formatHistoryTimestamp(item.timestamp);
+            const descriptionText = escapeHistoryHTML(item.description);
 
             gridData[recordID] = {
                 recordID: recordID,
                 timestampText: item.timestamp,
                 timestampDisplay: timestampText,
                 typeLabel: getRecordHistoryItemTypeLabel(item),
-                actionDisplay: `<div>${escapeHistoryHTML(item.description)}${userText}</div>${renderHistoryComment(item)}`
+                actionDisplay: `<div><b>${descriptionText}</b>${userText}</div>${renderHistoryComment(item)}`
             };
 
             return {
@@ -1166,7 +1203,6 @@ function doSubmit(recordID) {
         recordHistoryState.types = ['workflow'];
         recordHistoryGrid = null;
         recordHistoryGridColumnCount = 0;
-        dialog_message.setTitle('View History');
         dialog_message.setContent(buildRecordHistoryDialogContent());
         dialog_message.show();
         initializeRecordHistoryDialog();
