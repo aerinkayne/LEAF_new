@@ -4,6 +4,8 @@ var LeafSecureReviewDialog = function(domId) {
     const previewID = 'leafsFormPreview';
     let leafPreview = null;
     let formPreviews = {};
+    let restoreNonSensitiveOnPreviewClose = false;
+    const toSafeIdSegment = (val) => String(val ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
 
 
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div>'
@@ -161,27 +163,35 @@ var LeafSecureReviewDialog = function(domId) {
                     el.style.padding = '2px 4px 2px 0';
                 }
             );
-            // --- Hide non-sensitive modal and overlay if present ---
             const nonsensModal = document.getElementById('leafNonSensitiveModal');
             const nonsensOverlay = document.getElementById('leafNonSensitiveModalOverlay');
-            if (nonsensModal) nonsensModal.style.display = 'none';
-            if (nonsensOverlay) nonsensOverlay.style.display = 'none';
-            function restoreNonSensModal() {
-                if (nonsensModal) {
-                    nonsensModal.style.display = '';
-                    nonsensModal.style.zIndex = 9999;
-                    if (typeof nonsensModal.focus === 'function') nonsensModal.focus();
-                }
-                if (nonsensOverlay) {
-                    nonsensOverlay.style.display = '';
-                    nonsensOverlay.style.zIndex = 9998;
-                }
+            restoreNonSensitiveOnPreviewClose = !!(nonsensModal && nonsensOverlay);
+            if (restoreNonSensitiveOnPreviewClose) {
+                nonsensModal.style.display = 'none';
+                nonsensOverlay.style.display = 'none';
             }
-            // Restore non-sensitive modal when the preview dialog is closed
+            
+            // Restore non-sensitive modal when the preview dialog is closed.
+            // Look up DOM elements at close time because the modal is recreated.
             if (dialog_message && !dialog_message._leafPatched) {
                 const origHide = dialog_message.hide.bind(dialog_message);
                 dialog_message.hide = function() {
-                    restoreNonSensModal();
+                    if (restoreNonSensitiveOnPreviewClose) {
+                        const modalToRestore = document.getElementById('leafNonSensitiveModal');
+                        const overlayToRestore = document.getElementById('leafNonSensitiveModalOverlay');
+                        if (modalToRestore) {
+                            modalToRestore.style.display = '';
+                            modalToRestore.style.zIndex = 9999;
+                            if (typeof modalToRestore.focus === 'function') {
+                                modalToRestore.focus();
+                            }
+                        }
+                        if (overlayToRestore) {
+                            overlayToRestore.style.display = '';
+                            overlayToRestore.style.zIndex = 9998;
+                        }
+                        restoreNonSensitiveOnPreviewClose = false;
+                    }
                     return origHide();
                 };
                 dialog_message._leafPatched = true;
@@ -217,24 +227,26 @@ var LeafSecureReviewDialog = function(domId) {
             const formConfig = gridSensitive.getDataByIndex(data.index);
             const formName = formConfig.categoryName;
 
-            let content = formName; //only display the form name on the edit view
+            // only display the form name on the edit view
             if (domId === 'leafSecureDialogContentPrint') {
                 const formID = formConfig.categoryID;
                 const listener = makeScopedPreviewFormListener(formID, formName);
-                const styles = `style="display:flex;gap:1rem;justify-content:space-between;"`;
-                const btnID = `print_${formID}_${data.index}`;
-                content = `<div ${styles}>
-                    ${formName}
-                    <button id="${btnID}" type="button" class="buttonNorm">Preview Form</button>
-                </div>`;
-                $('#'+data.cellContainerID).html(content);
+                const btnID = `print_${toSafeIdSegment(formID)}_${data.index}`;
+                const container = $('<div></div>').css({
+                    display: 'flex',
+                    gap: '1rem',
+                    justifyContent: 'space-between'
+                });
+                container.append(document.createTextNode(String(formName ?? '')));
+                container.append($('<button type="button" class="buttonNorm">Preview Form</button>').attr('id', btnID));
+                $('#'+data.cellContainerID).empty().append(container);
                 document.getElementById(btnID)?.addEventListener('click', listener);
             } else {
-                $('#'+data.cellContainerID).html(content);
+                $('#'+data.cellContainerID).text(String(formName ?? ''));
             }
         }},
         {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-            $('#'+data.cellContainerID).html(gridSensitive.getDataByIndex(data.index).name);
+            $('#'+data.cellContainerID).text(String(gridSensitive.getDataByIndex(data.index).name ?? ''));
             $('#'+data.cellContainerID).css('font-size', '14px');
         }}
         ]);
@@ -253,30 +265,30 @@ var LeafSecureReviewDialog = function(domId) {
             {name: 'Form', indicatorID: 'formName', editable: false, callback: function(data, blob) {
                 const formConfig = gridNonSensitive.getDataByIndex(data.index);
                 const formName = formConfig.categoryName;
-                let content = formName;
                 if (domId === 'leafSecureDialogContentPrint') {
                     const formID = formConfig.categoryID;
                     const listener = makeScopedPreviewFormListener(formID, formName);
-                    const styles = `style=\"display:flex;gap:1rem;justify-content:space-between;\"`;
-                    const btnID = `print_${formID}_${data.index}`;
-                    content = `<div ${styles}>
-                        ${formName}
-                        <button id=\"${btnID}\" type=\"button\" class=\"buttonNorm\">Preview Form</button>
-                    </div>`;
-                    $('#' + data.cellContainerID).html(content);
+                    const btnID = `print_${toSafeIdSegment(formID)}_${data.index}`;
+                    const container = $('<div></div>').css({
+                        display: 'flex',
+                        gap: '1rem',
+                        justifyContent: 'space-between'
+                    });
+                    container.append(document.createTextNode(String(formName ?? '')));
+                    container.append($('<button type="button" class="buttonNorm">Preview Form</button>').attr('id', btnID));
+                    $('#' + data.cellContainerID).empty().append(container);
                     document.getElementById(btnID)?.addEventListener('click', listener);
                 } else {
-                    $('#' + data.cellContainerID).html(content);
+                    $('#' + data.cellContainerID).text(String(formName ?? ''));
                 }
             }},
             {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-                $('#' + data.cellContainerID).html(gridNonSensitive.getDataByIndex(data.index).name);
+                $('#' + data.cellContainerID).text(String(gridNonSensitive.getDataByIndex(data.index).name ?? ''));
                 $('#' + data.cellContainerID).css('font-size', '14px');
             }}
         ]);
         gridNonSensitive.sort('fieldName', 'desc');
         gridNonSensitive.renderBody();
-        // Add the same heading as the sensitive grid
         $('#' + gridDivID).prepend('<br /><h2 style="color:#c00;">Please verify the remaining fields are not sensitive.</h2>');
     }
 
