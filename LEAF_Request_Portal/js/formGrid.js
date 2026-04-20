@@ -270,7 +270,7 @@ var LeafFormGrid = function (containerID, options) {
       }
       var align = headers[i].align != undefined ? headers[i].align : "center";
       // Add tooltip for sortable columns
-      let thTitle = (headers[i].sortable === false) ? '' : ' title="Click to sort alphabetically"';
+      let thTitle = (headers[i].sortable === false) ? '' : ' title="Click to sort"';
       domThead.insertAdjacentHTML('beforeend', `<th scope="col" id="${prefixID}header_${headers[i].indicatorID}" tabindex="0" style="text-align:${align}"${thTitle}>` +
         `${headers[i].name}<span id="${prefixID}header_${headers[i].indicatorID}_sort" class="${prefixID}sort"></span>` +
       `</th>`);
