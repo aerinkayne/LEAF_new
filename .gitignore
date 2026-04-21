@@ -45,6 +45,11 @@ app/libs/qrcode/cache/*.png
 LEAF_Nexus/UPLOADS
 LEAF_Request_Portal/UPLOADS
 LEAF_Request_Portal/UPLOADS_test
+!LEAF_Request_Portal/UPLOADS_test/.gitkeep
+LEAF_Nexus/UPLOADS
+LEAF_Nexus/UPLOADS_test
+!LEAF_Nexus/UPLOADS_test/.gitkeep
+!LEAF_Request_Portal/UPLOADS_test/.gitkeep
 
 /LEAF_Request_Portal/templates_c/mailer/
 
