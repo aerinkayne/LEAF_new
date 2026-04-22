@@ -6,6 +6,15 @@ var LeafSecureReviewDialog = function(domId) {
     let formPreviews = {};
     let restoreNonSensitiveOnPreviewClose = false;
     const toSafeIdSegment = (val) => String(val ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
+    const sanitizeForHtml = (val) => {
+        const html = String(val ?? '');
+        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+            return window.DOMPurify.sanitize(html);
+        }
+        const div = document.createElement('div');
+        div.textContent = html;
+        return div.innerHTML;
+    };
 
 
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div>'
@@ -185,11 +194,11 @@ var LeafSecureReviewDialog = function(domId) {
                 $('#'+data.cellContainerID).empty().append(container);
                 document.getElementById(btnID)?.addEventListener('click', listener);
             } else {
-                $('#'+data.cellContainerID).text(String(formName ?? ''));
+                $('#'+data.cellContainerID).html(sanitizeForHtml(formName));
             }
         }},
         {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-            $('#'+data.cellContainerID).text(String(gridSensitive.getDataByIndex(data.index).name ?? ''));
+            $('#'+data.cellContainerID).html(sanitizeForHtml(gridSensitive.getDataByIndex(data.index).name));
             $('#'+data.cellContainerID).css('font-size', '14px');
         }}
         ]);
@@ -218,11 +227,11 @@ var LeafSecureReviewDialog = function(domId) {
                     $('#' + data.cellContainerID).empty().append(container);
                     document.getElementById(btnID)?.addEventListener('click', listener);
                 } else {
-                    $('#' + data.cellContainerID).text(String(formName ?? ''));
+                    $('#' + data.cellContainerID).html(sanitizeForHtml(formName));
                 }
             }},
             {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-                $('#' + data.cellContainerID).text(String(gridNonSensitive.getDataByIndex(data.index).name ?? ''));
+                $('#' + data.cellContainerID).html(sanitizeForHtml(gridNonSensitive.getDataByIndex(data.index).name));
                 $('#' + data.cellContainerID).css('font-size', '14px');
             }}
         ]);
