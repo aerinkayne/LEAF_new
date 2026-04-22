@@ -499,7 +499,7 @@ function getGroupList() {
             $('#primaryAdmin').html('');
             $('#privacyOfficer').html('');
             for(let i in res) {
-                const isTopLevelGroup = res[i].parentGroupID == null;
+                const isTopLevelGroup = res[i].parentGroupID == null || res[i].parentGroupID == 0;
                 const isSystemAccess = isSystemAccessGroup(res[i].groupID);
                 const isAdmin = isSystemAdminGroup(res[i].groupID);
 
