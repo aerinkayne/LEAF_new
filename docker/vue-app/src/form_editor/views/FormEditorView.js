@@ -258,7 +258,6 @@ export default {
     methods: {
         /**
          * @returns {Object} of records from platform report.
-         * Uses local mock data if domain is host.docker.internal
          */
         getPrivacyRequests() {
             const typeIndicatorID = 1;
@@ -283,7 +282,7 @@ export default {
                     arrRequests.push({
                         recordID: 1,
                         s1: {
-                            id1: "Other",
+                            id1: "Other (not listed)",
                         },
                     });
                     this.privacyRequests = arrRequests;

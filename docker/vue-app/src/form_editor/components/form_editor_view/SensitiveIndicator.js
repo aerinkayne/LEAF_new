@@ -4,7 +4,6 @@ export default {
         return {
             dropdownElID: 'sensitiveTypeSelect',
             newDataElementInputID:'new_data_element_input',
-            submitElID: 'submit_data_element_request',
             selectedType: this.savedPrivacyRequestID ?? 0,
             newDataElementType: '',
         }
@@ -13,75 +12,61 @@ export default {
         savedPrivacyRequestID: {
             type: Number,
             required: true
-        }
+        },
+        indicatorID: {
+            type: Number,
+            required: true
+        },
+        existingNewDataElementRequest: {
+            type: [ Object, null ],
+            required: false
+        },
     },
     inject: [
-        'APIroot',
-        'CSRFToken',
         'privacyRequests',
         'updatePrivacyRequestID',
+        'updateNewDataElementType',
         'decodeAndStripHTML',
-        'focusedFormRecord',
+        'platformPrivacyBaseURL',
     ],
     computed: {
-        newElementSubmitDisabled() {
-            return this.newDataElementType.trim().length <= 2;
-        },
         sectionStyles() {
             return {
                 margin: '1rem 0',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '1rem'
+                gap: '1rem',
+                maxWidth: '600px',
             }
         },
-        newDataElementStyles() {
-            return {
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: '1rem'
-            }
-        },
-        operationalPurpose() {
-            const catID = this.decodeAndStripHTML(this.focusedFormRecord.categoryID);
-            const catName = 'Form Name: ' + this.decodeAndStripHTML(this.focusedFormRecord.categoryName);
-            const catDesc = 'Form Description: ' + this.decodeAndStripHTML(this.focusedFormRecord?.categoryDescription ?? '');
-            return `${catName} (${catID})<br><br>${catDesc}`;
-        }
-    },
-    methods: {
-        submitDataElementRequest() {
-            const portalURL = window.location.href;
-            const portalAdminIdx = portalURL.indexOf('/admin/');
-            const portalPath = portalURL.slice(0, portalAdminIdx);
-            document.getElementById(this.submitElID)?.setAttribute('disabled', true);
-
-            try {
-                fetch('/platform/privacy/api/form/new', {
-                    method: 'POST',
-                    body: new URLSearchParams({
-                        CSRFToken: this.CSRFToken,
-                        numform_3ae23: 1,
-                        title: 'Privacy PHI/PII Data Request',
-                        42: this.newDataElementType,
-                        43: this.operationalPurpose,
-                        45: portalPath,
-                    }),
-                }).then(response => {
-                    if(response.ok) {
-                        response.json().then(newRequestID => {
-                            if(+newRequestID > 0) {
-                                window.open(`/platform/privacy/index.php?a=view&recordID=${newRequestID}`, '_blank');
-                            }
-                        });
+        existingRequestStatusHTML() {
+            let status = '';
+            if(this.existingNewDataElementRequest !== null) {
+                const requestedType = this.decodeAndStripHTML(this.existingNewDataElementRequest?.s1?.id42 ?? '');
+                if(requestedType !== '') {
+                    status += `PHI/PII type requested: <b>${requestedType}</b><br><br>`;
+                }
+                //not submitted or pending resubmission
+                if(this.existingNewDataElementRequest?.stepID === null && this.existingNewDataElementRequest?.submitted === 0) {
+                    const recID = this.existingNewDataElementRequest.recordID;
+                    const baseURL = this.platformPrivacyBaseURL;
+                    const statusText = this.existingNewDataElementRequest?.lastStatus === null ?
+                        'Not Submitted' : 'Pending Re-submission';
+                    status += 'Your request is <span style="color:#c00;font-weight:bold;">' + statusText + '</span>';
+                    status += `<br><a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a>`;
+                } else {
+                    //submitted but not at a step / resolved - show last status
+                    if(this.existingNewDataElementRequest?.stepID === null) {
+                        status = this.existingNewDataElementRequest.lastStatus;
+                    //submitted and at a specific step
                     } else {
-                        throw new Error('error creating new request');
+                        let stepTitle = this.existingNewDataElementRequest.stepTitle;
+                        stepTitle = this.decodeAndStripHTML(stepTitle);
+                        status += 'Your request is pending <span style="font-weight:bold;">' + stepTitle + '</span>';
                     }
-                }).catch(err => console.error(err));
-
-            } catch(e) {
-                console.error(e)
+                }
             }
+            return status;
         }
     },
     watch: {
@@ -100,32 +85,36 @@ export default {
                     }
                 });
             }
-
+        },
+        newDataElementType() {
+            this.updateNewDataElementType(this.newDataElementType);
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>
-            <select :id="dropdownElID" v-model.number="selectedType">
+            <select :id="dropdownElID" v-model.number="selectedType" style="width:100%;">
                 <option v-if="selectedType===0" value="0">Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in privacyRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
             <div v-show="this.selectedType===1" :style="sectionStyles">
                 <div class="entry_info bg-blue-5v">
-                    Request a new PHI/PII Type<br>
-                    Other == question pending?<br>
-                    If request exists, show link
-                </div>
-                <div :style="newDataElementStyles">
-                    <div style="flex-grow:1">
-                        <label :for="newDataElementInputID">Enter Type of PHI/PII</label>
-                        <input :id="newDataElementInputID" type="text" style="width:100%;" maxlength="100" v-model="newDataElementType">
+                    <div v-if="existingNewDataElementRequest===null">
+                        To request a new PHI/PII type, enter a brief description below. 
+                        After saving you'll be taken to review and submit your request. Leave blank to submit later.<br><br>
+                        <span style="font-size:90%;">
+                            The <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
+                            VA Privacy Officer Locator</a>
+                            can be used for assistance with privacy-related questions.
+                        </span>
                     </div>
-                    <button type="button" id="submit_data_element_request" :disabled="newElementSubmitDisabled"
-                        @click="submitDataElementRequest"
-                        class="btn-confirm" style="align-self:flex-end;min-height:1.5rem;">
-                        Create Request
-                    </button>
+                    <template v-else>
+                        <div v-html="existingRequestStatusHTML"></div>
+                    </template>
+                </div>
+                <div v-if="existingNewDataElementRequest===null">
+                    <label :for="newDataElementInputID">Enter Other PHI/PII Type</label>
+                    <input :id="newDataElementInputID" type="text" style="width:100%;" maxlength="100" v-model="newDataElementType">
                 </div>
             </div>
         </div>
