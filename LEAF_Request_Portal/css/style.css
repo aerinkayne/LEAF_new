@@ -1509,6 +1509,109 @@ div.sensitiveIndicator > .printResponse {
   padding-right: 5px;
 }
 
+/* ── Non-Sensitive Fields modal ─────────────────────────────── */
+#leafNonSensitiveModalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9998;
+}
+
+#leafNonSensitiveModal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  padding: 2rem;
+  border-radius: 8px;
+  max-width: 900px;
+  max-height: 80vh;
+  overflow-y: auto;
+  z-index: 9999;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+}
+
+.leaf-nonsens-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #e9f2ff;
+  padding: 0.5rem 1rem 0.5rem 1.5rem;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  margin: -2rem -2rem 1.5rem -2rem;
+  min-height: 48px;
+  position: relative;
+}
+
+.leaf-nonsens-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #222;
+}
+
+button.leaf-nonsens-close-x {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #333;
+  font-size: 24px;
+  font-weight: bold;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+}
+
+button.leaf-nonsens-close-x:hover,
+button.leaf-nonsens-close-x:focus {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.leaf-nonsens-grid {
+  max-height: 60vh;
+  overflow-y: auto;
+  margin-top: 1em;
+}
+
+button.leaf-nonsens-close-btn {
+  display: block;
+  margin-top: 1.5rem;
+  width: fit-content;
+  background: #005ea2;
+  color: #ffffff;
+  border-radius: 2px;
+  padding: 8px 10px;
+  float: none;
+}
+
+.leaf-nonsens-row-count {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 0.5em;
+}
+
+.leaf-nonsens-link-spacer {
+  height: 2em;
+}
+
+.leaf-form-preview-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
 .sensitiveIndicatorMaskToggle > input[type="checkbox"] {
   display: none;
 }

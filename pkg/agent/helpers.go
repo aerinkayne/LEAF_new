@@ -101,7 +101,7 @@ func (a Agent) FormQuery(siteURL string, q query.Query, params string) (query.Re
 			return nil, err
 		}
 
-		res, err := a.HttpGet(siteURL + "api/form/query?q=" + string(jsonQuery) + params)
+		res, err := a.HttpGet(siteURL + "api/form/query?q=" + url.QueryEscape(string(jsonQuery)) + params)
 		if err != nil {
 			return nil, err
 		}

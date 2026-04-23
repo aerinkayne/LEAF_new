@@ -439,7 +439,7 @@ switch ($action) {
         // For Jira Ticket:LEAF-2471/remove-all-http-redirects-from-code
 //        $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' ? 'https' : 'http';
 //        $powerQueryURL = "{$protocol}://" . AUTH_URL . "/report_auth.php?r=";
-        $powerQueryURL = "https://" . AUTH_URL . "/report_auth.php?r=";
+        $powerQueryURL = "https://" . AUTH_URL . "/report";
 
         $main->assign('stylesheets', array('css/report.css',
                 APP_JS_PATH . '/choicesjs/choices.min.css'));
