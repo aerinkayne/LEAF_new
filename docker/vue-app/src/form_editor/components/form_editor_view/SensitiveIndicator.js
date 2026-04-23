@@ -52,8 +52,7 @@ export default {
                     const baseURL = this.platformPrivacyBaseURL;
                     const statusText = this.existingNewDataElementRequest?.lastStatus === null ?
                         'Not Submitted' : 'Pending Re-submission';
-                    status += 'Your request is <span style="color:#c00;font-weight:bold;">' + statusText + '</span>';
-                    status += `<br><a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a>`;
+                    status += `Your <a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> is <span style="color:#c00;font-weight:bold;">${statusText}</span>`;
                 } else {
                     //submitted but not at a step / resolved - show last status
                     if(this.existingNewDataElementRequest?.stepID === null) {
