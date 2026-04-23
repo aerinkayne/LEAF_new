@@ -102,7 +102,7 @@ class FormEditorController extends RESTfulResponse
                 $package['required'] = (int)$_POST['required'];
                 $package['is_sensitive'] = $_POST['is_sensitive'];
                 $package['sort'] = (int)$_POST['sort'];
-                $package['privacyRequestID'] = isset($_POST['privacyRequestID']) && (int)$_POST['privacyRequestID'] > 1 ?
+                $package['privacyRequestID'] = isset($_POST['privacyRequestID']) && (int)$_POST['privacyRequestID'] > 0 ?
                     (int)$_POST['privacyRequestID'] : null;
 
                 return $formEditor->addIndicator($package);
@@ -175,7 +175,7 @@ class FormEditorController extends RESTfulResponse
                 return $formEditor->setCondition((int)$args[0], $_POST['conditions']);
             });
 
-            $this->index['POST']->register('formEditor/[digit]/privacyRequest', function ($args) use ($formEditor) {
+            $this->index['POST']->register('formEditor/[digit]/privacyRequestId', function ($args) use ($formEditor) {
                 return $formEditor->setPrivacyRequestID((int)$args[0], (int)$_POST['privacyRequestID']);
             });
 

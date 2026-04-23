@@ -4529,6 +4529,7 @@ class Form
                 $child[$idx]['sort'] = $field['sort'];
                 $child[$idx]['has_code'] = trim($field['html']) != '' || trim($field['htmlPrint']) != '';
                 $child[$idx]['userID'] = isset($data[$idx]['userID']) ? $data[$idx]['userID'] : '';
+                $child[$idx]['privacyRequestID'] = $field['privacyRequestID'];
                 if(isset($_GET['context']) && $_GET['context'] == 'formEditor') {
                     $child[$idx]['isMaskable'] = isset($data[$idx]['groupID']) ? 1 : 0;
                 }
