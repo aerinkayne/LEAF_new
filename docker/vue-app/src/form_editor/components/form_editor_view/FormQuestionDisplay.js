@@ -73,6 +73,9 @@ export default {
         sensitive() {
             return parseInt(this.formNode.is_sensitive) === 1;
         },
+        showSensitiveTypeConfigWarning() {
+            return parseInt(this.formNode.is_sensitive) === 1 && this.formNode.privacyRequestID < 2;
+        }
     },
     template:`<div class="form_editing_area">
             <div class="name_and_toolbar" :class="{'form-header': isHeader, preview: previewMode}">
@@ -107,6 +110,7 @@ export default {
                             + Sub-question
                         </button>
                         <div style="margin-left: auto; grid-area: 1 / 3 / 2 / 4">
+                            <span v-if="showSensitiveTypeConfigWarning" role="img" alt="warning">⚠️</span>
                             <span v-if="sensitive">
                                 <img :src="libsPath + 'dynicons/svg/eye_invisible.svg'" style="width: 16px; vertical-align: middle; margin: 0 4px 2px 0" alt="" class="sensitive-icon" title="This field is sensitive" />
                             </span>

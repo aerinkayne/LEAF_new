@@ -111,6 +111,7 @@ export default {
         'decodeAndStripHTML',
         'orgchartFormats',
         'indicatorsInWorkflow',
+        'privacyRequests',
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
@@ -332,6 +333,12 @@ export default {
             const fieldName = 'Field Name: ' + this.name;
             return `${catName}<br><br>${catDesc}<br><br>${fieldName}`;
         },
+        selectedPrivacyTypeText() {
+            const request = this.privacyRequests.find(
+                r => r.recordID === this.selectedPrivacyRequestID
+            );
+            return this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+        }
     },
     methods: {
         containsRichText(txt) {
