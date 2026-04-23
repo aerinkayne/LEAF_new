@@ -326,7 +326,7 @@ export default {
 
             return `This field is used in a workflow and must be removed from there before you can change its format.<br /><br />${messageParts.join('<br />')}`;
         },
-        operationalPurpose() {
+        newTypeFormData() {
             const catName = 'Form Name: ' + this.decodeAndStripHTML(this.focusedFormRecord.categoryName);
             const catDesc = 'Form Description: ' + this.decodeAndStripHTML(this.focusedFormRecord?.categoryDescription ?? '');
             const fieldName = 'Field Name: ' + this.name;
@@ -420,6 +420,9 @@ export default {
                 //console.log('CHANGES?: name,descr,fullFormat,default,required,sensitive,parentID,archive,delete');
                 //console.log(nameChanged,descriptionChanged,fullFormatChanged,defaultChanged,requiredChanged,sensitiveChanged,parentIDChanged,shouldArchive,shouldDelete);
 
+                if(createDataElementRequest === true) {
+                    indicatorEditingUpdates.push(Promise.resolve(1));
+                }
                 if(nameChanged) {
                     indicatorEditingUpdates.push(
                         $.ajax({
@@ -856,7 +859,7 @@ export default {
                         numform_3ae23: 1,
                         title: 'Privacy PHI/PII Data Request',
                         42: this.newDataElementType,
-                        43: this.operationalPurpose,
+                        48: this.newTypeFormData,
                         45: this.portalPath,
                         46: this.formID,
                         47: this.indicatorID ?? newIndicatorID,
