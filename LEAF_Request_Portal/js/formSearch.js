@@ -1017,19 +1017,17 @@ var LeafFormSearch = function (containerID) {
                 }
                 let allStepsData = await cache['api/workflow/steps'];
                 let categories = `<select id="${prefixID}widgetMat_${widgetID}" class="chosen" aria-label="stepID" style="width: 250px">
-                                    <optgroup label="System Status">
                                     <option value="submitted">Submitted</option>
                                     <option value="deleted">Cancelled</option>
                                     <option value="resolved" selected>Resolved</option>
                                     <option value="actionable">Actionable by me</option>
-                                    <option value="holding">On Hold &amp; Actionable</option>
-                                    </optgroup>`;
+                                    <option value="holding">On Hold &amp; Actionable by me</option>`;
                 //categories += '<option value="destruction">Scheduled for Destruction</option>';
-                categories += '<optgroup label="Workflow Status">';
+
                 for (let i in allStepsData) {
                     categories += `<option value="${allStepsData[i].stepID}">${scrubHTML(allStepsData[i].description)}: ${scrubHTML(allStepsData[i].stepTitle)}</option>`;
                 }
-                categories += "</optgroup></select>";
+                categories += "</select>";
                 // quick and dirty fix to avoid a race condition related to common
                 // implementations of formSearch. Since the new default UI will trigger
                 // the parent ajax call, we don't want to overwrite the existing widget.
