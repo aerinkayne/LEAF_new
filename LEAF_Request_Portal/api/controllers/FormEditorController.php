@@ -175,7 +175,7 @@ class FormEditorController extends RESTfulResponse
                 return $formEditor->setCondition((int)$args[0], $_POST['conditions']);
             });
 
-            $this->index['POST']->register('formEditor/[digit]/privacyRequestId', function ($args) use ($formEditor) {
+            $this->index['POST']->register('formEditor/[digit]/privacyRequestID', function ($args) use ($formEditor) {
                 return $formEditor->setPrivacyRequestID((int)$args[0], (int)$_POST['privacyRequestID']);
             });
 

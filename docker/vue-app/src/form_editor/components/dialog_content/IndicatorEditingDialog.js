@@ -577,7 +577,7 @@ export default {
                 }
                 if(phiTypeChanged) {
                     indicatorEditingUpdates.push(
-                        fetch(`${this.APIroot}formEditor/${this.indicatorID}/privacyRequestId`, {
+                        fetch(`${this.APIroot}formEditor/${this.indicatorID}/privacyRequestID`, {
                             method: 'POST',
                             body: new URLSearchParams({
                                 privacyRequestID: this.selectedPrivacyRequestID,
