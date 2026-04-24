@@ -15,7 +15,6 @@ use App\Leaf\Db;
 
 class View
 {
-    private const HISTORY_TYPE_ALL = 'all';
     private const HISTORY_TYPE_WORKFLOW = 'workflow';
     private const HISTORY_TYPE_NOTES = 'notes';
     private const HISTORY_TYPE_EMAIL = 'email';
@@ -151,9 +150,9 @@ class View
 
     }
 
-    public function getRecordHistoryPage(int $recordID, string $type = self::HISTORY_TYPE_ALL, int $page = 1, int $pageSize = 6, string $types = ''): array
+    public function getRecordHistoryPage(int $recordID, int $page = 1, int $pageSize = 6, string $types = ''): array
     {
-        $selectedTypes = $this->normalizeHistoryTypes($type, $types);
+        $selectedTypes = $this->normalizeHistoryTypes($types);
         $page = max(1, $page);
         $pageSize = max(1, min(50, $pageSize));
 
@@ -189,21 +188,13 @@ class View
         ];
     }
 
-    private function normalizeHistoryTypes(string $type, string $types): array
+    private function normalizeHistoryTypes(string $types): array
     {
-        $rawTypes = trim($types) !== '' ? explode(',', $types) : [$type];
+        $rawTypes = trim($types) !== '' ? explode(',', $types) : [];
         $normalized = [];
 
         foreach ($rawTypes as $candidate) {
             $candidate = strtolower(trim($candidate));
-
-            if ($candidate === self::HISTORY_TYPE_ALL) {
-                return [
-                    self::HISTORY_TYPE_WORKFLOW,
-                    self::HISTORY_TYPE_NOTES,
-                    self::HISTORY_TYPE_EMAIL,
-                ];
-            }
 
             if (in_array($candidate, [self::HISTORY_TYPE_WORKFLOW, self::HISTORY_TYPE_NOTES, self::HISTORY_TYPE_EMAIL], true)
                 && !in_array($candidate, $normalized, true)) {
@@ -238,8 +229,7 @@ class View
                     NULL AS comment,
                     NULL AS note,
                     NULL AS recipients,
-                    NULL AS subject,
-                    NULL AS signature
+                    NULL AS subject
                 FROM records r
                 WHERE r.recordID = :recordID
 
@@ -258,34 +248,12 @@ class View
                     ah.comment,
                     NULL AS note,
                     NULL AS recipients,
-                    NULL AS subject,
-                    NULL AS signature
+                    NULL AS subject
                 FROM action_history ah
                 LEFT JOIN dependencies d USING (dependencyID)
                 LEFT JOIN workflow_steps ws USING (stepID)
                 LEFT JOIN actions a USING (actionType)
-                WHERE ah.recordID = :recordID
-
-                UNION ALL
-
-                SELECT
-                    'signature' AS sourceType,
-                    s.timestamp AS timestamp,
-                    30 AS sortOrder,
-                    s.userID,
-                    NULL AS userMetadata,
-                    NULL AS dependencyID,
-                    NULL AS description,
-                    NULL AS actionText,
-                    ws.stepTitle,
-                    NULL AS comment,
-                    NULL AS note,
-                    NULL AS recipients,
-                    NULL AS subject,
-                    s.signature
-                FROM signatures s
-                LEFT JOIN workflow_steps ws USING (stepID)
-                WHERE s.recordID = :recordID";
+                WHERE ah.recordID = :recordID";
     }
 
     private function buildNotesHistorySelect(): string
@@ -303,8 +271,7 @@ class View
                 NULL AS comment,
                 n.note AS note,
                 NULL AS recipients,
-                NULL AS subject,
-                NULL AS signature
+                NULL AS subject
             FROM notes n
             WHERE n.recordID = :recordID
                 AND n.deleted IS NULL";
@@ -325,8 +292,7 @@ class View
                 NULL AS comment,
                 NULL AS note,
                 et.recipients,
-                et.subject,
-                NULL AS signature
+                et.subject
             FROM email_tracker et
             WHERE et.recordID = :recordID";
     }
@@ -362,10 +328,6 @@ class View
 
     private function buildHistoryTypeLabel(array $types): string
     {
-        if (count($types) === 3) {
-            return self::HISTORY_TYPE_ALL;
-        }
-
         return implode(',', $types);
     }
 
@@ -400,10 +362,6 @@ class View
                 case 'note':
                     $entry['description'] = 'Note Added: ';
                     $entry['comment'] = $row['note'] ?? '';
-                    break;
-                case 'signature':
-                    $entry['description'] = trim(($row['stepTitle'] ?? '') . ': Digitally Signed', ': ');
-                    $entry['comment'] = 'Signature Hash: ' . ($row['signature'] ?? '');
                     break;
                 case 'email':
                     $entry['description'] = 'Email Sent: ';
