@@ -37,7 +37,7 @@
 <!--{if $is_privacy_officer}-->
 <a href="?a=privacy">
     <span class="menuButtonSmall" style="background-color: #1f4b99">
-        <img class="menuIconSmall" src="dynicons/?img=object-locked.svg&amp;w=76" style="position: relative" alt="" />
+        <img class="menuIconSmall" src="dynicons/?img=system-lock-screen.svg&amp;w=76" style="position: relative" alt="" />
         <span class="menuTextSmall" style="color: white">Privacy</span><br />
         <span class="menuDescSmall" style="color: white">View LEAF-S site certification report</span>
     </span>
