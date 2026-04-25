@@ -37,7 +37,7 @@ export default {
             ariaStatusFormDisplay: '',
             focusAfterFormUpdateSelector: null,
             indicatorsInWorkflow: {},
-            privacyRequests: {},
+            sortedPrivacyElementRequests: [],
         }
     },
     components: {
@@ -110,7 +110,7 @@ export default {
             noForm: computed(() => this.noForm),
             mainFormID: computed(() => this.mainFormID),
             indicatorsInWorkflow: computed(() => this.indicatorsInWorkflow),
-            privacyRequests: computed(() => this.privacyRequests),
+            sortedPrivacyElementRequests: computed(() => this.sortedPrivacyElementRequests),
 
             getFormByCategoryID: this.getFormByCategoryID,
             editAdvancedOptions: this.editAdvancedOptions,
@@ -285,7 +285,7 @@ export default {
                             id1: "Other (not listed)",
                         },
                     });
-                    this.privacyRequests = arrRequests;
+                    this.sortedPrivacyElementRequests = arrRequests;
                 });
 
             } catch(error) {

@@ -110,7 +110,8 @@ export default {
                             + Sub-question
                         </button>
                         <div style="margin-left: auto; grid-area: 1 / 3 / 2 / 4">
-                            <span v-if="showSensitiveTypeConfigWarning" role="img" alt="warning">⚠️</span>
+                            <span v-if="showSensitiveTypeConfigWarning" role="img"
+                                alt="Please review PHI/PII settings." title="Please review PHI/PII settings.">⚠️</span>
                             <span v-if="sensitive">
                                 <img :src="libsPath + 'dynicons/svg/eye_invisible.svg'" style="width: 16px; vertical-align: middle; margin: 0 4px 2px 0" alt="" class="sensitive-icon" title="This field is sensitive" />
                             </span>

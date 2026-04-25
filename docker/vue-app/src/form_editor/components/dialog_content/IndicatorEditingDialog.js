@@ -70,9 +70,9 @@ export default {
 
             portalPath: '',
             platformPrivacyBaseURL: '/platform/privacy/',
-            savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? 0,
-            selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? 0,
-            newDataElementType: '',
+            savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
+            selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
+            newDataElementTypeTextInput: '',
             existingNewDataElementRequest: null,
 
             parentID: this.dialogData?.parentID || null,
@@ -111,13 +111,12 @@ export default {
         'decodeAndStripHTML',
         'orgchartFormats',
         'indicatorsInWorkflow',
-        'privacyRequests',
+        'sortedPrivacyElementRequests',
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
         this.checkRequiredData(this.requiredDataProperties);
 
-        //TODO: move this to form level
         const portalURL = window.location.href;
         const portalAdminIdx = portalURL.indexOf('/admin/');
         this.portalPath = portalURL.slice(0, portalAdminIdx);
@@ -334,7 +333,7 @@ export default {
             return `${catName}<br><br>${catDesc}<br><br>${fieldName}`;
         },
         selectedPrivacyTypeText() {
-            const request = this.privacyRequests.find(
+            const request = this.sortedPrivacyElementRequests.find(
                 r => r.recordID === this.selectedPrivacyRequestID
             );
             return this.decodeAndStripHTML(request?.s1?.id1 ?? '');
@@ -391,7 +390,10 @@ export default {
                 alert(`You can't mark a field as sensitive or required if the Input Format is "None".`);
             }
         },
-        onSave(){
+        onSave() {
+            if(this.is_sensitive && this.selectedPrivacyRequestID === null) {
+                return;
+            }
             //check for advanced text formatting for name field
             const elTrumbow = document.querySelector('.trumbowyg-editor');
             if(elTrumbow !== undefined && elTrumbow !== null){
@@ -399,7 +401,7 @@ export default {
             }
 
             let indicatorEditingUpdates = [];
-            let createDataElementRequest = this.newDataElementType !== '' && this.existingNewDataElementRequest === null;
+            let createDataElementRequest = this.newDataElementTypeTextInput !== '' && this.existingNewDataElementRequest === null;
             let newIndicatorID = null;
             if (this.isEditingModal) { /* CALLS FOR EDITTING AN EXISTING QUESTION */
                 const nameChanged = this.name !== this.dialogData?.indicator.name;
@@ -419,7 +421,7 @@ export default {
                 /* The indicators.privacyRequestID field was initially populated with null(0) when first added.
                 Forces capture of a phi type change if sensitive is changed for an existing question but no phi type is selected.
                 */
-                const forceTypeUpdate = sensitiveChanged && this.savedPrivacyRequestID === 0;
+                const forceTypeUpdate = sensitiveChanged && this.savedPrivacyRequestID === null;
 
                 const phiTypeChanged = (this.selectedPrivacyRequestID !== this.savedPrivacyRequestID) || forceTypeUpdate;
 
@@ -824,7 +826,7 @@ export default {
             this.selectedPrivacyRequestID = +requestID;
         },
         updateNewDataElementType(dataElementDescription = '') {
-            this.newDataElementType = this.decodeAndStripHTML(dataElementDescription ?? '').trim();
+            this.newDataElementTypeTextInput = this.decodeAndStripHTML(dataElementDescription ?? '').trim();
         },
         /**
          * @returns {Object} platform data element requests associated with this portal and indicator.
@@ -865,11 +867,11 @@ export default {
                         CSRFToken: this.CSRFToken,
                         numform_3ae23: 1,
                         title: 'Privacy PHI/PII Data Request',
-                        42: this.newDataElementType,
-                        48: this.newTypeFormData,
+                        42: this.newDataElementTypeTextInput,
                         45: this.portalPath,
                         46: this.formID,
                         47: this.indicatorID ?? newIndicatorID,
+                        48: this.newTypeFormData,
                     }),
                 }).then(response => {
                     if(response.ok) {
