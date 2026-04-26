@@ -72,6 +72,7 @@ export default {
             platformPrivacyBaseURL: '/platform/privacy/',
             savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
             selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
+            selectedPrivacyTypeText: '',
             newDataElementTypeTextInput: '',
             existingNewDataElementRequest: null,
 
@@ -121,16 +122,18 @@ export default {
         const portalAdminIdx = portalURL.indexOf('/admin/');
         this.portalPath = portalURL.slice(0, portalAdminIdx);
         if(this.savedPrivacyRequestID === 1) {
-            this.getDataElementRequests();
+            this.getNewPhiTypeRequests();
         }
     },
     provide() {
         return {
             gridJSON: computed(() => this.gridJSON),
             updateGridJSON: this.updateGridJSON,
+
             updatePrivacyRequestID: this.updatePrivacyRequestID,
-            updateNewDataElementType: this.updateNewDataElementType,
+            updateNewDataElementTypeTextInput: this.updateNewDataElementTypeTextInput,
             platformPrivacyBaseURL: this.platformPrivacyBaseURL,
+            markedForArchiveOrDelete: computed(() => this.markedForArchiveOrDelete),
         }
     },
     components: {
@@ -332,11 +335,8 @@ export default {
             const fieldName = 'Field Name: ' + this.name;
             return `${catName}<br><br>${catDesc}<br><br>${fieldName}`;
         },
-        selectedPrivacyTypeText() {
-            const request = this.sortedPrivacyElementRequests.find(
-                r => r.recordID === this.selectedPrivacyRequestID
-            );
-            return this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+        markedForArchiveOrDelete() {
+            return this.archived === true || this.deleted === true;
         }
     },
     methods: {
@@ -391,7 +391,7 @@ export default {
             }
         },
         onSave() {
-            if(this.is_sensitive && this.selectedPrivacyRequestID === null) {
+            if(this.is_sensitive && this.selectedPrivacyRequestID === null && !this.markedForArchiveOrDelete) {
                 return;
             }
             //check for advanced text formatting for name field
@@ -430,7 +430,7 @@ export default {
                 //console.log(nameChanged,descriptionChanged,fullFormatChanged,defaultChanged,requiredChanged,sensitiveChanged,parentIDChanged,shouldArchive,shouldDelete);
 
                 if(createDataElementRequest === true) {
-                    indicatorEditingUpdates.push(Promise.resolve(1));
+                    indicatorEditingUpdates.push(Promise.resolve(1)); //new data element request creation is in promise.all().then.  This ensures the same path if nothing else changes.
                 }
                 if(nameChanged) {
                     indicatorEditingUpdates.push(
@@ -583,6 +583,7 @@ export default {
                             method: 'POST',
                             body: new URLSearchParams({
                                 privacyRequestID: this.selectedPrivacyRequestID,
+                                privacyTypeText: this.selectedPrivacyTypeText,
                                 CSRFToken: this.CSRFToken
                             }),
                         }).then(response => {
@@ -655,7 +656,7 @@ export default {
             }).catch(err => console.log('an error has occurred', err));
 
         },
-        radioBehavior(event = {}) {
+        handleArchiveOrDelete(event = {}) {
             const targetId = event?.target.id;
             if (targetId.toLowerCase() === 'archived' && this.deleted) {
                 document.getElementById('deleted').checked = false
@@ -822,16 +823,17 @@ export default {
             this.ariaTextEditorStatus = 'Showing formatted code.'
             document.getElementById('advNameEditor').focus();
         },
-        updatePrivacyRequestID(requestID = 0) {
-            this.selectedPrivacyRequestID = +requestID;
+        updatePrivacyRequestID(requestID = 0, typeText) {
+            this.selectedPrivacyRequestID = requestID > 0 ? requestID : null;
+            this.selectedPrivacyTypeText = typeText;
         },
-        updateNewDataElementType(dataElementDescription = '') {
+        updateNewDataElementTypeTextInput(dataElementDescription = '') {
             this.newDataElementTypeTextInput = this.decodeAndStripHTML(dataElementDescription ?? '').trim();
         },
         /**
          * @returns {Object} platform data element requests associated with this portal and indicator.
          */
-        getDataElementRequests() {
+        getNewPhiTypeRequests() {
             const requestedTypeIndID = "42";
             const requestedPortalIndID = "45";
             const requestedIndicatorIndID = "47";
@@ -908,9 +910,7 @@ export default {
         },
         is_sensitive(newVal, oldVal) {
             if (newVal === false) {
-                console.log("IndicatorE watch - updating selected PHI id to 0 because sensitive is not checked")
-                this.updatePrivacyRequestID(0);
-                console.log("value is now", this.selectedPrivacyRequestID)
+                this.updatePrivacyRequestID(null, "not sensitive");
             }
         }
     },
@@ -1017,12 +1017,12 @@ export default {
                 <template v-if="isEditingModal && !isInAnyWorkflow">
                     <label class="checkable leaf_check" for="archived" style="margin-right: 1.5rem;">
                         <input type="checkbox" id="archived" name="disable_or_delete" class="icheck leaf_check"
-                            v-model="archived" @change="radioBehavior" />
+                            v-model="archived" @change="handleArchiveOrDelete" />
                         <span class="leaf_check"></span>Archive
                     </label>
                     <label class="checkable leaf_check" for="deleted">
                         <input type="checkbox" id="deleted" name="disable_or_delete" class="icheck leaf_check"
-                            v-model="deleted" @change="radioBehavior" />
+                            v-model="deleted" @change="handleArchiveOrDelete" />
                         <span class="leaf_check"></span>Delete
                     </label>
                 </template>

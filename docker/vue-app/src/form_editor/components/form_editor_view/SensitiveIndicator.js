@@ -6,7 +6,7 @@ export default {
             newDataElementInputID:'new_data_element_input',
             btnSaveID: 'button_save',
             btnSave: null,
-            selectedType: this.savedPrivacyRequestID,
+            selectedTypeID: this.savedPrivacyRequestID,
             newDataElementTypeTextInput: '',
         }
     },
@@ -27,15 +27,16 @@ export default {
     inject: [
         'sortedPrivacyElementRequests',
         'updatePrivacyRequestID',
-        'updateNewDataElementType',
+        'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
+        'markedForArchiveOrDelete'
     ],
     mounted() {
         let saveEl = document.getElementById(this.btnSaveID);
         if(saveEl !== null) {
             this.saveEl = saveEl;
-            if(this.selectedType === null) {
+            if(this.selectedTypeID === null) {
                 this.saveEl.setAttribute("disabled", true)
             }
         }
@@ -80,13 +81,22 @@ export default {
                 }
             }
             return status;
+        },
+        selectedTypeText() {
+            const request = this.sortedPrivacyElementRequests.find(
+                r => r.recordID === this.selectedTypeID
+            );
+            const text = this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+            return text;
         }
     },
     watch: {
-        selectedType() {
-            this.updatePrivacyRequestID(this.selectedType);
-            this.saveEl?.removeAttribute("disabled");
-            if(this.selectedType === 1) {
+        selectedTypeID(newVal, oldVal) {
+            this.updatePrivacyRequestID(newVal, this.selectedTypeText);
+            if(newVal > 0) {
+                this.saveEl?.removeAttribute("disabled");
+            }
+            if(newVal === 1) {
                 this.$nextTick(() => {
                     const inputEl = document.getElementById(this.newDataElementInputID);
                     if(inputEl !== null) {
@@ -100,22 +110,31 @@ export default {
                 });
             }
         },
-        newDataElementTypeTextInput() {
-            this.updateNewDataElementType(this.newDataElementTypeTextInput);
+        newDataElementTypeTextInput(newVal, oldVal) {
+            this.updateNewDataElementTypeTextInput(newVal);
+        },
+        markedForArchiveOrDelete(newVal, oldVal) {
+            if(newVal === true) {
+                this.saveEl?.removeAttribute("disabled");
+            } else {
+                if (this.selectedTypeID === null) {
+                    this.saveEl.setAttribute("disabled", true);
+                }
+            }
         }
     },
     template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>
-            <div v-show="selectedType===null" class="entry_warning bg-yellow-5" style="margin-bottom:0.5rem;">
+            <div v-show="selectedTypeID===null && !markedForArchiveOrDelete" class="entry_warning bg-yellow-5" style="margin-bottom:0.5rem;">
                 <span role="img" aria-hidden="true" alt="">⚠️</span>
                 Selection of PHI/PII Type is required.
             </div>
-            <select :id="dropdownElID" v-model.number="selectedType" style="width:100%;" required>
+            <select :id="dropdownElID" v-model.number="selectedTypeID" style="width:100%;" required>
                 <option :value="null" disabled>Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
-            <div v-show="this.selectedType===1" :style="sectionStyles">
+            <div v-show="this.selectedTypeID===1" :style="sectionStyles">
                 <div class="entry_info bg-blue-5v">
                     <div v-if="existingNewDataElementRequest===null">
                         To request a new PHI/PII type, enter a brief description below. 

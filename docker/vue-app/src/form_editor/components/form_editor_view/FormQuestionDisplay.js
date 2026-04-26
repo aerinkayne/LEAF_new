@@ -75,6 +75,16 @@ export default {
         },
         showSensitiveTypeConfigWarning() {
             return parseInt(this.formNode.is_sensitive) === 1 && this.formNode.privacyRequestID < 2;
+        },
+        privacyTypeConfigWarningTitle() {
+            let title = '';
+            if(this.formNode.privacyRequestID === null) {
+                title = "Please review PHI/PII settings.";
+            }
+            if(this.formNode.privacyRequestID === 1) {
+                title = "Pending new PHI/PII type request.";
+            }
+            return title;
         }
     },
     template:`<div class="form_editing_area">
@@ -111,7 +121,7 @@ export default {
                         </button>
                         <div style="margin-left: auto; grid-area: 1 / 3 / 2 / 4">
                             <span v-if="showSensitiveTypeConfigWarning" role="img"
-                                alt="Please review PHI/PII settings." title="Please review PHI/PII settings.">⚠️</span>
+                                :alt="privacyTypeConfigWarningTitle" :title="privacyTypeConfigWarningTitle">⚠️</span>
                             <span v-if="sensitive">
                                 <img :src="libsPath + 'dynicons/svg/eye_invisible.svg'" style="width: 16px; vertical-align: middle; margin: 0 4px 2px 0" alt="" class="sensitive-icon" title="This field is sensitive" />
                             </span>

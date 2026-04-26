@@ -176,7 +176,11 @@ class FormEditorController extends RESTfulResponse
             });
 
             $this->index['POST']->register('formEditor/[digit]/privacyRequestID', function ($args) use ($formEditor) {
-                return $formEditor->setPrivacyRequestID((int)$args[0], (int)$_POST['privacyRequestID']);
+                return $formEditor->setPrivacyRequestID(
+                    (int)$args[0],
+                    (int)$_POST['privacyRequestID'],
+                    XSSHelpers::xscrub($_POST['privacyTypeText'] ?? '')
+                );
             });
 
             $this->index['POST']->register('formEditor/new', function ($args) use ($formEditor) {

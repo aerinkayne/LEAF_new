@@ -431,7 +431,7 @@ class FormEditor
         return $result;
     }
 
-    public function setPrivacyRequestID(int $indicatorID, int $privacyRequestID)
+    public function setPrivacyRequestID(int $indicatorID, int $privacyRequestID, string $privacyTypeText = '')
     {
         $newPrivacyRequestID = $privacyRequestID > 0 ? $privacyRequestID : null;
         $vars = array(
@@ -447,7 +447,7 @@ class FormEditor
         $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::INDICATOR, [
             new LogItem("indicators", "indicatorID", $indicatorID),
             new LogItem("indicators", "categoryID", $this->getCategoryID($indicatorID)),
-            new LogItem("indicators", "privacyRequestID", $privacyRequestID)
+            new LogItem("indicators", "privacyRequestID", $privacyRequestID, $privacyTypeText)
         ]);
 
         return $result;
