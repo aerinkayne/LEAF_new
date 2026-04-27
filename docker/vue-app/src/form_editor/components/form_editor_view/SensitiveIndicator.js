@@ -51,7 +51,7 @@ export default {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1rem',
-                maxWidth: '600px',
+                maxWidth: '725px',
             }
         },
         existingRequestStatusHTML() {
@@ -136,14 +136,13 @@ export default {
             </select>
             <div v-show="this.selectedTypeID===1" :style="sectionStyles">
                 <div class="entry_info bg-blue-5v">
+                    <span role="img" aria-hidden="true" alt="">ℹ️</span>
                     <div v-if="existingNewDataElementRequest===null">
                         To request a new PHI/PII type, enter a brief description below. 
                         After saving you'll be taken to review and submit your request. Leave blank to submit later.<br><br>
-                        <span style="font-size:90%;">
-                            The <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
-                            VA Privacy Officer Locator</a>
-                            can be used for assistance with privacy-related questions.
-                        </span>
+                        The <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
+                        VA Privacy Officer Locator</a>
+                        can be used for assistance with privacy-related questions.
                     </div>
                     <template v-else>
                         <div v-html="existingRequestStatusHTML"></div>
