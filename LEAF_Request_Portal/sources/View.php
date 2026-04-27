@@ -18,6 +18,7 @@ class View
     private const HISTORY_TYPE_WORKFLOW = 'workflow';
     private const HISTORY_TYPE_NOTES = 'notes';
     private const HISTORY_TYPE_EMAIL = 'email';
+    private const MAX_RECORD_COUNT = 50;
 
     /**
      *
@@ -154,7 +155,7 @@ class View
     {
         $selectedTypes = $this->normalizeHistoryTypes($types);
         $page = max(1, $page);
-        $pageSize = max(1, min(50, $pageSize));
+        $pageSize = max(1, min(MAX_RECORD_COUNT, $pageSize));
 
         $form = new Form($this->db, $this->login);
         if (!$form->hasReadAccess($recordID)) {
