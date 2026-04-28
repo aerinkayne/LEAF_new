@@ -35,7 +35,6 @@ class PrivacyController extends RESTfulResponse
         });
 
         $this->index['GET']->register('privacy/sites', function ($args) {
-            // Gate access to privacy officers only
             if (!$this->login->isPrivacyOfficer()) {
                 return array(
                     'error' => 'You do not have access to this resource. Privacy Officer access required.'
@@ -55,8 +54,6 @@ class PrivacyController extends RESTfulResponse
 
                 if ($directory !== null) {
                     $candidateLookups = array();
-
-                    // Most values are login IDs, but LEAF-S assignments can also store numeric empUIDs.
                     $candidateLookups[] = $directory->lookupLogin($trimmedUserID);
                     if (preg_match('/^\d+$/', $trimmedUserID) === 1) {
                         $candidateLookups[] = $directory->lookupEmpUID($trimmedUserID);
@@ -73,7 +70,6 @@ class PrivacyController extends RESTfulResponse
                         }
                     }
                 }
-
                 return 'N/A';
             };
 
@@ -81,11 +77,8 @@ class PrivacyController extends RESTfulResponse
                 $safeDatabase = Security::isSafeSqlIdentifier($portal['portal_database']);
 
                 if ($safeDatabase !== null) {
-                    // Switch to portal database
                     $sql = 'USE `' . $safeDatabase . '`';
                     $this->db->query($sql);
-
-                    // Query settings table for leafSecure certification status and primaryAdmin
                     $settingsSql = 'SELECT `setting`, `data` FROM `settings` WHERE `setting` IN ("leafSecure", "primaryAdmin")';
                     $settingsResult = $this->db->query($settingsSql);
 
@@ -109,9 +102,6 @@ class PrivacyController extends RESTfulResponse
                     }
 
                     $primaryAdminFromSettings = $resolveUserDisplay($primaryAdmin);
-
-                    // Query for privacy officer (group 4 member) by userID.
-                    // Resolve display name via directory lookup to avoid schema coupling.
                     $privacyOfficerSql = 'SELECT `userID` FROM `users` WHERE `groupID` = 4 LIMIT 1';
                     $privacyOfficerResult = $this->db->query($privacyOfficerSql);
                     $privacyOfficer = 'N/A';
@@ -124,8 +114,6 @@ class PrivacyController extends RESTfulResponse
                     }
 
                     // Pull assigned LEAF-S approvers from the latest relevant certification record.
-                    // -4: Supervisor/ELT approver (mapped to Primary Admin column)
-                    // -1: Privacy Officer approver
                     // Pending rows should only use an actual submitted unresolved certification request.
                     $leafSecureRecordSql = 'SELECT `r`.`recordID`, `r`.`submitted`
                         FROM `records` `r`
