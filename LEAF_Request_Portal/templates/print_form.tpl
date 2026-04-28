@@ -800,10 +800,21 @@ function doSubmit(recordID) {
                     }
 
                     #record-history-filters {
+                        border: 1px solid #888;
+                        margin: 0 0 0.75rem 0;
+                        padding: 0.6rem 0.9rem 0.75rem 0.9rem;
+                    }
+
+                    #record-history-filters legend {
+                        font-size: 16px;
+                        font-weight: bold;
+                        padding: 0 0.35rem;
+                    }
+
+                    #record-history-filters .history-filter-list {
                         display: flex;
                         flex-wrap: wrap;
                         gap: 0.75rem 1rem;
-                        margin-bottom: 0.75rem;
                     }
 
                     #record-history-filters .history-filter {
@@ -861,11 +872,14 @@ function doSubmit(recordID) {
                     <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
                     <div class="history-request-meta">Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
                 </div>
-                <div id="record-history-filters" aria-label="Record history filters">
+                <fieldset id="record-history-filters" aria-label="Record history filters">
+                    <legend>Request Data</legend>
+                    <div class="history-filter-list">
                     <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="workflow" checked="checked" />Action</label>
                     <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="notes" />Notes</label>
                     <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="email" />Email Delivery</label>
-                </div>
+                    </div>
+                </fieldset>
                 <div id="record-history-status"></div>
                 <div id="record-history-table-wrapper">
                     <div id="record-history-grid"></div>
