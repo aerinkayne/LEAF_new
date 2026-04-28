@@ -775,68 +775,75 @@ function doSubmit(recordID) {
                         box-sizing: border-box;
                         font-family: verdana;
                         max-width: calc(100vw - 4rem);
-                        width: 465px;
+                        width: 620px;
                     }
 
                     #record-history-summary {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        gap: 1rem;
                         margin-bottom: 0.75rem;
+                    }
+
+                    #record-history-summary .history-request-summary {
+                        flex: 1 1 auto;
                     }
 
                     #record-history-summary .history-print-button {
                         display: inline-flex;
                         align-items: center;
                         gap: 0.35rem;
-                        margin-bottom: 0.35rem;
-                    }
-
-                    #record-history-summary .history-request-title {
-                        font-size: 16px;
-                        font-weight: bold;
-                        line-height: normal;
+                        margin-top: 0.15rem;
+                        white-space: nowrap;
                     }
 
                     #record-history-summary .history-request-meta {
-                        line-height: normal;
+                        font-size: 14px;
+                        line-height: 1.35;
                     }
 
                     #record-history-filters {
-                        border: 1px solid #888;
                         margin: 0 0 0.75rem 0;
-                        padding: 0.6rem 0.9rem 0.75rem 0.9rem;
+                        padding: 0;
+                        border: 0;
                     }
 
                     #record-history-filters legend {
-                        font-size: 16px;
+                        font-size: 15px;
                         font-weight: bold;
-                        padding: 0 0.35rem;
+                        padding: 0;
+                        margin: 0 0 0.45rem 0;
                     }
 
                     #record-history-filters .history-filter-list {
                         display: flex;
                         flex-wrap: wrap;
-                        gap: 0.75rem 1rem;
+                        gap: 0.65rem 1.5rem;
                     }
 
                     #record-history-filters .history-filter {
                         display: inline-flex;
                         align-items: center;
                         gap: 0.35rem;
-                        font-weight: 600;
+                        font-size: 14px;
+                        font-weight: normal;
                     }
 
                     #record-history-status {
                         margin: 0 0 0.5rem 0;
                         padding: 0;
+                        font-size: 14px;
                     }
 
                     #record-history-table-wrapper {
                         max-height: none;
                         overflow-y: visible;
-                        padding: 2px;
+                        padding: 0;
                     }
 
                     #record-history-table-wrapper table.leaf_grid {
-                        border: 1px solid black;
+                        border: 1px solid #666;
                         border-collapse: collapse;
                         border-spacing: 0;
                         margin: 0;
@@ -844,33 +851,31 @@ function doSubmit(recordID) {
                     }
 
                     #record-history-table-wrapper table.leaf_grid th {
-                        background-color: white;
-                        border: 1px solid black;
+                        background-color: #d7e3ff;
+                        border: 1px solid #666;
                         font-weight: bold;
-                        padding: 8px 4px;
+                        padding: 6px 8px;
                     }
 
                     #record-history-table-wrapper table.leaf_grid th:hover,
                     #record-history-table-wrapper table.leaf_grid th:focus {
-                        background-color: white;
+                        background-color: #d7e3ff;
                     }
 
                     #record-history-table-wrapper table.leaf_grid td {
-                        border: 1px solid black;
-                        padding: 8px 4px;
-                    }
-
-                    #record-history-table-wrapper .sort_icon_span {
-                        display: none;
+                        border: 1px solid #666;
+                        padding: 8px 10px;
+                        vertical-align: top;
                     }
                 </style>
                 <div id="record-history-summary">
+                    <div class="history-request-summary">
+                    <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
+                    <div class="history-request-meta">Title of Request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
+                    </div>
                     <a class="buttonNorm history-print-button" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
                         <img src="dynicons/?img=printer.svg&amp;w=16" alt="" /> Print
                     </a>
-                    <div class="history-request-title">History of Request ID#: <!--{$recordID|sanitize}--></div>
-                    <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
-                    <div class="history-request-meta">Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
                 </div>
                 <fieldset id="record-history-filters" aria-label="Record history filters">
                     <legend>Request Data</legend>
@@ -1087,7 +1092,7 @@ function doSubmit(recordID) {
         if (status) {
             const typeLabel = getRecordHistoryTypeLabel(res.types);
             const loadingSuffix = recordHistoryState.isLoadingMore ? ' Loading more...' : '';
-            status.textContent = `Showing ${typeLabel} history. ${recordHistoryState.items.length} loaded.${loadingSuffix}`;
+            status.textContent = `Showing ${typeLabel} History: ${recordHistoryState.items.length} Loaded${loadingSuffix}`;
         }
     }
 
@@ -1217,6 +1222,7 @@ function doSubmit(recordID) {
         recordHistoryState.types = ['workflow'];
         recordHistoryGrid = null;
         recordHistoryGridColumnCount = 0;
+        dialog_message.setTitle('View History of Request ID#: <!--{$recordID|sanitize}-->');
         dialog_message.setContent(buildRecordHistoryDialogContent());
         dialog_message.show();
         initializeRecordHistoryDialog();
