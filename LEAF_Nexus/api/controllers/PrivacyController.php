@@ -45,6 +45,37 @@ class PrivacyController extends RESTfulResponse
             $portals = $this->platform->getLaunchpadSites();
             $pendingSites = array();
             $certifiedSites = array();
+            $directory = class_exists('VAMC_Directory') ? new \VAMC_Directory() : null;
+
+            $resolveUserDisplay = function ($userID) use ($directory) {
+                $trimmedUserID = trim((string)$userID);
+                if ($trimmedUserID === '') {
+                    return 'N/A';
+                }
+
+                if ($directory !== null) {
+                    $candidateLookups = array();
+
+                    // Most values are login IDs, but LEAF-S assignments can also store numeric empUIDs.
+                    $candidateLookups[] = $directory->lookupLogin($trimmedUserID);
+                    if (preg_match('/^\d+$/', $trimmedUserID) === 1) {
+                        $candidateLookups[] = $directory->lookupEmpUID($trimmedUserID);
+                    }
+
+                    foreach ($candidateLookups as $lookup) {
+                        if (is_array($lookup) && isset($lookup[0])) {
+                            $firstName = $lookup[0]['firstName'] ?? '';
+                            $lastName = $lookup[0]['lastName'] ?? '';
+                            $resolvedName = trim($firstName . ' ' . $lastName);
+                            if ($resolvedName !== '') {
+                                return $resolvedName;
+                            }
+                        }
+                    }
+                }
+
+                return 'N/A';
+            };
 
             foreach ($portals as $portal) {
                 $safeDatabase = Security::isSafeSqlIdentifier($portal['portal_database']);
@@ -77,6 +108,8 @@ class PrivacyController extends RESTfulResponse
                         }
                     }
 
+                    $primaryAdminFromSettings = $resolveUserDisplay($primaryAdmin);
+
                     // Query for privacy officer (group 4 member) by userID.
                     // Resolve display name via directory lookup to avoid schema coupling.
                     $privacyOfficerSql = 'SELECT `userID` FROM `users` WHERE `groupID` = 4 LIMIT 1';
@@ -85,32 +118,100 @@ class PrivacyController extends RESTfulResponse
 
                     if (is_array($privacyOfficerResult) && count($privacyOfficerResult) > 0) {
                         $poUserID = $privacyOfficerResult[0]['userID'] ?? '';
-                        if ($poUserID !== '' && class_exists('VAMC_Directory')) {
-                            $dir = new \VAMC_Directory();
-                            $poLookup = $dir->lookupLogin($poUserID);
-                            if (is_array($poLookup) && isset($poLookup[0])) {
-                                $firstName = $poLookup[0]['firstName'] ?? '';
-                                $lastName = $poLookup[0]['lastName'] ?? '';
-                                $resolvedName = trim($firstName . ' ' . $lastName);
-                                $privacyOfficer = $resolvedName !== '' ? $resolvedName : $poUserID;
-                            } else {
-                                $privacyOfficer = $poUserID;
-                            }
-                        } else if ($poUserID !== '') {
-                            $privacyOfficer = $poUserID;
+                        if ($poUserID !== '') {
+                            $privacyOfficer = $resolveUserDisplay($poUserID);
                         }
                     }
+
+                    // Pull assigned LEAF-S approvers from the latest relevant certification record.
+                    // -4: Supervisor/ELT approver (mapped to Primary Admin column)
+                    // -1: Privacy Officer approver
+                    // Pending rows should only use an actual submitted unresolved certification request.
+                    $leafSecureRecordSql = 'SELECT `r`.`recordID`, `r`.`submitted`
+                        FROM `records` `r`
+                        INNER JOIN `category_count` `cc`
+                            ON `cc`.`recordID` = `r`.`recordID`
+                            AND `cc`.`categoryID` = "leaf_secure"
+                        WHERE `r`.`deleted` = 0';
+
+                    if ($certified) {
+                        $leafSecureRecordSql .= ' AND LOWER(COALESCE(`r`.`lastStatus`, "")) = "approved"
+                            ORDER BY `r`.`submitted` DESC, `r`.`recordID` DESC
+                            LIMIT 1';
+                    } else {
+                        $leafSecureRecordSql .= ' AND `r`.`submitted` > 0
+                            AND EXISTS (
+                                SELECT 1
+                                FROM `records_workflow_state` `rws`
+                                WHERE `rws`.`recordID` = `r`.`recordID`
+                            )
+                            ORDER BY `r`.`submitted` DESC, `r`.`recordID` DESC
+                            LIMIT 1';
+                    }
+
+                    $leafSecureRecordResult = $this->db->query($leafSecureRecordSql);
+
+                    $submittedAt = null;
+                    $recordPrimaryAdmin = '';
+                    $recordPrivacyOfficer = '';
+                    $leafSecureRecordID = 0;
+
+                    if (is_array($leafSecureRecordResult) && count($leafSecureRecordResult) > 0) {
+                        $leafSecureRecordID = intval($leafSecureRecordResult[0]['recordID'] ?? 0);
+                        $recordSubmittedAt = intval($leafSecureRecordResult[0]['submitted'] ?? 0);
+                        if ($recordSubmittedAt > 0) {
+                            $submittedAt = $recordSubmittedAt;
+                        }
+
+                        if ($leafSecureRecordID > 0) {
+                            $assignmentSql = 'SELECT *
+                                FROM `data`
+                                WHERE `recordID` = ' . $leafSecureRecordID . '
+                                    AND `series` = 1
+                                    AND `indicatorID` IN (-4, -1)';
+                            $assignmentResult = $this->db->query($assignmentSql);
+
+                            if (is_array($assignmentResult) && count($assignmentResult) > 0) {
+                                foreach ($assignmentResult as $assignmentRow) {
+                                    $indicatorID = intval($assignmentRow['indicatorID'] ?? 0);
+                                    $assignedUserID = $assignmentRow['data'] ?? '';
+                                    $metadataName = '';
+
+                                    if (isset($assignmentRow['metadata']) && $assignmentRow['metadata'] !== null) {
+                                        $metadata = json_decode((string)$assignmentRow['metadata'], true);
+                                        if (is_array($metadata)) {
+                                            $metaFirst = trim((string)($metadata['firstName'] ?? ''));
+                                            $metaLast = trim((string)($metadata['lastName'] ?? ''));
+                                            $metadataName = trim($metaFirst . ' ' . $metaLast);
+                                        }
+                                    }
+
+                                    $resolvedAssignedUser = $metadataName !== '' ? $metadataName : $resolveUserDisplay($assignedUserID);
+
+                                    if ($indicatorID === -4) {
+                                        $recordPrimaryAdmin = $resolvedAssignedUser;
+                                    } elseif ($indicatorID === -1) {
+                                        $recordPrivacyOfficer = $resolvedAssignedUser;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    $resolvedPrimaryAdmin = $recordPrimaryAdmin !== '' ? $recordPrimaryAdmin : $primaryAdminFromSettings;
+                    $resolvedPrivacyOfficer = $recordPrivacyOfficer !== '' ? $recordPrivacyOfficer : $privacyOfficer;
 
                     $siteData = array(
                         'launchpadID' => $portal['launchpadID'],
                         'site_path' => $portal['site_path'],
                         'portal_database' => $portal['portal_database'],
                         'site_url' => $portal['site_path'],
-                        'primary_admin' => $primaryAdmin,
-                        'privacy_officer' => $privacyOfficer,
-                        'dateSubmitted' => $leafSecureValue,
+                        'primary_admin' => $resolvedPrimaryAdmin,
+                        'privacy_officer' => $resolvedPrivacyOfficer,
+                        'dateSubmitted' => $submittedAt,
                         'certified' => $certified,
-                        'certifiedAt' => $certifiedAt
+                        'certifiedAt' => $certifiedAt,
+                        'leaf_secure_record_id' => $leafSecureRecordID > 0 ? $leafSecureRecordID : null
                     );
 
                     if ($certified) {

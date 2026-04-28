@@ -1,30 +1,43 @@
 <div>
     <h2>Privacy Dashboard</h2>
 <style>
+    /* Pending table: 5 columns */
     #privacy-pending-sites-table th:nth-child(1),
+    #privacy-pending-sites-table td:nth-child(1) {
+        width: 18%;
+    }
+    #privacy-pending-sites-table th:nth-child(2),
+    #privacy-pending-sites-table td:nth-child(2) {
+        width: 28%;
+    }
+    #privacy-pending-sites-table th:nth-child(3),
+    #privacy-pending-sites-table td:nth-child(3) {
+        width: 20%;
+    }
+    #privacy-pending-sites-table th:nth-child(4),
+    #privacy-pending-sites-table td:nth-child(4) {
+        width: 20%;
+    }
+    #privacy-pending-sites-table th:nth-child(5),
+    #privacy-pending-sites-table td:nth-child(5) {
+        width: 14%;
+        text-align: center;
+    }
+
+    /* Certified table: 4 columns */
     #privacy-certified-sites-table th:nth-child(1),
-    #privacy-pending-sites-table td:nth-child(1),
     #privacy-certified-sites-table td:nth-child(1) {
         width: 22%;
     }
-
-    #privacy-pending-sites-table th:nth-child(2),
     #privacy-certified-sites-table th:nth-child(2),
-    #privacy-pending-sites-table td:nth-child(2),
     #privacy-certified-sites-table td:nth-child(2) {
         width: 30%;
     }
-
-    #privacy-pending-sites-table th:nth-child(3),
     #privacy-certified-sites-table th:nth-child(3),
-    #privacy-pending-sites-table td:nth-child(3),
     #privacy-certified-sites-table td:nth-child(3) {
         width: 24%;
     }
-
-    #privacy-pending-sites-table th:nth-child(4),
     #privacy-certified-sites-table th:nth-child(4),
-    #privacy-pending-sites-table td:nth-child(4),
     #privacy-certified-sites-table td:nth-child(4) {
         width: 24%;
     }
@@ -48,6 +61,7 @@
                     <th>Site URL</th>
                     <th>Primary Admin</th>
                     <th>Privacy Officer</th>
+                    <th>Take Action</th>
                 </tr>
             </thead>
             <tbody id="privacy-pending-sites-tbody">
@@ -123,21 +137,26 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function renderPendingRows(tbody, sites) {
         if (sites.length === 0) {
-            tbody.innerHTML = '<tr><td>No pending sites found.</td><td></td><td></td><td></td></tr>';
+            tbody.innerHTML = '<tr><td>No pending sites found.</td><td></td><td></td><td></td><td></td></tr>';
             return;
         }
 
         sites.forEach(function(site) {
             var row = document.createElement('tr');
 
-            var dateSubmittedText = site.dateSubmitted ? new Date(site.dateSubmitted * 1000).toLocaleString() : 'N/A';
+            var dateSubmittedText = site.dateSubmitted
+                ? new Date(site.dateSubmitted * 1000).toLocaleString()
+                : 'No certification request created yet';
             var siteUrlCellHtml = buildSiteUrlCellHtml(site.site_url);
+
+            var takeActionCellHtml = buildTakeActionCellHtml(site);
 
             row.innerHTML =
                 '<td>' + escapeHtml(dateSubmittedText) + '</td>' +
                 '<td>' + siteUrlCellHtml + '</td>' +
                 '<td>' + escapeHtml(site.primary_admin || 'N/A') + '</td>' +
-                '<td>' + escapeHtml(site.privacy_officer || 'N/A') + '</td>';
+                '<td>' + escapeHtml(site.privacy_officer || 'N/A') + '</td>' +
+                '<td>' + takeActionCellHtml + '</td>';
 
             tbody.appendChild(row);
         });
@@ -169,6 +188,33 @@ document.addEventListener('DOMContentLoaded', function() {
         return launchpadId === null || typeof launchpadId === 'undefined' || launchpadId === ''
             ? 'N/A'
             : String(launchpadId);
+    }
+
+    function buildTakeActionCellHtml(site) {
+        if (!site.leaf_secure_record_id) {
+            return 'N/A';
+        }
+
+        var siteUrl = site.site_url;
+        if (!siteUrl) {
+            return 'N/A';
+        }
+
+        var trimmedUrl = String(siteUrl).trim();
+        if (trimmedUrl === '') {
+            return 'N/A';
+        }
+
+        var baseHref;
+        if (/^https?:\/\//i.test(trimmedUrl)) {
+            baseHref = trimmedUrl.replace(/\/?$/, '/');
+        } else {
+            var path = trimmedUrl.replace(/^\/\//, '/').replace(/^(?!\/)/, '/');
+            baseHref = window.location.origin + path.replace(/\/?$/, '/');
+        }
+
+        var href = baseHref + 'index.php?a=printview&recordID=' + encodeURIComponent(site.leaf_secure_record_id);
+        return '<a href=\"' + escapeHtml(href) + '\" class=\"buttonNorm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;\">Take Action</a>';
     }
 
     function buildSiteUrlCellHtml(siteUrl) {
