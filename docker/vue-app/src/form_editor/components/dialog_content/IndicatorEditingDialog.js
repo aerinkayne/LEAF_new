@@ -839,7 +839,7 @@ export default {
             const requestedIndicatorIndID = "47";
             const xFilter = 'x-filterData=recordID,stepID,stepTitle,lastStatus,submitted';
             const portalMatch = this.portalPath.replace(/^https:\/\//i, "");
-            const url = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
+            const platformUrl = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
                 `{"id":"categoryID","operator":"=","match":"form_3ae23","gate":"AND"},` +
                 `{"id":"data","indicatorID":${requestedIndicatorIndID},"operator":"=","match":${this.indicatorID},"gate":"AND"},` +
                 `{"id":"data","indicatorID":${requestedPortalIndID},"operator":"MATCH ALL","match":"${portalMatch}","gate":"AND"},` +
@@ -847,7 +847,7 @@ export default {
                 `"joins":["status"],"sort":{},"getData":[${requestedTypeIndID}]}&${xFilter}`;
 
             try {
-                fetch(url)
+                fetch(platformUrl)
                 .then(res => res.json())
                 .then(data => {
                     const recIDs = Object.keys(data);

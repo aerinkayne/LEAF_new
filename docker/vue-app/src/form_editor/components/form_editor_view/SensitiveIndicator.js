@@ -58,9 +58,6 @@ export default {
             let status = '';
             if(this.existingNewDataElementRequest !== null) {
                 const requestedType = this.decodeAndStripHTML(this.existingNewDataElementRequest?.s1?.id42 ?? '');
-                if(requestedType !== '') {
-                    status += `PHI/PII type requested: <b>${requestedType}</b><br><br>`;
-                }
                 //not submitted or pending resubmission
                 if(this.existingNewDataElementRequest?.stepID === null && this.existingNewDataElementRequest?.submitted === 0) {
                     const recID = this.existingNewDataElementRequest.recordID;
@@ -69,14 +66,14 @@ export default {
                         'Not Submitted' : 'Pending Re-submission';
                     status += `Your <a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> is <span style="color:#c00;font-weight:bold;">${statusText}</span>`;
                 } else {
-                    //submitted but not at a step / resolved - show last status
+                    //submitted but not at a step / resolved - show pending VA Office
                     if(this.existingNewDataElementRequest?.stepID === null) {
-                        status = this.existingNewDataElementRequest.lastStatus;
+                        status = "Pending VA Privacy Office Approval.";
                     //submitted and at a specific step
                     } else {
                         let stepTitle = this.existingNewDataElementRequest.stepTitle;
                         stepTitle = this.decodeAndStripHTML(stepTitle);
-                        status += 'Your request is pending <span style="font-weight:bold;">' + stepTitle + '</span>';
+                        status += `Your PHI/PII Type Request for <b>${requestedType}</b> is pending <span style="font-weight:bold;">${stepTitle}</span>`;
                     }
                 }
             }
