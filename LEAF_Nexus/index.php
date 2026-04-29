@@ -16,7 +16,7 @@ use App\Leaf\XSSHelpers;
 
 error_reporting(E_ERROR);
 
-require_once getenv('APP_LIBS_PATH') . '/loaders/Leaf_autoloader.php';
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 header('X-UA-Compatible: IE=edge');
 
@@ -67,8 +67,10 @@ switch ($action) {
 
         $main->assign('useDojoUI', false);
 
-        $main->assign('javascripts', array('https://' . HTTP_HOST . '/app/libs/js/jsPlumb/dom.jsPlumb-min.js',
-                                           'js/ui/position.js', ));
+        $main->assign('javascripts', array(
+            'https://' . HTTP_HOST . '/app/libs/js/jsPlumb/dom.jsPlumb-min.js',
+            'js/ui/position.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $position = new Orgchart\Position($oc_db, $oc_login);
 
         $rootID = isset($_GET['rootID']) ? (int)$_GET['rootID'] : $position->getTopSupervisorID(1);
@@ -96,10 +98,12 @@ switch ($action) {
 
         $main->assign('useDojoUI', true);
 
-        $main->assign('javascripts', array('https://' . HTTP_HOST . '/app/libs/js/jsPlumb/dom.jsPlumb-min.js',
-                                           'js/dialogController.js',
-                                           'js/ui/position.js',
-                                           'js/positionSelector.js', ));
+        $main->assign('javascripts', array(
+            'https://' . HTTP_HOST . '/app/libs/js/jsPlumb/dom.jsPlumb-min.js',
+            'js/dialogController.js',
+            'js/ui/position.js',
+            'js/positionSelector.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $position = new Orgchart\Position($oc_db, $oc_login);
 
         $rootID = isset($_GET['rootID']) ? (int)$_GET['rootID'] : 0;
@@ -130,11 +134,14 @@ switch ($action) {
 
         //$main->assign('useDojoUI', true);
 
-        $main->assign('javascripts', array('js/nationalEmployeeSelector.js',
-                                           'js/orgchartForm.js',
-                                           'js/dialogController.js',
-                                           'js/groupSelector.js',
-                                           'js/positionSelector.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/nationalEmployeeSelector.js',
+            'js/orgchartForm.js',
+            'js/dialogController.js',
+            'js/groupSelector.js',
+            'js/positionSelector.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/view_employee.css',
                                            'css/view_position.css',
                                            'css/view_group.css',
@@ -179,11 +186,14 @@ switch ($action) {
 
         //$main->assign('useDojoUI', true);
 
-        $main->assign('javascripts', array('js/nationalEmployeeSelector.js',
-                                           'js/orgchartForm.js',
-                                           'js/dialogController.js',
-                                           'js/groupSelector.js',
-                                           'js/positionSelector.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/nationalEmployeeSelector.js',
+            'js/orgchartForm.js',
+            'js/dialogController.js',
+            'js/groupSelector.js',
+            'js/positionSelector.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/view_position.css',
                                            'css/employeeSelector.css',
                                            'css/groupSelector.css',
@@ -226,10 +236,13 @@ switch ($action) {
 
         //$main->assign('useDojoUI', true);
 
-        $main->assign('javascripts', array('js/positionSelector.js',
-                                           'js/orgchartForm.js',
-                                           'js/dialogController.js',
-                                           'js/nationalEmployeeSelector.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/positionSelector.js',
+            'js/orgchartForm.js',
+            'js/dialogController.js',
+            'js/nationalEmployeeSelector.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/view_group.css',
                                            'css/positionSelector.css',
                                            'css/employeeSelector.css', ));
@@ -277,7 +290,12 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js', 'js/dialogController.js', 'js/orgchartForm.js'));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                                            'css/view_employee.css', ));
         $empUID = isset($_GET['empUID']) ? (int)$_GET['empUID'] : 0;
@@ -300,7 +318,12 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         $main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/positionSelector.js', 'js/dialogController.js', 'js/orgchartForm.js'));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/positionSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/positionSelector.css',
                                            'css/view_position.css', ));
         $main->assign('body', $t_form->fetch('browse_position.tpl'));
@@ -315,7 +338,12 @@ switch ($action) {
 
         $t_form->assign('CSRFToken', $_SESSION['CSRFToken']);
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/groupSelector.js', 'js/dialogController.js', 'js/orgchartForm.js'));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/groupSelector.css',
                                            'css/view_group.css', ));
         $main->assign('body', $t_form->fetch('browse_group.tpl'));
@@ -329,11 +357,14 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js',
-                                           'js/positionSelector.js',
-                                           'js/groupSelector.js',
-                                           'js/dialogController.js',
-                                           'js/orgchartForm.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/positionSelector.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                                            'css/view_employee.css',
                                            'css/positionSelector.css',
@@ -353,11 +384,14 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js',
-                                           'js/positionSelector.js',
-                                           'js/groupSelector.js',
-                                           'js/dialogController.js',
-                                           'js/orgchartForm.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/positionSelector.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                                            'css/view_employee.css',
                                            'css/positionSelector.css',
@@ -401,11 +435,14 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js',
-                'js/positionSelector.js',
-                'js/groupSelector.js',
-                'js/dialogController.js',
-                'js/orgchartForm.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/positionSelector.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                 'css/view_employee.css',
                 'css/positionSelector.css',
@@ -440,11 +477,14 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js',
-                'js/positionSelector.js',
-                'js/groupSelector.js',
-                'js/dialogController.js',
-                'js/orgchartForm.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/positionSelector.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                 'css/view_employee.css',
                 'css/positionSelector.css',
@@ -476,11 +516,14 @@ switch ($action) {
         $t_form->left_delimiter = '<!--{';
         $t_form->right_delimiter = '}-->';
 
-        $main->assign('javascripts', array('js/employeeSelector.js',
-                                            'js/positionSelector.js',
-                                            'js/groupSelector.js',
-                                            'js/dialogController.js',
-                                            'js/orgchartForm.js', ));
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+            'js/employeeSelector.js',
+            'js/positionSelector.js',
+            'js/groupSelector.js',
+            'js/dialogController.js',
+            'js/orgchartForm.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('stylesheets', array('css/employeeSelector.css',
                                             'css/view_employee.css',
                                             'css/positionSelector.css',
@@ -557,11 +600,14 @@ switch ($action) {
 
             $t_form->assign('is_admin', $oc_login->getMembership()['groupID'][1]);
 
-            $main->assign('javascripts', array('js/employeeSelector.js',
-                                               'js/positionSelector.js',
-                                               'js/groupSelector.js',
-                                               'js/dialogController.js',
-                                               'js/orgchartForm.js', ));
+            $main->assign('javascripts', array(
+                APP_JS_PATH . '/dompurify/dompurify.min.js',
+                'js/employeeSelector.js',
+                'js/positionSelector.js',
+                'js/groupSelector.js',
+                'js/dialogController.js',
+                'js/orgchartForm.js',
+                APP_JS_PATH . '/qr-code/qrcode.min.js'));
             $main->assign('stylesheets', array('css/employeeSelector.css',
                                                'css/view_employee.css',
                                                'css/positionSelector.css',

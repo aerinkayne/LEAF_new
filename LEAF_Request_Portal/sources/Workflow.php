@@ -1388,6 +1388,42 @@ class Workflow
         return true;
     }
 
+    public function setStepType(int $stepID, string $stepType) : string|bool
+    {
+        if (!$this->login->checkGroup(1))
+        {
+            http_response_code(403);
+            return 'Admin access required.';
+        }
+
+        // Don't allow changes to standardized components
+        if($stepID < 0) {
+            http_response_code(400);
+            return 'Restricted command.';
+        }
+
+        $options = array('progress', 'holding');
+        if(array_search($stepType, $options) === false) {
+            http_response_code(400);
+            return 'Invalid step type';
+        }
+
+        $vars = array(
+            ':stepID' => $stepID,
+            ':stepType' => $stepType
+        );
+        $this->db->prepared_query('UPDATE workflow_steps
+                                    SET stepType=:stepType
+                                    WHERE stepID=:stepID', $vars);
+
+        $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::WORKFLOW_STEP, [
+            new LogItem("workflow_steps", "stepID",  $stepID),
+            new LogItem("workflow_steps", "stepType", $stepType)
+        ]);
+
+        return true;
+    }
+
     /**
      * @param int $stepID
      *
@@ -1570,6 +1606,9 @@ class Workflow
         $vars = array(':actionType' => preg_replace('/[^a-zA-Z0-9_]/', '', strip_tags($actionType)));
 
         $action = $this->db->prepared_query('SELECT * FROM actions WHERE actionType=:actionType AND NOT (deleted = 1)', $vars);
+        if(isset($action[0]['actionIcon'])) {
+            $action[0]['actionIcon'] = XSSHelpers::scrubFilename($action[0]['actionIcon']);
+        }
         return $action;
     }
 
@@ -1603,7 +1642,7 @@ class Workflow
             ':actionType' => preg_replace('/[^a-zA-Z0-9_]/', '', strip_tags($actionType)),
             ':actionText' => strip_tags($_POST['actionText']),
             ':actionTextPasttense' => strip_tags($_POST['actionTextPasttense']),
-            ':actionIcon' => $_POST['actionIcon'],
+            ':actionIcon' => XSSHelpers::scrubFilename($_POST['actionIcon']),
             ':actionAlignment' => $alignment,
             ':sort' => $sort,
             ':fillDependency' => $_POST['fillDependency'],
@@ -1613,7 +1652,7 @@ class Workflow
 
         $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::ACTIONS, [
             new LogItem("actions", "actionText",  strip_tags($_POST['actionText'])),
-            new LogItem("actions", "actionIcon",  $_POST['actionIcon']),
+            new LogItem("actions", "actionIcon",  XSSHelpers::scrubFilename($_POST['actionIcon'])),
             new LogItem("actions", "actionAlignment",  $alignment),
             new LogItem("actions", "sort",  $sort),
             new LogItem("actions", "fillDependency",  $_POST['fillDependency']),
@@ -1758,7 +1797,7 @@ class Workflow
 
         $this->db->prepared_query($sql, $vars);
 
-        // if deleting person designated or group designated then the indicator
+        // if deleting person designated (-1) or group designated (-3) then the indicator
         // needs to be cleared in the workflow_steps table as well
         if ($dependencyID === -1) {
             unset($vars[':dependencyID']);
@@ -1771,8 +1810,9 @@ class Workflow
                     SET `indicatorID_for_assigned_groupID` = NULL
                     WHERE `stepID` = :stepID';
         }
-
-        $this->db->prepared_query($sql2, $vars);
+        if ($dependencyID === -1 || $dependencyID === -3) {
+            $this->db->prepared_query($sql2, $vars);
+        }
     }
 
     /**

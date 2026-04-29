@@ -110,6 +110,7 @@ function addHeader(column) {
             }});
             break;
         case 'status':
+            filterData['stepType'] = 1;
             filterData['stepTitle'] = 1;
             filterData['lastStatus'] = 1;
             leafSearch.getLeafFormQuery().join('status');
@@ -118,12 +119,19 @@ function addHeader(column) {
                 indicatorID: 'status',
                 editable: false,
                 callback: function(data, blob) {
-                     var status = blob[data.recordID].stepTitle == null ? blob[data.recordID].lastStatus : 'Pending ' + blob[data.recordID].stepTitle;
-                     status = status == null ? 'Not Submitted' : status;
-                     if(blob[data.recordID].deleted > 0) {
-                         status += ', Cancelled';
-                     }
-                     document.querySelector(`#${data.cellContainerID}`).innerHTML = status;
+                    let status = blob[data.recordID].lastStatus;
+                    if(blob[data.recordID].stepTitle != null) {
+                        status = 'Pending ' + blob[data.recordID].stepTitle;
+                    }
+                    if(blob[data.recordID].stepType != null
+                        && blob[data.recordID].stepType == 'holding') {
+                        status = blob[data.recordID].stepTitle;
+                    }
+                    status = status == null ? 'Not Submitted' : status;
+                    if(blob[data.recordID].deleted > 0) {
+                        status += ', Cancelled';
+                    }
+                    document.querySelector(`#${data.cellContainerID}`).textContent = status;
             }});
             break;
         case 'initiator':
@@ -828,6 +836,7 @@ function showJSONendpoint() {
                            + '<select id="format">'
                            + '<option value="json">JSON</option>'
                            + '<option value="htmltable">HTML Table</option>'
+                           + '<option value="json-eav">JSON-EAV</option>'
                            + '<option value="jsonp">JSON-P</option>'
                            + '<option value="csv">CSV</option>'
                            + '<option value="xml">XML</option>'
@@ -845,12 +854,14 @@ function showJSONendpoint() {
                            + '</fieldset>');
 
     $('#msCompatMode').on('click', function() {
+        document.querySelector('#format').value = 'json-eav';
+        setExportFormat();
         $('#shortenLink').click();
 
     });
 
     function setExportFormat() {
-        if($('#shortenLink').css('display') === 'none') {
+        if(document.querySelector('#exportPath').innerHTML.indexOf('?') == -1) {
             $('#exportFormat').html('?');
         }
         else {

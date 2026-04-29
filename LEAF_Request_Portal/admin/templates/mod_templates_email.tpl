@@ -274,6 +274,7 @@
     let ignoreUnsavedChanges = false;
     let ignorePrompt = true;
     let indicatorFormats = {};
+    let customLookup = {};
     const allowedToCcFormats = {
         "orgchart_employee": 1,
         "orgchart_group": 1,
@@ -509,6 +510,8 @@
                     if (res !== null) {
                         alert(res);
                     } else {
+                        const baseName = currentFile.replace('_body.tpl', '');
+                        customLookup[baseName] = true;
                         const time = new Date().toLocaleTimeString();
                         $('.saveStatus').html('<br /> Last saved: ' + time);
                         currentFileContent = data;
@@ -587,6 +590,8 @@
                     'CSRFToken': '<!--{$CSRFToken}-->'
                 }),
                 success: function() {
+                    const baseName = currentFile.replace('_body.tpl', '');
+                    customLookup[baseName] = false;
                     const numRecords = Array.from(document.querySelectorAll('.file_history_options_container button'))?.length;
                     if(numRecords === 0) {
                         saveFileHistory();
@@ -1050,7 +1055,9 @@
                 }
 
                 checkFieldEntries();
-                if (res?.modified === 1) {
+
+                const hasCustomContent = customTemplateFileExists(currentFile, customLookup);
+                if (hasCustomContent === true) {
                     $('#restore_original, #btn_compare').addClass('modifiedTemplate');
                     $(`.template_files a[data-file="${currentFile}"] + span`).addClass('custom_file');
                 } else {
@@ -1499,6 +1506,13 @@
         let trumbowygBtns = Array.from(document.querySelectorAll('.trumbowyg-box button'));
 
         /** handle keyboard events.  trumbow uses mousedown so dispatch that event for enter or spacebar */
+        const trumbowygTitleClassMap = {
+            "formatting": "trumbowyg-dropdown-formatting",
+            "link": "trumbowyg-dropdown-link",
+            "text color": "trumbowyg-dropdown-foreColor",
+            "background color": "trumbowyg-dropdown-backColor",
+            "add variables": "trumbowyg-dropdown-addVariables",
+        };
         const handleTrumbowEvents = (event) => {
             const btn = event.currentTarget;
             const isDropdown = btn.classList.contains('trumbowyg-open-dropdown');
@@ -1513,9 +1527,9 @@
             }
             if(event?.which === 9) { //fix menu tabbing and tabbing order
                 const controllerBtn = document.querySelector(`button[aria-controls="${btn.parentNode.id}"]`);
-
+                const title = (btn.title ?? '').toLowerCase();
                 const btnWrapperSelector = isDropdown ?
-                    `id_${this.trumbowygTitleClassMap[btn.title]}` : `${btn.parentNode.id}`;
+                    `id_${trumbowygTitleClassMap[title]}` : `${btn.parentNode.id}`;
 
                 if (btnWrapperSelector !== "") {
                     const firstSubmenuBtn = document.querySelector(`#${btnWrapperSelector} button`);
@@ -1555,7 +1569,8 @@
             ['keydown', 'click'].forEach(ev => btn.addEventListener(ev, handleTrumbowEvents));
             if(btn.classList.contains('trumbowyg-open-dropdown')) {
                 btn.setAttribute('aria-expanded', false);
-                const controlClass = this.trumbowygTitleClassMap?.[btn.title] || null;
+                const title = (btn.title ?? '').toLowerCase();
+                const controlClass = trumbowygTitleClassMap?.[title] || null;
                 if(controlClass !== null) {
                     btn.setAttribute('aria-controls', 'id_' + controlClass);
                     const elSubmenu = document.querySelector('.' + controlClass);
@@ -1602,6 +1617,10 @@
         }
     }
 
+    function customTemplateFileExists(bodyname = '', customTemplatesLookup = {}) {
+        const baseName = bodyname.replace('_body.tpl', '');
+        return customTemplatesLookup?.[baseName] === true;
+    }
 
     //loads components when the document loads
     $(document).ready(function() {
@@ -1652,6 +1671,15 @@
                     url: '../api/emailTemplates/custom',
                     dataType: 'json',
                     success: function (customTemplates) { //array of file names in templates/email/custom_override
+                        customTemplates.forEach(filename => {
+                            const baseName = filename
+                            .replace('_body.tpl', '')
+                            .replace('_subject.tpl', '')
+                            .replace('_emailTo.tpl', '')
+                            .replace('_emailCc.tpl', '');
+                            customLookup[baseName] = true;
+                        });
+
                         let customClass = '';
                         let selectedAttr = '';
 
@@ -1666,7 +1694,8 @@
                                 filesMobile += '<optgroup label="Custom Events">';
 
                                 userTemplates.forEach(t => {
-                                    customClass = customTemplates.includes(t.fileName) ? ' class="custom_file"' : '';
+                                    const hasCustomContent = customTemplateFileExists(t.fileName, customLookup);
+                                    customClass = hasCustomContent ? ' class="custom_file"' : '';
                                     selectedAttr = t.fileName === currentFile ? ' selected' : '';
 
                                     // Construct the li element for non-mobile buffer
@@ -1688,7 +1717,8 @@
                             filesMobile += `<optgroup label="Standard Events">`;
 
                             standardTemplates.forEach(t => {
-                                customClass = customTemplates.includes(t.fileName) ? ' class="custom_file"' : '';
+                                const hasCustomContent = customTemplateFileExists(t.fileName, customLookup);
+                                customClass = hasCustomContent ? ' class="custom_file"' : '';
                                 selectedAttr = t.fileName === currentFile ? ' selected' : '';
 
                                 // Construct the li element for non-mobile buffer
@@ -1713,6 +1743,12 @@
 
                         $('#fileList').html(buffer);
                         $('.filesMobile').html(filesMobile);
+
+                        const hasCustomContent = customTemplateFileExists(currentFile, customLookup);
+                        if (hasCustomContent === true) {
+                            $('#restore_original, #btn_compare').addClass('modifiedTemplate');
+                            $(`.template_files a[data-file="${currentFile}"] + span`).addClass('custom_file');
+                        }
 
                         // Attach onchange event handler to templateFiles select element (mobile nav)
                         $('.template_select_container').on('change', function (event) {

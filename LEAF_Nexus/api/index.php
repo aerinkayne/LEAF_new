@@ -6,7 +6,7 @@ use App\Leaf\Db;
 
 error_reporting(E_ERROR);
 
-require_once getenv('APP_LIBS_PATH') . '/loaders/Leaf_autoloader.php';
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 $orgchart_db = $oc_db;
 $launchpad_db = $file_paths_db;
@@ -100,6 +100,11 @@ switch ($key) {
         });
 
         break;
+    case 'export':
+        $controllerMap->register('export', function () use ($orgchart_db, $oc_login, $action) {
+            $exportController = new Orgchart\ExportController($orgchart_db, $oc_login);
+            $exportController->handler($action);
+        });
 
     case 'x':
         $controllerMap->register('x', function () use ($orgchart_db, $oc_login, $action) {

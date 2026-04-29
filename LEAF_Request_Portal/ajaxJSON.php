@@ -13,7 +13,7 @@ use App\Leaf\XSSHelpers;
 
 error_reporting(E_ERROR);
 
-require_once getenv('APP_LIBS_PATH') . '/loaders/Leaf_autoloader.php';
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 $login->loginUser();
 
@@ -44,6 +44,7 @@ switch ($action) {
         $res = $db->prepared_query('SELECT recordID FROM action_history
         								WHERE time > :lastStatusTime
         								GROUP BY recordID', $vars);
+        header('Content-type: application/json');
         echo json_encode($res);
 
         break;
@@ -74,6 +75,7 @@ switch ($action) {
             $record[$key] = XSSHelpers::xscrub($record[$key]);
         }
 
+        header('Content-type: application/json');
         echo json_encode($record);
 
         break;

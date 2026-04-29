@@ -13,7 +13,7 @@ use App\Leaf\XSSHelpers;
 
 error_reporting(E_ERROR);
 
-require_once getenv('APP_LIBS_PATH') . '/loaders/Leaf_autoloader.php';
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 header('X-UA-Compatible: IE=edge');
 
@@ -58,7 +58,13 @@ foreach (array_keys($settings) as $key)
 switch ($action) {
     case 'showServiceFTEstatus':
         $main->assign('useUI', true);
-        $main->assign('javascripts', array('js/form.js', 'js/workflow.js', 'js/formGrid.js', 'js/formQuery.js'));
+        $main->assign('javascripts', array(
+            'js/form.js',
+            'js/workflow.js',
+            'js/formGrid.js',
+            'js/formQuery.js',
+            APP_JS_PATH . '/qr-code/qrcode.min.js'
+        ));
 
         $form = new Portal\Form($db, $login);
         $o_login = $t_login->fetch('login.tpl');
@@ -95,7 +101,8 @@ switch ($action) {
                 APP_JS_PATH . '/LEAF/XSSHelpers.js',
                 APP_JS_PATH . '/nexus/LEAFNexusAPI.js',
                 APP_JS_PATH . '/portal/LEAFPortalAPI.js',
-                APP_JS_PATH . '/choicesjs/choices.min.js'
+                APP_JS_PATH . '/choicesjs/choices.min.js',
+                APP_JS_PATH . '/qr-code/qrcode.min.js'
             ));
 
             $form = new Portal\Form($db, $login);
@@ -116,6 +123,9 @@ switch ($action) {
             $t_form->assign('city', $settings['subHeading'] == '' ? $config->city : $settings['subHeading']);
             $t_form->assign('app_css_path', APP_CSS_PATH);
             $t_form->assign('app_js_path', APP_JS_PATH);
+
+            $powerQueryURL = "https://" . AUTH_URL . "/report";
+            $t_form->assign('powerQueryURL', $powerQueryURL);
 
             $main->assign('body', $t_form->fetch("reports/{$action}.tpl"));
             $tabText = '';

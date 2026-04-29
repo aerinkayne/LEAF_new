@@ -13,7 +13,7 @@ use App\Leaf\XSSHelpers;
 
 error_reporting(E_ERROR);
 
-require_once getenv('APP_LIBS_PATH') . '/loaders/Leaf_autoloader.php';
+require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
 $oc_login->loginUser();
 if (!$oc_login->isLogin() || !$oc_login->isInDB())
@@ -129,7 +129,9 @@ switch ($action) {
         $t_iframe->right_delimiter = '}-->';
 
         //$main->assign('useDojoUI', true);
-        $main->assign('javascripts', array('js/employeeSelector.js',
+        $main->assign('javascripts', array(
+                APP_JS_PATH . '/dompurify/dompurify.min.js',
+                'js/employeeSelector.js',
                 'js/positionSelector.js',
                 'js/groupSelector.js',
                 'js/dialogController.js',

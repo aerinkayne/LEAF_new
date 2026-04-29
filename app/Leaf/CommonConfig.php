@@ -22,7 +22,7 @@ class CommonConfig
                                         'pub',
                                         'msg', 'ics',
                                         'mht', 'msg', 'xml',
-                                        'zip', '7z',
+                                        'zip', '7z', 'gz',
                                         'dwg'
                                     );
 
@@ -33,18 +33,18 @@ class CommonConfig
                                             'ai', 'eps',
                                             'pdf',
                                             'txt',
-                                            'htm', 'html',
                                             'png', 'jpg', 'jpeg', 'bmp', 'gif', 'tif', 'svg',
                                             'vsd',
                                             'rtf',
                                             'json', 'sql', 'rdl',
-                                            'js',
+                                            'js', 'mjs',
                                             'css',
                                             '3mf', 'gcode', 'stl',
                                             'pub',
                                             'msg', 'ics',
                                             'mht', 'msg', 'xml',
-                                            'zip', '7z',
+                                            'zip', '7z', 'gz',
                                             'dwg'
                                         );
 }
+
