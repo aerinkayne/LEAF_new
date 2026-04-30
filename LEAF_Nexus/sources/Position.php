@@ -11,6 +11,10 @@
 
 namespace Orgchart;
 
+use App\Leaf\Logger\Formatters\DataActions;
+use App\Leaf\Logger\Formatters\LoggableTypes;
+use App\Leaf\Logger\LogItem;
+
 class Position extends Data
 {
     protected $dataTable = 'position_data';
@@ -158,13 +162,12 @@ class Position extends Data
                VALUES (:positionTitle, :parentID, :phoTitle)', $vars);
 
         $positionID = $this->db->getLastInsertID();
-        /*
-                if(is_numeric($groupID) && $groupID > 0) {
-                    $vars = array(':groupID' => $groupID,
-                                  ':positionID' => $positionID);
-                    $this->db->prepared_query('INSERT INTO relation_group_position (groupID, positionID)
-                                   VALUES (:groupID, :positionID)', $vars);
-                }*/
+        
+        $this->logAction(DataActions::ADD, LoggableTypes::POSITION, [
+            new LogItem("position", "positionID", $positionID),
+            new LogItem("position", "positionTitle", $positionTitle),
+            new LogItem("position", "parentID", $parentID)
+        ]);
         $this->updateLastModified();
 
         return (int)$positionID;
@@ -199,6 +202,12 @@ class Position extends Data
                       ':phoTitle' => metaphone($newTitle), );
         $this->db->prepared_query('UPDATE positions SET positionTitle=:positionTitle, phoneticPositionTitle=:phoTitle
             								WHERE positionID=:positionID', $vars);
+
+        $this->logAction(DataActions::MODIFY,LoggableTypes::POSITION,[
+            new LogItem("positions", "positionID", $positionID),
+            new LogItem("positions", "positionTitle", $newTitle)
+        ]);
+
         $this->updateLastModified();
 
         return $positionID;
@@ -333,6 +342,13 @@ class Position extends Data
             ON DUPLICATE KEY UPDATE positionID=:positionID, empUID=:empUID, isActing=:isActing';
         $this->db->prepared_query($strSQL, $vars);
 
+        $employeeDisplay = $this->getEmployeeDisplay($empUID);
+
+        $this->logAction(DataActions::ADD, LoggableTypes::EMPLOYEE, [
+            new LogItem("relation_position_employee", "positionID", $positionID, $this->getTitle($positionID)),
+            new LogItem("relation_position_employee", "empUID", $empUID, $employeeDisplay)
+        ]);
+
         return $empUID;
     }
 
@@ -358,6 +374,13 @@ class Position extends Data
         $this->db->prepared_query('DELETE FROM relation_position_employee
                                         WHERE positionID=:positionID AND empUID=:empUID', $vars);
         $this->updateLastModified();
+
+        $employeeDisplay = $this->getEmployeeDisplay($empUID);
+
+        $this->logAction(DataActions::DELETE, LoggableTypes::EMPLOYEE, [
+            new LogItem("relation_position_employee", "positionID", $positionID, $this->getTitle($positionID)),
+            new LogItem("relation_position_employee", "empUID", $empUID, $employeeDisplay)
+        ]);
 
         return 1;
     }
@@ -1002,6 +1025,8 @@ class Position extends Data
             throw new Exception('This position cannot be deleted.');
         }
 
+        $positionName = $this->getTitle($positionID);
+
         $this->db->beginTransaction();
         $vars = array(':positionID' => $positionID);
         $res = $this->db->prepared_query('DELETE FROM relation_position_employee
@@ -1025,6 +1050,10 @@ class Position extends Data
         $this->db->commitTransaction();
         $this->updateLastModified();
 
+        $this->logAction(DataActions::DELETE, LoggableTypes::POSITION, [
+            new LogItem("positions", "positionID", $positionID, $positionName)
+        ]);
+
         return 1;
     }
 
@@ -1037,5 +1066,10 @@ class Position extends Data
     private function metaphone_query($in)
     {
         return '%' . metaphone($in) . '%';
+    }
+
+    private function getEmployeeDisplay($employeeID){
+        $employeeVars = array(':employeeId'=> $employeeID);
+        return $this->db->prepared_query('SELECT concat(firstName," ",lastName) as user from employee where empUID = :employeeId', $employeeVars)[0]['user'];
     }
 }

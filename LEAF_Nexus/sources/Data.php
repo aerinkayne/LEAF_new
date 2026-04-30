@@ -727,8 +727,16 @@ abstract class Data
         $this->dataActionLogger->logAction($verb, $type, $data);
     }
 
-    public function getHistory($filterById){
-        return $this->dataActionLogger->getHistory($filterById, $this->dataTableUID, LoggableTypes::GROUP);
+    public function getHistory($filterById, int $type = 3){
+
+        if($type == 2){
+            $logtype = LoggableTypes::POSITION;
+        }
+        else{
+            $logtype = LoggableTypes::GROUP;
+        }
+
+        return $this->dataActionLogger->getHistory($filterById, $this->dataTableUID, $logtype);
     }
 
     /**
