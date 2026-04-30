@@ -5,6 +5,10 @@ var LeafSecureReviewDialog = function(domId) {
     let leafPreview = null;
     let formPreviews = {};
     let restoreNonSensitiveOnPreviewClose = false;
+    let sensitiveFieldsCache = [];
+    let latestApprovedSubmittedTime = null;
+    let isCurrentLeafSecureCompleted = false;
+    const asteriskMarkerHtml = '<span aria-hidden="true" style="font-size:22px; font-weight:700; color:#b00; line-height:1; vertical-align:middle; margin-right:6px;">*</span>';
     const toSafeIdSegment = (val) => String(val ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
     const sanitizeForHtml = (val) => {
         const html = String(val ?? '');
@@ -15,10 +19,133 @@ var LeafSecureReviewDialog = function(domId) {
         div.textContent = html;
         return div.innerHTML;
     };
+    const parseTimestampMs = (val) => {
+        if (val === null || val === undefined || val === '') {
+            return null;
+        }
 
+        if (typeof val === 'number' && Number.isFinite(val)) {
+            return val;
+        }
+
+        const raw = String(val).trim();
+
+        // API values like "YYYY-MM-DD HH:mm:ss GMT" parse correctly as-is.
+        let parsedTime = Date.parse(raw);
+        if (!Number.isNaN(parsedTime)) {
+            return parsedTime;
+        }
+
+        // Fallback for variants by converting to ISO-like UTC format.
+        const normalized = raw
+            .replace(' GMT', 'Z')
+            .replace(' ', 'T');
+        parsedTime = Date.parse(normalized);
+        return Number.isNaN(parsedTime) ? null : parsedTime;
+    };
+    const fetchLeafSecureStatusContext = () => new Promise((resolve) => {
+        if (typeof LeafFormQuery === 'undefined') {
+            resolve({
+                latestApprovedSubmittedTime: null,
+                isCurrentLeafSecureCompleted: false
+            });
+            return;
+        }
+
+        let didResolve = false;
+        const resolveOnce = (val) => {
+            if (!didResolve) {
+                didResolve = true;
+                resolve(val);
+            }
+        };
+
+        // Fail open: keep table functional even if query endpoint is unavailable.
+        const fallbackTimeout = window.setTimeout(() => {
+            resolveOnce({
+                latestApprovedSubmittedTime: null,
+                isCurrentLeafSecureCompleted: false
+            });
+        }, 5000);
+        const query = new LeafFormQuery();
+        query.setRootURL('./');
+        query.addTerm('categoryID', '=', 'leaf_secure');
+        query.onSuccess((data) => {
+            window.clearTimeout(fallbackTimeout);
+            const currentRecordID = (typeof recordID !== 'undefined') ? parseInt(recordID, 10) : null;
+            let mostRecentApprovedSubmittedTime = 0;
+            let currentRecordCompleted = false;
+
+            for (const recID in data) {
+                const row = data[recID] ?? {};
+                const submittedTime = parseInt(row.submitted ?? 0, 10);
+                const lastStatus = String(row.lastStatus ?? '').toLowerCase();
+
+                if (lastStatus === 'approved' && submittedTime > 0 && submittedTime > mostRecentApprovedSubmittedTime) {
+                    mostRecentApprovedSubmittedTime = submittedTime;
+                }
+
+                if (currentRecordID !== null
+                    && parseInt(recID, 10) === currentRecordID
+                    && submittedTime > 0
+                    && lastStatus === 'approved') {
+                    currentRecordCompleted = true;
+                }
+            }
+
+            resolveOnce({
+                latestApprovedSubmittedTime: mostRecentApprovedSubmittedTime > 0 ? mostRecentApprovedSubmittedTime * 1000 : null,
+                isCurrentLeafSecureCompleted: currentRecordCompleted
+            });
+        });
+        query.execute()
+            .catch(() => {
+                window.clearTimeout(fallbackTimeout);
+                resolveOnce({
+                    latestApprovedSubmittedTime: null,
+                    isCurrentLeafSecureCompleted: false
+                });
+            });
+    });
+    const shouldHighlightSensitiveRow = (field) => {
+        if (isCurrentLeafSecureCompleted) {
+            return false;
+        }
+
+        if (String(field?.is_sensitive ?? '') !== '1') {
+            return false;
+        }
+
+        const timeAddedMs = parseTimestampMs(field?.timeAdded);
+        if (timeAddedMs === null) {
+            return false;
+        }
+
+        // If no prior approved+submitted LEAF-S request exists, all sensitive rows are pending first submission.
+        if (latestApprovedSubmittedTime === null) {
+            return true;
+        }
+
+        return timeAddedMs > latestApprovedSubmittedTime;
+    };
+    const updateSensitiveLegend = () => {
+        const legendEl = document.getElementById(prefixID + 'sensitiveLegend');
+        if (!legendEl) {
+            return;
+        }
+        let qualifyingCount = 0;
+        for (const field of sensitiveFieldsCache) {
+            if (shouldHighlightSensitiveRow(field)) {
+                qualifyingCount++;
+            }
+        }
+        legendEl.innerHTML = asteriskMarkerHtml + ' - ' + qualifyingCount + ' new rows added since last LEAF Secure request completed.';
+    };
 
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div>'
                 + '<div id="'+ prefixID +'nonSensitiveFields"></div>');
+
+    let gridSensitiveRef = null;
 
     $.ajax({
         type: 'GET',
@@ -44,7 +171,9 @@ var LeafSecureReviewDialog = function(domId) {
         }
 
         if(sensitiveFields.length > 0) {
-            buildSensitiveGrid(sensitiveFields);
+            sensitiveFieldsCache = sensitiveFields.slice();
+            gridSensitiveRef = buildSensitiveGrid(sensitiveFields);
+            updateSensitiveLegend();
         }
         else {
             $('#'+ prefixID +'sensitiveFields').html('<h2>No data fields have been marked as sensitive.</h2>');
@@ -81,6 +210,24 @@ var LeafSecureReviewDialog = function(domId) {
         else {
             $('#'+ prefixID +'nonSensitiveFields').html('');
         }
+    }).catch(err => {
+        console.error('Error loading indicators:', err);
+        $('#'+ prefixID +'sensitiveFields').html('<h2>Error loading field list.</h2>');
+    });
+
+    // Fetch LEAF-S status context in background and apply starring if grid was built.
+    fetchLeafSecureStatusContext().then(function(statusContext) {
+        latestApprovedSubmittedTime = statusContext.latestApprovedSubmittedTime;
+        isCurrentLeafSecureCompleted = statusContext.isCurrentLeafSecureCompleted;
+
+        // Re-render the grid to apply highlights
+        if (gridSensitiveRef !== null) {
+            gridSensitiveRef.renderBody();
+            updateSensitiveLegend();
+        }
+    }).catch(err => {
+        console.error('Error fetching LEAF-S approval time:', err);
+        updateSensitiveLegend();
     });
 
     const buildFormPreview = async (formName, formTree = []) => {
@@ -182,6 +329,11 @@ var LeafSecureReviewDialog = function(domId) {
         {name: 'Form', indicatorID: 'formName', editable: false, callback: function(data, blob) {
             const formConfig = gridSensitive.getDataByIndex(data.index);
             const formName = formConfig.categoryName;
+            const showAsterisk = shouldHighlightSensitiveRow(formConfig);
+            const safeFormName = sanitizeForHtml(formName);
+            const markedFormHtml = showAsterisk
+                ? asteriskMarkerHtml + safeFormName
+                : safeFormName;
 
             // only display the form name on the edit view
             if (domId === 'leafSecureDialogContentPrint') {
@@ -189,23 +341,26 @@ var LeafSecureReviewDialog = function(domId) {
                 const listener = makeScopedPreviewFormListener(formID, formName);
                 const btnID = `print_${toSafeIdSegment(formID)}_${data.index}`;
                 const container = $('<div class="leaf-form-preview-row"></div>');
-                container.append(document.createTextNode(String(formName ?? '')));
+                container.append($('<span></span>').html(markedFormHtml));
                 container.append($('<button type="button" class="buttonNorm">Preview Form</button>').attr('id', btnID));
                 $('#'+data.cellContainerID).empty().append(container);
                 document.getElementById(btnID)?.addEventListener('click', listener);
             } else {
-                $('#'+data.cellContainerID).html(sanitizeForHtml(formName));
+                $('#'+data.cellContainerID).html(markedFormHtml);
             }
         }},
         {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
-            $('#'+data.cellContainerID).html(sanitizeForHtml(gridSensitive.getDataByIndex(data.index).name));
+            const fieldConfig = gridSensitive.getDataByIndex(data.index);
+            $('#'+data.cellContainerID).html(sanitizeForHtml(fieldConfig.name));
             $('#'+data.cellContainerID).css('font-size', '14px');
         }}
         ]);
         gridSensitive.sort('fieldName', 'desc');
         gridSensitive.renderBody();
         $('#'+ prefixID +'sensitiveFields').prepend('<h2>The following fields have been marked as sensitive.</h2>'
-                                                + '<p>Sensitive fields automatically enable and enforce "Need to know" data restrictions in this system.</p>');
+                                                + '<p>Sensitive fields automatically enable and enforce "Need to know" data restrictions in this system.</p>'
+                                                + '<p id="' + prefixID + 'sensitiveLegend" style="font-size: 12px; color: #444; margin: 6px 0;"></p>');
+        return gridSensitive;
     }
 
     function buildNonSensitiveGrid(nonSensitiveFields, gridDivID) {
