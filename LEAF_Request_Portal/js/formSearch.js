@@ -340,7 +340,7 @@ var LeafFormSearch = function (containerID) {
     /**
      * @memberOf LeafFormSearch
      * 
-     * setSearchFunc assigns a search function, which must return a Promise
+     * setSearchFunc assigns a search function, which should return a Promise
      */
     function setSearchFunc(func) {
         searchFunc = func;
@@ -379,7 +379,10 @@ var LeafFormSearch = function (containerID) {
                     currRequest.abort();
                 }
 
-                currRequest = search(txt).then(() => { showNotBusy(); });
+                currRequest = search(txt);
+                if(currRequest != undefined && currRequest.then != undefined) {
+                    currRequest.then(() => { showNotBusy(); })
+                }
             } else if (txt == "") {
                 if (txt != q) {
                     search("");
