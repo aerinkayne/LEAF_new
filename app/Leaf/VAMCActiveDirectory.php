@@ -97,7 +97,8 @@ class VAMCActiveDirectory
                 $id = md5(
                     strtoupper($employee['lname']) .
                     strtoupper($employee['fname']) .
-                    strtoupper($employee['midIni']) . $count
+                    strtoupper($employee['midIni']) .
+                    strtoupper($employee['loginName'])
                 );
 
                 $this->users[$id]['lname'] = $employee['lname'];
@@ -179,6 +180,7 @@ class VAMCActiveDirectory
         foreach ($userKeys as $key) {
             $uname = $this->users[$key]['fname'] . $this->users[$key]['lname'];
             $isDesignatedAsServiceAccount = strtolower($uname) == 'serviceaccount';
+            $lastUpdated = $isDesignatedAsServiceAccount ? 0 : $time;
             $phoneticFname = metaphone($this->users[$key]['fname']);
             $phoneticLname = metaphone($this->users[$key]['lname']);
 
@@ -259,7 +261,7 @@ class VAMCActiveDirectory
                             ':phoneticFname' => $phoneticFname,
                             ':phoneticLname' => $phoneticLname,
                             ':domain' => $this->users[$key]['domain'],
-                            ':lastUpdated' => $isDesignatedAsServiceAccount ? 0 : $time,
+                            ':lastUpdated' => $lastUpdated,
                             ':userName' => $this->users[$key]['loginName']);
                 $sql = 'UPDATE employee
                         SET lastName = :lname,
@@ -281,7 +283,7 @@ class VAMCActiveDirectory
                             ':phoneticFname' => $phoneticFname,
                             ':phoneticLname' => $phoneticLname,
 			                ':domain' => $this->users[$key]['domain'],
-                            ':lastUpdated' => $isDesignatedAsServiceAccount ? 0 : $time);
+                            ':lastUpdated' => $lastUpdated);
 
                 $this->db->prepared_query($sql1, $vars);
 
