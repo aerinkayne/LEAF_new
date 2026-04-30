@@ -164,9 +164,9 @@ class Position extends Data
         $positionID = $this->db->getLastInsertID();
         
         $this->logAction(DataActions::ADD, LoggableTypes::POSITION, [
-            new LogItem("position", "positionID", $positionID),
-            new LogItem("position", "positionTitle", $positionTitle),
-            new LogItem("position", "parentID", $parentID)
+            new LogItem("positions", "positionID", $positionID),
+            new LogItem("positions", "positionTitle", $positionTitle),
+            new LogItem("positions", "parentID", $parentID)
         ]);
         $this->updateLastModified();
 
