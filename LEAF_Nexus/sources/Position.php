@@ -163,7 +163,7 @@ class Position extends Data
 
         $positionID = $this->db->getLastInsertID();
         
-        $this->logAction(DataActions::ADD, LoggableTypes::POSITION, [
+        $this->logAction(DataActions::ADD, LoggableTypes::POSITIONPARENT, [
             new LogItem("positions", "positionID", $positionID),
             new LogItem("positions", "positionTitle", $positionTitle),
             new LogItem("positions", "parentID", $parentID)
@@ -203,7 +203,7 @@ class Position extends Data
         $this->db->prepared_query('UPDATE positions SET positionTitle=:positionTitle, phoneticPositionTitle=:phoTitle
             								WHERE positionID=:positionID', $vars);
 
-        $this->logAction(DataActions::MODIFY,LoggableTypes::POSITION,[
+        $this->logAction(DataActions::MODIFY,LoggableTypes::POSITIONPARENT,[
             new LogItem("positions", "positionID", $positionID),
             new LogItem("positions", "positionTitle", $newTitle)
         ]);
@@ -580,6 +580,12 @@ class Position extends Data
                                     SET parentID=:parentID
                                     WHERE positionID=:positionID', $vars);
         $this->updateLastModified();
+
+        $employeeDisplay = $this->getSupervisorEmployeeDisplay($parentID);
+
+        $this->logAction(DataActions::MODIFY, LoggableTypes::SUPERVISOR, [
+            new LogItem("supervisor", "positionID", $positionID, $employeeDisplay)
+        ]);
 
         return 1;
     }
@@ -1050,7 +1056,7 @@ class Position extends Data
         $this->db->commitTransaction();
         $this->updateLastModified();
 
-        $this->logAction(DataActions::DELETE, LoggableTypes::POSITION, [
+        $this->logAction(DataActions::DELETE, LoggableTypes::POSITIONPARENT, [
             new LogItem("positions", "positionID", $positionID, $positionName)
         ]);
 
@@ -1071,5 +1077,10 @@ class Position extends Data
     private function getEmployeeDisplay($employeeID){
         $employeeVars = array(':employeeId'=> $employeeID);
         return $this->db->prepared_query('SELECT concat(firstName," ",lastName) as user from employee where empUID = :employeeId', $employeeVars)[0]['user'];
+    }
+
+    private function getSupervisorEmployeeDisplay($positionID){
+        $positionVars = array(':positionID'=> $positionID);
+        return $this->db->prepared_query('SELECT concat(firstName," ",lastName) as user from employee join relation_position_employee using (empUID) where positionID = :positionID', $positionVars)[0]['user'];
     }
 }

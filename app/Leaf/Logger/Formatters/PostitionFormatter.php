@@ -5,15 +5,15 @@ namespace App\Leaf\Logger\Formatters;
 class PostitionFormatter
 {
     const TEMPLATES = [
-        DataActions::ADD.'-'.LoggableTypes::POSITION => [
+        DataActions::ADD.'-'.LoggableTypes::POSITIONPARENT => [
             "message"=>"Position %s created",
             "variables"=>"positionTitle"
         ],
-        DataActions::DELETE.'-'.LoggableTypes::POSITION=> [
+        DataActions::DELETE.'-'.LoggableTypes::POSITIONPARENT=> [
             "message"=>"Position %s deleted",
             "variables"=>"positionID"
         ],
-        DataActions::MODIFY.'-'.LoggableTypes::POSITION=> [
+        DataActions::MODIFY.'-'.LoggableTypes::POSITIONPARENT=> [
             "message"=>"Position name has changed to %s",
             "variables"=>"positionTitle"
         ],
@@ -24,7 +24,11 @@ class PostitionFormatter
         DataActions::DELETE.'-'.LoggableTypes::EMPLOYEE=> [
             "message"=>"User %s has been removed from Position %s",
             "variables"=>"empUID,positionID"
-        ]
+        ],
+        DataActions::MODIFY.'-'.LoggableTypes::SUPERVISOR=> [
+            "message"=>"Supervisor changed to %s",
+            "variables"=>"positionID,supervisorTitle"
+        ],
     ];
 
     const TABLE = "positions";

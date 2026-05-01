@@ -6,7 +6,9 @@ class LoggableTypes
 {
     const GROUP = 'group';
     const PRIVILEGES = 'privileges';
+    const POSITIONPARENT = 'position_parent';
     const POSITION = 'position';
+    const SUPERVISOR = "supervisor";
     const EMPLOYEE = 'employee';
     const SERVICE_CHIEF = "service_chief";
     const FORM = "form";
