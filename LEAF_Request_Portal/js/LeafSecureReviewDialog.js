@@ -8,6 +8,7 @@ var LeafSecureReviewDialog = function(domId) {
     let sensitiveFieldsCache = [];
     let latestApprovedSubmittedTime = null;
     let isCurrentLeafSecureCompleted = false;
+    let statusContextLoaded = false;
     const asteriskMarkerHtml = '<span aria-hidden="true" style="font-size:22px; font-weight:700; color:#b00; line-height:1; vertical-align:middle; margin-right:6px;">*</span>';
     const toSafeIdSegment = (val) => String(val ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
     const sanitizeForHtml = (val) => {
@@ -108,6 +109,11 @@ var LeafSecureReviewDialog = function(domId) {
             });
     });
     const shouldHighlightSensitiveRow = (field) => {
+        // Avoid transient/stale row markers while baseline context is still loading.
+        if (!statusContextLoaded) {
+            return false;
+        }
+
         if (isCurrentLeafSecureCompleted) {
             return false;
         }
@@ -133,19 +139,42 @@ var LeafSecureReviewDialog = function(domId) {
         if (!legendEl) {
             return;
         }
+
+        if (!statusContextLoaded) {
+            legendEl.textContent = 'Determining new rows since last LEAF Secure request completed...';
+            return;
+        }
+
         let qualifyingCount = 0;
         for (const field of sensitiveFieldsCache) {
             if (shouldHighlightSensitiveRow(field)) {
                 qualifyingCount++;
             }
         }
-        legendEl.innerHTML = asteriskMarkerHtml + ' - ' + qualifyingCount + ' new rows added since last LEAF Secure request completed.';
+        const rowWord = qualifyingCount === 1 ? 'row' : 'rows';
+        legendEl.innerHTML = asteriskMarkerHtml + ' - ' + qualifyingCount + ' new ' + rowWord + ' added since last LEAF Secure request completed.';
     };
 
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div>'
                 + '<div id="'+ prefixID +'nonSensitiveFields"></div>');
 
     let gridSensitiveRef = null;
+    let pendingSensitiveFields = null;
+    let pendingStatusContext = null;
+
+    // Build the sensitive grid only once both the indicator list and LEAF-S status
+    // context are available, so row highlighting is always computed from final state.
+    const maybeBuildSensitiveGrid = () => {
+        if (pendingSensitiveFields === null || pendingStatusContext === null) {
+            return;
+        }
+        latestApprovedSubmittedTime = pendingStatusContext.latestApprovedSubmittedTime;
+        isCurrentLeafSecureCompleted = pendingStatusContext.isCurrentLeafSecureCompleted;
+        statusContextLoaded = true;
+        sensitiveFieldsCache = pendingSensitiveFields.slice();
+        gridSensitiveRef = buildSensitiveGrid(pendingSensitiveFields);
+        updateSensitiveLegend();
+    };
 
     $.ajax({
         type: 'GET',
@@ -171,9 +200,8 @@ var LeafSecureReviewDialog = function(domId) {
         }
 
         if(sensitiveFields.length > 0) {
-            sensitiveFieldsCache = sensitiveFields.slice();
-            gridSensitiveRef = buildSensitiveGrid(sensitiveFields);
-            updateSensitiveLegend();
+            pendingSensitiveFields = sensitiveFields;
+            maybeBuildSensitiveGrid();
         }
         else {
             $('#'+ prefixID +'sensitiveFields').html('<h2>No data fields have been marked as sensitive.</h2>');
@@ -215,19 +243,14 @@ var LeafSecureReviewDialog = function(domId) {
         $('#'+ prefixID +'sensitiveFields').html('<h2>Error loading field list.</h2>');
     });
 
-    // Fetch LEAF-S status context in background and apply starring if grid was built.
+    // Fetch LEAF-S status context; build the sensitive grid once both sources are ready.
     fetchLeafSecureStatusContext().then(function(statusContext) {
-        latestApprovedSubmittedTime = statusContext.latestApprovedSubmittedTime;
-        isCurrentLeafSecureCompleted = statusContext.isCurrentLeafSecureCompleted;
-
-        // Re-render the grid to apply highlights
-        if (gridSensitiveRef !== null) {
-            gridSensitiveRef.renderBody();
-            updateSensitiveLegend();
-        }
+        pendingStatusContext = statusContext;
+        maybeBuildSensitiveGrid();
     }).catch(err => {
         console.error('Error fetching LEAF-S approval time:', err);
-        updateSensitiveLegend();
+        pendingStatusContext = { latestApprovedSubmittedTime: null, isCurrentLeafSecureCompleted: false };
+        maybeBuildSensitiveGrid();
     });
 
     const buildFormPreview = async (formName, formTree = []) => {
