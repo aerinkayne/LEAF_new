@@ -391,7 +391,6 @@ function confirmRemove() {
 var tz = '<!--{$timeZone}-->';
 
 function viewHistory(){
-    console.log('here');
     dialog_message.setContent('');
     dialog_message.setTitle('Access Group History');
 	dialog_message.show();
