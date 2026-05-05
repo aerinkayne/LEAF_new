@@ -9,7 +9,7 @@ ALTER TABLE `notes`
 ALTER TABLE `email_tracker`
     ADD KEY `recordID_timestamp` (`recordID`, `timestamp`);
 
-UPDATE `settings` SET `data` = '2026041000' WHERE `settings`.`setting` = 'dbversion';
+UPDATE `settings` SET `data` = '2026050500' WHERE `settings`.`setting` = 'dbversion';
 
 COMMIT;
 
