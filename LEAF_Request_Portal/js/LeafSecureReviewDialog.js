@@ -71,31 +71,46 @@ var LeafSecureReviewDialog = function(domId) {
         const query = new LeafFormQuery();
         query.setRootURL('./');
         query.addTerm('categoryID', '=', 'leaf_secure');
+        query.join('action_history');
         query.onSuccess((data) => {
             window.clearTimeout(fallbackTimeout);
             const currentRecordID = (typeof recordID !== 'undefined') ? parseInt(recordID, 10) : null;
-            let mostRecentApprovedSubmittedTime = 0;
+            let mostRecentApprovedTime = 0;
+            let mostRecentSubmittedTime = 0;
             let currentRecordCompleted = false;
 
             for (const recID in data) {
                 const row = data[recID] ?? {};
+                const history = Array.isArray(row.action_history) ? row.action_history : [];
+                const isCurrentRecord = currentRecordID !== null && parseInt(recID, 10) === currentRecordID;
                 const submittedTime = parseInt(row.submitted ?? 0, 10);
-                const lastStatus = String(row.lastStatus ?? '').toLowerCase();
-
-                if (lastStatus === 'approved' && submittedTime > 0 && submittedTime > mostRecentApprovedSubmittedTime) {
-                    mostRecentApprovedSubmittedTime = submittedTime;
+                if (submittedTime > mostRecentSubmittedTime) {
+                    mostRecentSubmittedTime = submittedTime;
                 }
 
-                if (currentRecordID !== null
-                    && parseInt(recID, 10) === currentRecordID
-                    && submittedTime > 0
-                    && lastStatus === 'approved') {
-                    currentRecordCompleted = true;
+                for (const entry of history) {
+                    const actionType = String(entry.actionType ?? '').trim().toLowerCase();
+                    const actionLabel = String(entry.actionTextPasttense ?? entry.description ?? '').trim().toLowerCase();
+                    const isApprovedAction = actionType === 'approve' || actionLabel === 'approved';
+                    if (!isApprovedAction) {
+                        continue;
+                    }
+                    const entryTime = parseInt(entry.time ?? 0, 10);
+                    if (entryTime > mostRecentApprovedTime) {
+                        mostRecentApprovedTime = entryTime;
+                    }
+                    if (isCurrentRecord) {
+                        currentRecordCompleted = true;
+                    }
                 }
             }
 
+            if (mostRecentApprovedTime === 0 && mostRecentSubmittedTime > 0) {
+                mostRecentApprovedTime = mostRecentSubmittedTime;
+            }
+
             resolveOnce({
-                latestApprovedSubmittedTime: mostRecentApprovedSubmittedTime > 0 ? mostRecentApprovedSubmittedTime * 1000 : null,
+                latestApprovedSubmittedTime: mostRecentApprovedTime > 0 ? mostRecentApprovedTime * 1000 : null,
                 isCurrentLeafSecureCompleted: currentRecordCompleted
             });
         });
@@ -122,8 +137,9 @@ var LeafSecureReviewDialog = function(domId) {
             return false;
         }
 
-        const timeAddedMs = parseTimestampMs(field?.timeAdded);
-        if (timeAddedMs === null) {
+        // Prefer the time the field was explicitly marked sensitive; fall back to creation time.
+        const sensitiveTimeMs = parseTimestampMs(field?.sensitiveAddedTime) ?? parseTimestampMs(field?.timeAdded);
+        if (sensitiveTimeMs === null) {
             return false;
         }
 
@@ -132,7 +148,7 @@ var LeafSecureReviewDialog = function(domId) {
             return true;
         }
 
-        return timeAddedMs > latestApprovedSubmittedTime;
+        return sensitiveTimeMs > latestApprovedSubmittedTime;
     };
     const updateSensitiveLegend = () => {
         const legendEl = document.getElementById(prefixID + 'sensitiveLegend');
@@ -142,6 +158,11 @@ var LeafSecureReviewDialog = function(domId) {
 
         if (!statusContextLoaded) {
             legendEl.textContent = 'Determining new rows since last LEAF Secure request completed...';
+            return;
+        }
+
+        if (isCurrentLeafSecureCompleted) {
+            legendEl.innerHTML = '';
             return;
         }
 
