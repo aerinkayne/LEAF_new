@@ -836,6 +836,7 @@ function showJSONendpoint() {
                            + '<select id="format">'
                            + '<option value="json">JSON</option>'
                            + '<option value="htmltable">HTML Table</option>'
+                           + '<option value="json-eav">JSON-EAV</option>'
                            + '<option value="jsonp">JSON-P</option>'
                            + '<option value="csv">CSV</option>'
                            + '<option value="xml">XML</option>'
@@ -853,12 +854,14 @@ function showJSONendpoint() {
                            + '</fieldset>');
 
     $('#msCompatMode').on('click', function() {
+        document.querySelector('#format').value = 'json-eav';
+        setExportFormat();
         $('#shortenLink').click();
 
     });
 
     function setExportFormat() {
-        if($('#shortenLink').css('display') === 'none') {
+        if(document.querySelector('#exportPath').innerHTML.indexOf('?') == -1) {
             $('#exportFormat').html('?');
         }
         else {
