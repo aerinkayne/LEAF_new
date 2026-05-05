@@ -160,12 +160,7 @@ class View
         $form = new Form($this->db, $this->login);
         if (!$form->hasReadAccess($recordID)) {
             return [
-                'type' => $this->buildHistoryTypeLabel($selectedTypes),
-                'types' => $selectedTypes,
-                'page' => $page,
-                'pageSize' => $pageSize,
                 'hasNext' => false,
-                'hasPrev' => $page > 1,
                 'items' => [],
             ];
         }
@@ -179,12 +174,7 @@ class View
         }
 
         return [
-            'type' => $this->buildHistoryTypeLabel($selectedTypes),
-            'types' => $selectedTypes,
-            'page' => $page,
-            'pageSize' => $pageSize,
             'hasNext' => $hasNext,
-            'hasPrev' => $page > 1,
             'items' => $this->formatRecordHistoryRows($rows),
         ];
     }
@@ -325,11 +315,6 @@ class View
             $limit,
             $offset
         );
-    }
-
-    private function buildHistoryTypeLabel(array $types): string
-    {
-        return implode(',', $types);
     }
 
     private function formatRecordHistoryRows(array $rows): array

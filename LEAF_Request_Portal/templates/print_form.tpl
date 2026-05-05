@@ -1086,11 +1086,11 @@ function doSubmit(recordID) {
         }
     }
 
-    function updateRecordHistoryStatus(res) {
+    function updateRecordHistoryStatus() {
         const status = document.getElementById('record-history-status');
 
         if (status) {
-            const typeLabel = getRecordHistoryTypeLabel(res.types);
+            const typeLabel = getRecordHistoryTypeLabel(recordHistoryState.types);
             const loadingSuffix = recordHistoryState.isLoadingMore ? ' Loading more...' : '';
             status.textContent = `Showing ${typeLabel} History: ${recordHistoryState.items.length} Loaded${loadingSuffix}`;
         }
@@ -1128,11 +1128,11 @@ function doSubmit(recordID) {
             recordHistoryState.items = recordHistoryState.items.concat(res.items || []);
             renderRecordHistoryGrid(recordHistoryState.items);
             updateRecordHistoryFilterSelection();
-            updateRecordHistoryStatus(res);
+            updateRecordHistoryStatus();
 
             if (!res.hasNext) {
                 recordHistoryState.isLoadingMore = false;
-                updateRecordHistoryStatus(res);
+                updateRecordHistoryStatus();
                 return;
             }
 
@@ -1165,7 +1165,7 @@ function doSubmit(recordID) {
             renderRecordHistoryGrid(recordHistoryState.items);
             updateRecordHistoryFilterSelection();
             recordHistoryState.isLoadingMore = res.hasNext;
-            updateRecordHistoryStatus(res);
+            updateRecordHistoryStatus();
 
             if (res.hasNext) {
                 loadRemainingRecordHistoryPages(requestID, 2).catch(function(error) {
@@ -1175,9 +1175,7 @@ function doSubmit(recordID) {
 
                     console.error('There was an error collecting the remaining history!', error);
                     recordHistoryState.isLoadingMore = false;
-                    updateRecordHistoryStatus({
-                        types: recordHistoryState.types
-                    });
+                    updateRecordHistoryStatus();
                 });
             }
         } catch (error) {
