@@ -74,10 +74,12 @@ class VAMCActiveDirectory
 
         $count = 0;
         foreach ($write_data as $employee) {
+            //unparsed domain has an OU for service accounts
             $isDesignatedAsServiceAccount = stristr($employee['domain'],'Service Accounts') !== false;
             if ($isDesignatedAsServiceAccount) {
                 $employee['fname'] = 'Service';
                 $employee['lname'] = 'Account';
+                $employee['midIni'] = '';
             }
 
             if (
@@ -228,13 +230,12 @@ class VAMCActiveDirectory
                     }
 
                     // don't store mobile # if it's the same as the primary phone #
-                    if (!empty($this->users[$key]['mobile']) && $this->users[$key]['phone'] != $this->users[$key]['mobile']) {
+                    if ($this->users[$key]['phone'] != $this->users[$key]['mobile']) {
                         $vars = array(':empUID' => $res[0]['empUID'],
                                 ':indicatorID' => 16,
                                 ':data' => $this->fixIfHex($this->users[$key]['mobile']));
 
                         $this->db->prepared_query($sql, $vars);
-
                     } else {
                         // need to check and see if mobile exists in the db now, if it does
                         // need to remove it or change it to a blank string
