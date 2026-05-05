@@ -25,7 +25,7 @@ ALTER TABLE `notes`
 ALTER TABLE `email_tracker`
     DROP INDEX `recordID_timestamp`;
 
-UPDATE `settings` SET `data` = '2026031200' WHERE `settings`.`setting` = 'dbversion';
+UPDATE `settings` SET `data` = '2026042100' WHERE `settings`.`setting` = 'dbversion';
 
 COMMIT;
 */
