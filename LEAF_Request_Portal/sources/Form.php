@@ -4273,6 +4273,9 @@ class Form
             $temp['categoryID'] = $item['categoryID'];
             $temp['is_sensitive'] = $item['is_sensitive'];
             $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
+            $temp['sensitiveAddedTime'] = ($item['sensitiveAddedTime'] != null && $item['sensitiveAddedTime'] !== '')
+                ? ($item['sensitiveAddedTime'] . ' GMT')
+                : null;
             $isActiveIndicator[$item['indicatorID']] = $temp;
             $isActiveCategory[$item['categoryID']] = 1;
         }
@@ -4303,6 +4306,9 @@ class Form
                     $temp['categoryID'] = $item['categoryID'];
                     $temp['is_sensitive'] = $item['is_sensitive'];
                     $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
+                    $temp['sensitiveAddedTime'] = ($item['sensitiveAddedTime'] != null && $item['sensitiveAddedTime'] !== '')
+                        ? ($item['sensitiveAddedTime'] . ' GMT')
+                        : null;
                     $temp['parentCategoryID'] = $item['parentCategoryID'];
                     $temp['parentStaples'] = $dataStaples[$item['categoryID']];
                     if(count($forms) > 0) {

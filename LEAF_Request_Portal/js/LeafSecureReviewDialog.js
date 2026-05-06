@@ -84,8 +84,16 @@ var LeafSecureReviewDialog = function(domId) {
                 const history = Array.isArray(row.action_history) ? row.action_history : [];
                 const isCurrentRecord = currentRecordID !== null && parseInt(recID, 10) === currentRecordID;
                 const submittedTime = parseInt(row.submitted ?? 0, 10);
+                const deletedTime = parseInt(row.deleted ?? 0, 10);
+                const lastStatus = String(row.lastStatus ?? '').trim().toLowerCase();
                 if (submittedTime > mostRecentSubmittedTime) {
                     mostRecentSubmittedTime = submittedTime;
+                }
+                if (isCurrentRecord) {
+                    // Use current record state; historical approvals alone should not mark it completed.
+                    currentRecordCompleted = submittedTime > 0
+                        && deletedTime === 0
+                        && lastStatus === 'approved';
                 }
 
                 for (const entry of history) {
@@ -98,9 +106,6 @@ var LeafSecureReviewDialog = function(domId) {
                     const entryTime = parseInt(entry.time ?? 0, 10);
                     if (entryTime > mostRecentApprovedTime) {
                         mostRecentApprovedTime = entryTime;
-                    }
-                    if (isCurrentRecord) {
-                        currentRecordCompleted = true;
                     }
                 }
             }
@@ -270,7 +275,10 @@ var LeafSecureReviewDialog = function(domId) {
         maybeBuildSensitiveGrid();
     }).catch(err => {
         console.error('Error fetching LEAF-S approval time:', err);
-        pendingStatusContext = { latestApprovedSubmittedTime: null, isCurrentLeafSecureCompleted: false };
+        pendingStatusContext = {
+            latestApprovedSubmittedTime: null,
+            isCurrentLeafSecureCompleted: false
+        };
         maybeBuildSensitiveGrid();
     });
 
