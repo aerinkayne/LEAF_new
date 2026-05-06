@@ -1,23 +1,29 @@
 START TRANSACTION;
 
-ALTER TABLE `indicators`
-ADD `sensitiveAddedTime` timestamp NULL DEFAULT NULL AFTER `is_sensitive`;
+ALTER TABLE `action_history`
+    ADD KEY `recordID_time` (`recordID`, `time`);
 
--- Backfill existing sensitive fields with their creation time as best approximation.
-UPDATE `indicators`
-SET `sensitiveAddedTime` = `timeAdded`
-WHERE `is_sensitive` = 1;
+ALTER TABLE `notes`
+    ADD KEY `recordID_timestamp` (`recordID`, `timestamp`);
+
+ALTER TABLE `email_tracker`
+    ADD KEY `recordID_timestamp` (`recordID`, `timestamp`);
 
 UPDATE `settings` SET `data` = '2026050500' WHERE `settings`.`setting` = 'dbversion';
 
 COMMIT;
 
-
 /**** Revert DB *****
 START TRANSACTION;
 
-ALTER TABLE `indicators`
-DROP `sensitiveAddedTime`;
+ALTER TABLE `action_history`
+    DROP INDEX `recordID_time`;
+
+ALTER TABLE `notes`
+    DROP INDEX `recordID_timestamp`;
+
+ALTER TABLE `email_tracker`
+    DROP INDEX `recordID_timestamp`;
 
 UPDATE `settings` SET `data` = '2026042100' WHERE `settings`.`setting` = 'dbversion';
 
