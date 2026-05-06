@@ -15,17 +15,21 @@ class FormController extends RESTfulResponse
 
     private $form;
 
+    private $view;
+
     private $login;
 
     public function __construct($db, $login)
     {
         $this->form = new Form($db, $login);
+        $this->view = new View($db, $login);
         $this->login = $login;
     }
 
     public function get($act)
     {
         $form = $this->form;
+        $view = $this->view;
 
         $this->index['GET'] = new ControllerMap();
         $cm = $this->index['GET'];
@@ -98,6 +102,14 @@ class FormController extends RESTfulResponse
 
         $this->index['GET']->register('form/[digit]/data', function ($args) use ($form) {
             return $form->getFullFormData($args[0]);
+        });
+
+        $this->index['GET']->register('form/[digit]/history', function ($args) use ($view) {
+            $types = isset($_GET['types']) ? XSSHelpers::xscrub($_GET['types']) : '';
+            $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+            $pageSize = isset($_GET['pageSize']) ? (int)$_GET['pageSize'] : 6;
+
+            return $view->getRecordHistoryPage((int)$args[0], $page, $pageSize, $types);
         });
 
         $this->index['GET']->register('form/[digit]/data/tree', function ($args) use ($form) {
