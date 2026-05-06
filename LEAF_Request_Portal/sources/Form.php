@@ -4257,6 +4257,11 @@ class Form
         $data = array();
         $isActiveIndicator = array();
         $isActiveCategory = array();
+        $formatSensitiveAddedTime = function ($sensitiveAddedTime) {
+            return ($sensitiveAddedTime != null && $sensitiveAddedTime !== '')
+                ? ($sensitiveAddedTime . ' GMT')
+                : null;
+        };
         foreach ($resAll as $item)
         {
             // TODO: instead of checking for orphaned indicators, make sure the indicator list never contains orphans
@@ -4273,9 +4278,7 @@ class Form
             $temp['categoryID'] = $item['categoryID'];
             $temp['is_sensitive'] = $item['is_sensitive'];
             $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
-            $temp['sensitiveAddedTime'] = ($item['sensitiveAddedTime'] != null && $item['sensitiveAddedTime'] !== '')
-                ? ($item['sensitiveAddedTime'] . ' GMT')
-                : null;
+            $temp['sensitiveAddedTime'] = $formatSensitiveAddedTime($item['sensitiveAddedTime']);
             $isActiveIndicator[$item['indicatorID']] = $temp;
             $isActiveCategory[$item['categoryID']] = 1;
         }
@@ -4306,9 +4309,7 @@ class Form
                     $temp['categoryID'] = $item['categoryID'];
                     $temp['is_sensitive'] = $item['is_sensitive'];
                     $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
-                    $temp['sensitiveAddedTime'] = ($item['sensitiveAddedTime'] != null && $item['sensitiveAddedTime'] !== '')
-                        ? ($item['sensitiveAddedTime'] . ' GMT')
-                        : null;
+                    $temp['sensitiveAddedTime'] = $formatSensitiveAddedTime($item['sensitiveAddedTime']);
                     $temp['parentCategoryID'] = $item['parentCategoryID'];
                     $temp['parentStaples'] = $dataStaples[$item['categoryID']];
                     if(count($forms) > 0) {

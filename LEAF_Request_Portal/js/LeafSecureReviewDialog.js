@@ -9,6 +9,10 @@ var LeafSecureReviewDialog = function(domId) {
     let latestApprovedSubmittedTime = null;
     let isCurrentLeafSecureCompleted = false;
     let statusContextLoaded = false;
+    const EMPTY_STATUS_CONTEXT = {
+        latestApprovedSubmittedTime: null,
+        isCurrentLeafSecureCompleted: false
+    };
     const asteriskMarkerHtml = '<span aria-hidden="true" style="font-size:22px; font-weight:700; color:#b00; line-height:1; vertical-align:middle; margin-right:6px;">*</span>';
     const toSafeIdSegment = (val) => String(val ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
     const sanitizeForHtml = (val) => {
@@ -46,10 +50,7 @@ var LeafSecureReviewDialog = function(domId) {
     };
     const fetchLeafSecureStatusContext = () => new Promise((resolve) => {
         if (typeof LeafFormQuery === 'undefined') {
-            resolve({
-                latestApprovedSubmittedTime: null,
-                isCurrentLeafSecureCompleted: false
-            });
+            resolve(EMPTY_STATUS_CONTEXT);
             return;
         }
 
@@ -63,10 +64,7 @@ var LeafSecureReviewDialog = function(domId) {
 
         // Fail open: keep table functional even if query endpoint is unavailable.
         const fallbackTimeout = window.setTimeout(() => {
-            resolveOnce({
-                latestApprovedSubmittedTime: null,
-                isCurrentLeafSecureCompleted: false
-            });
+            resolveOnce(EMPTY_STATUS_CONTEXT);
         }, 5000);
         const query = new LeafFormQuery();
         query.setRootURL('./');
@@ -122,10 +120,7 @@ var LeafSecureReviewDialog = function(domId) {
         query.execute()
             .catch(() => {
                 window.clearTimeout(fallbackTimeout);
-                resolveOnce({
-                    latestApprovedSubmittedTime: null,
-                    isCurrentLeafSecureCompleted: false
-                });
+                resolveOnce(EMPTY_STATUS_CONTEXT);
             });
     });
     const shouldHighlightSensitiveRow = (field) => {
@@ -184,7 +179,6 @@ var LeafSecureReviewDialog = function(domId) {
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div>'
                 + '<div id="'+ prefixID +'nonSensitiveFields"></div>');
 
-    let gridSensitiveRef = null;
     let pendingSensitiveFields = null;
     let pendingStatusContext = null;
 
@@ -198,7 +192,7 @@ var LeafSecureReviewDialog = function(domId) {
         isCurrentLeafSecureCompleted = pendingStatusContext.isCurrentLeafSecureCompleted;
         statusContextLoaded = true;
         sensitiveFieldsCache = pendingSensitiveFields.slice();
-        gridSensitiveRef = buildSensitiveGrid(pendingSensitiveFields);
+        buildSensitiveGrid(pendingSensitiveFields);
         updateSensitiveLegend();
     };
 
@@ -211,11 +205,10 @@ var LeafSecureReviewDialog = function(domId) {
 
         var sensitiveFields = [];
         var nonSensitiveFields = [];
-        for(var i in res) {
-            var temp = {};
-            temp = res[i];
-            temp.recordID = res[i].indicatorID;
-            if(res[i].is_sensitive == '1') {
+        for (const item of res) {
+            var temp = item;
+            temp.recordID = item.indicatorID;
+            if(item.is_sensitive == '1') {
                 sensitiveFields.push(temp);
             }
             else {
@@ -275,10 +268,7 @@ var LeafSecureReviewDialog = function(domId) {
         maybeBuildSensitiveGrid();
     }).catch(err => {
         console.error('Error fetching LEAF-S approval time:', err);
-        pendingStatusContext = {
-            latestApprovedSubmittedTime: null,
-            isCurrentLeafSecureCompleted: false
-        };
+        pendingStatusContext = EMPTY_STATUS_CONTEXT;
         maybeBuildSensitiveGrid();
     });
 
