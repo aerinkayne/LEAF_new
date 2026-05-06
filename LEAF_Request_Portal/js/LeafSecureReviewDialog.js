@@ -259,7 +259,10 @@ var LeafSecureReviewDialog = function(domId) {
         }
     }).catch(err => {
         console.error('Error loading indicators:', err);
-        $('#'+ prefixID +'sensitiveFields').html('<h2>Error loading field list.</h2>');
+        const sensitiveFieldsEl = document.getElementById(prefixID + 'sensitiveFields');
+        if (sensitiveFieldsEl) {
+            sensitiveFieldsEl.innerHTML = '<h2>Error loading field list.</h2>';
+        }
     });
 
     // Fetch LEAF-S status context; build the sensitive grid once both sources are ready.
@@ -382,19 +385,36 @@ var LeafSecureReviewDialog = function(domId) {
                 const formID = formConfig.categoryID;
                 const listener = makeScopedPreviewFormListener(formID, formName);
                 const btnID = `print_${toSafeIdSegment(formID)}_${data.index}`;
-                const container = $('<div class="leaf-form-preview-row"></div>');
-                container.append($('<span></span>').html(markedFormHtml));
-                container.append($('<button type="button" class="buttonNorm">Preview Form</button>').attr('id', btnID));
-                $('#'+data.cellContainerID).empty().append(container);
+                const container = document.createElement('div');
+                container.className = 'leaf-form-preview-row';
+                const labelSpan = document.createElement('span');
+                labelSpan.innerHTML = markedFormHtml;
+                const previewBtn = document.createElement('button');
+                previewBtn.type = 'button';
+                previewBtn.className = 'buttonNorm';
+                previewBtn.id = btnID;
+                previewBtn.textContent = 'Preview Form';
+                container.append(labelSpan, previewBtn);
+                const cellContainer = document.getElementById(data.cellContainerID);
+                if (cellContainer) {
+                    cellContainer.innerHTML = '';
+                    cellContainer.appendChild(container);
+                }
                 document.getElementById(btnID)?.addEventListener('click', listener);
             } else {
-                $('#'+data.cellContainerID).html(markedFormHtml);
+                const cellContainer = document.getElementById(data.cellContainerID);
+                if (cellContainer) {
+                    cellContainer.innerHTML = markedFormHtml;
+                }
             }
         }},
         {name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
             const fieldConfig = gridSensitive.getDataByIndex(data.index);
-            $('#'+data.cellContainerID).html(sanitizeForHtml(fieldConfig.name));
-            $('#'+data.cellContainerID).css('font-size', '14px');
+            const cellContainer = document.getElementById(data.cellContainerID);
+            if (cellContainer) {
+                cellContainer.innerHTML = sanitizeForHtml(fieldConfig.name);
+                cellContainer.style.fontSize = '14px';
+            }
         }}
         ]);
         gridSensitive.sort('fieldName', 'desc');
