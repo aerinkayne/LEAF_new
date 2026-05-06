@@ -276,6 +276,7 @@ function addHeader(column) {
         case 'action_history':
             filterData['action_history.time'] = 1;
             filterData['action_history.comment'] = 1;
+            filterData['action_history.approverName'] = 1;
             leafSearch.getLeafFormQuery().join('action_history');
             headers.push({
                 name: 'Comment History',
@@ -285,14 +286,16 @@ function addHeader(column) {
                     let d = grid.getDataByIndex(data.index);
                     if(d.action_history != null) {
                         let buffer = '<table style="min-width: 300px">';
-                        let now = new Date();
 
                         for(let i in d.action_history) {
                             let date = new Date(d.action_history[i]['time'] * 1000);
                             let formattedDate = date.toLocaleDateString();
+                            let approverName = scrubHTML(d.action_history[i]['approverName']);
+                            approverName = approverName.trim() === '' ? 'Unknown' : approverName;
+                            let comment = scrubHTML(d.action_history[i]['comment']);
                             if(d.action_history[i]['comment'] != '') {
                                 buffer += '<tr><td style="border-right: 1px solid black; padding-right: 4px; text-align: right">'
-                                + formattedDate + delim + '</td><td style="padding-left: 4px">' + d.action_history[i]['comment'] + '.</td>'
+                                + formattedDate + delim + '</td><td style="padding-left: 4px"><strong>' + approverName + ':</strong> ' + comment + '.</td>'
                                 + delimLF + '</tr>';
                             }
                         }
