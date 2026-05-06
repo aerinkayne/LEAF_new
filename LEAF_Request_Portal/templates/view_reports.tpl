@@ -218,6 +218,7 @@ function addHeader(column) {
         case 'action_history':
             filterData['action_history.time'] = 1;
             filterData['action_history.comment'] = 1;
+            filterData['action_history.approverName'] = 1;
             leafSearch.getLeafFormQuery().join('action_history');
             headers.push({
                 name: 'Comment History',
@@ -225,14 +226,16 @@ function addHeader(column) {
                 editable: false,
                 callback: function(data, blob) {
                      var buffer = '<table style="min-width: 300px">';
-                     var now = new Date();
 
                      for(let i in blob[data.recordID].action_history) {
-                         var date = new Date(blob[data.recordID].action_history[i]['time'] * 1000);
-                         var formattedDate = date.toLocaleDateString();
+                         let date = new Date(blob[data.recordID].action_history[i]['time'] * 1000);
+                         let formattedDate = date.toLocaleDateString();
+                         let approverName = scrubHTML(blob[data.recordID].action_history[i]['approverName']);
+                         approverName = approverName.trim() === '' ? 'Unknown' : approverName;
+                         let comment = scrubHTML(blob[data.recordID].action_history[i]['comment']);
                          if(blob[data.recordID].action_history[i]['comment'] != '') {
                              buffer += '<tr><td style="border-right: 1px solid black; padding-right: 4px; text-align: right">'
-                                + formattedDate + delim + '</td><td style="padding-left: 4px">' + blob[data.recordID].action_history[i]['comment'] + '.</td>'
+                                + formattedDate + delim + '</td><td style="padding-left: 4px"><strong>' + approverName + ':</strong> ' + comment + '.</td>'
                                 + delimLF + '</tr>';
                          }
                      }
