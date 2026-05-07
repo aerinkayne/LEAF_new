@@ -210,6 +210,7 @@ table[class$="SelectorTable"] th {
 
 
 #indicator-editing-dialog-content {
+    min-width: 500px;
     > div {
         margin-bottom: 2rem;
     }
@@ -988,7 +989,7 @@ table[class$="SelectorTable"] th {
 }
 
 @media only screen and (max-width: 600px) {
-    #leaf_dialog_content {
+    #leaf_dialog_content, #indicator-editing-dialog-content {
         min-width: 400px;
     }
     #vue-formeditor-app {

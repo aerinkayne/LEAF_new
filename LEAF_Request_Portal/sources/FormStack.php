@@ -194,6 +194,11 @@ class FormStack
     {
         $indicatorPackage['categoryID'] = $categoryID;
         $indicatorPackage['parentID'] = $parentID;
+        //A privacy request ID of 1 means that a new PHI type is pending
+        //It should be treated as unset for a form import.
+        if($indicatorPackage['privacyRequestID'] == 1) {
+            $indicatorPackage['privacyRequestID'] = null;
+        }
         //an issue on conditions editor release could cause some form packets to have 'null' instead of null.
         if($indicatorPackage['conditions'] === 'null') {
             $indicatorPackage['conditions'] = null;

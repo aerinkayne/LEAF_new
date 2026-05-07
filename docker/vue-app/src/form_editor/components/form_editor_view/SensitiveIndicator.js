@@ -51,7 +51,7 @@ export default {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1rem',
-                maxWidth: '725px',
+                maxWidth: '500px',
             }
         },
         existingRequestStatusHTML() {
@@ -64,16 +64,16 @@ export default {
                     const baseURL = this.platformPrivacyBaseURL;
                     const statusText = this.existingNewDataElementRequest?.lastStatus === null ?
                         'Not Submitted' : 'Pending Re-submission';
-                    status += `Your <a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> is <span style="color:#c00;font-weight:bold;">${statusText}</span>`;
+                    status = `A <a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> `;
+                    status += `for <b>${requestedType}</b> is <span style="color:#c00;font-weight:bold;">${statusText}</span>`;
                 } else {
+                    status = `A PHI/PII Type Request for <b>${requestedType}</b> `;
                     //submitted but not at a step / resolved - show pending VA Office
                     if(this.existingNewDataElementRequest?.stepID === null) {
-                        status = "Pending VA Privacy Office Approval.";
+                        status += "is pending VA Privacy Office Approval.<br>";
                     //submitted and at a specific step
                     } else {
-                        let stepTitle = this.existingNewDataElementRequest.stepTitle;
-                        stepTitle = this.decodeAndStripHTML(stepTitle);
-                        status += `Your PHI/PII Type Request for <b>${requestedType}</b> is pending <span style="font-weight:bold;">${stepTitle}</span>`;
+                        status += "has been submitted.<br>";
                     }
                 }
             }
@@ -120,7 +120,7 @@ export default {
             }
         }
     },
-    template: `<div class="attribute_row" id="specify_sensitivity_types" :style="sectionStyles">
+    template: `<div id="specify_sensitivity_types" :style="sectionStyles" style="margin-bottom:2rem;">
         <div>
             <label :for="dropdownElID">Type of PHI/PII</label>
             <div v-show="selectedTypeID===null && !markedForArchiveOrDelete" class="entry_warning bg-yellow-5" style="margin-bottom:0.5rem;">
@@ -135,8 +135,9 @@ export default {
                 <div class="entry_info bg-blue-5v">
                     <span role="img" aria-hidden="true" alt="">ℹ️</span>
                     <div v-if="existingNewDataElementRequest===null">
-                        To request a new PHI/PII type, enter a brief description below. 
-                        After saving you'll be taken to review and submit your request. Leave blank to submit later.<br><br>
+                        To request a new PHI/PII type, enter a brief description below.<br>
+                        A request to have it added will be submitted for you.<br>
+                        Leave blank to submit later.<br><br>
                         The <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
                         VA Privacy Officer Locator</a>
                         can be used for assistance with privacy-related questions.

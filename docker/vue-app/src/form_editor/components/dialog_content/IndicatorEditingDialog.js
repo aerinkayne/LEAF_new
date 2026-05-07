@@ -394,6 +394,8 @@ export default {
             if(this.is_sensitive && this.selectedPrivacyRequestID === null && !this.markedForArchiveOrDelete) {
                 return;
             }
+            let saveEl = document.getElementById('button_save');
+            saveEl?.setAttribute('disabled', true);
             //check for advanced text formatting for name field
             const elTrumbow = document.querySelector('.trumbowyg-editor');
             if(elTrumbow !== undefined && elTrumbow !== null){
@@ -645,6 +647,7 @@ export default {
             }
 
             Promise.all(indicatorEditingUpdates).then((res)=> {
+                saveEl?.removeAttribute('disabled');
                 if (res.length > 0) {
                     if(createDataElementRequest === true) {
                         this.submitDataElementRequest(newIndicatorID);
@@ -652,7 +655,14 @@ export default {
                     this.getFormByCategoryID(this.formID);
                     this.showLastUpdate('form_properties_last_update');
                 }
-                this.closeFormDialog();
+
+                if(!createDataElementRequest) {
+                    this.closeFormDialog();
+                } else {
+                    if(saveEl !== null) {
+                        saveEl.textContent = 'Close';
+                    }
+                }
             }).catch(err => console.log('an error has occurred', err));
 
         },
@@ -823,7 +833,7 @@ export default {
             this.ariaTextEditorStatus = 'Showing formatted code.'
             document.getElementById('advNameEditor').focus();
         },
-        updatePrivacyRequestID(requestID = 0, typeText) {
+        updatePrivacyRequestID(requestID = 0, typeText = '') {
             this.selectedPrivacyRequestID = requestID > 0 ? requestID : null;
             this.selectedPrivacyTypeText = typeText;
         },
@@ -863,13 +873,14 @@ export default {
         },
         submitDataElementRequest(newIndicatorID = null) {
             try {
+                const newTypeName = this.newDataElementTypeTextInput;
                 fetch(`${this.platformPrivacyBaseURL}api/form/new`, {
                     method: 'POST',
                     body: new URLSearchParams({
                         CSRFToken: this.CSRFToken,
                         numform_3ae23: 1,
                         title: 'Privacy PHI/PII Data Request',
-                        42: this.newDataElementTypeTextInput,
+                        42: newTypeName,
                         45: this.portalPath,
                         46: this.formID,
                         47: this.indicatorID ?? newIndicatorID,
@@ -879,7 +890,14 @@ export default {
                     if(response.ok) {
                         response.json().then(newRequestID => {
                             if(+newRequestID > 0) {
-                                window.open(`${this.platformPrivacyBaseURL}index.php?a=view&recordID=${newRequestID}`, '_blank');
+                                this.savedPrivacyRequestID = 1;
+                                this.existingNewDataElementRequest = {
+                                    recordID: newRequestID,
+                                    stepID: null,
+                                    lastStatus: null,
+                                    submitted: 0,
+                                    s1: { id42: newTypeName }
+                                };
                             }
                         });
                     } else {
@@ -908,9 +926,19 @@ export default {
                 }
             }
         },
+        //handle potential is senstive checkbox toggle.  If changed to not sensitive change to null / not sensitive
+        //if changed to sensitive, check if there is a saved privacy request ID value
         is_sensitive(newVal, oldVal) {
             if (newVal === false) {
                 this.updatePrivacyRequestID(null, "not sensitive");
+            } else {
+                if(this.savedPrivacyRequestID > 0) {
+                    const request = this.sortedPrivacyElementRequests.find(
+                        r => r.recordID === this.savedPrivacyRequestID
+                    );
+                    const text = this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+                    this.updatePrivacyRequestID(this.savedPrivacyRequestID, text);
+                }
             }
         }
     },
