@@ -882,11 +882,13 @@ class FormWorkflow
             ':dependencyID' => $dependencyID,
             ':userID' => $this->login->getUserID()
         );
-        $strSQL = 'SELECT * FROM dependency_privs
-            LEFT JOIN users USING (groupID)
-            WHERE dependencyID = :dependencyID
-            AND userID = :userID';
-        $res = $this->db->prepared_query($strSQL, $vars);
+        $sql = 'SELECT * 
+                FROM `dependency_privs`
+                LEFT JOIN `users` USING (`groupID`)
+                WHERE `dependencyID` = :dependencyID
+                AND `userID` = :userID
+                AND `active` = 1';
+        $res = $this->db->prepared_query($sql, $vars);
 
 
         if (!$this->login->checkGroup(1) && !isset($res[0]['userID']))
