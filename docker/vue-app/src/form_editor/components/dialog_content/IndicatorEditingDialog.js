@@ -74,6 +74,7 @@ export default {
             selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
             selectedPrivacyTypeText: '',
             newDataElementTypeTextInput: '',
+            loadingPhiTypeRequest: false,
             existingNewDataElementRequest: null,
 
             parentID: this.dialogData?.parentID || null,
@@ -122,6 +123,7 @@ export default {
         const portalAdminIdx = portalURL.indexOf('/admin/');
         this.portalPath = portalURL.slice(0, portalAdminIdx);
         if(this.savedPrivacyRequestID === 1) {
+            this.loadingPhiTypeRequest = true;
             this.getNewPhiTypeRequests();
         }
     },
@@ -133,6 +135,7 @@ export default {
             updatePrivacyRequestID: this.updatePrivacyRequestID,
             updateNewDataElementTypeTextInput: this.updateNewDataElementTypeTextInput,
             platformPrivacyBaseURL: this.platformPrivacyBaseURL,
+            loadingPhiTypeRequest: computed(() => this.loadingPhiTypeRequest),
             markedForArchiveOrDelete: computed(() => this.markedForArchiveOrDelete),
         }
     },
@@ -860,6 +863,7 @@ export default {
                 fetch(platformUrl)
                 .then(res => res.json())
                 .then(data => {
+                    this.loadingPhiTypeRequest = false;
                     const recIDs = Object.keys(data);
                     const recID = recIDs.length > 0 ? recIDs[0] : null;
                     if(recID !== null) {
@@ -871,7 +875,13 @@ export default {
                 console.error('error getting privacy requests', error);
             }
         },
+        /**
+         * Used to create and submit a privacy type request to platform/privacy
+         * after saving an existing or new form question
+         * @param {number} newIndicatorID return value of newIndicator endpoint (for new questions)
+         */
         submitDataElementRequest(newIndicatorID = null) {
+            this.loadingPhiTypeRequest = true;
             try {
                 const newTypeName = this.newDataElementTypeTextInput;
                 fetch(`${this.platformPrivacyBaseURL}api/form/new`, {
@@ -898,6 +908,23 @@ export default {
                                     submitted: 0,
                                     s1: { id42: newTypeName }
                                 };
+                                fetch(`${this.platformPrivacyBaseURL}api/form/${newRequestID}/submit`, {
+                                    method: 'POST',
+                                    body: new URLSearchParams({
+                                        CSRFToken: this.CSRFToken,
+                                    }),
+                                }).then(res => {
+                                    if(res.ok) {
+                                        res.json().then(data => {
+                                            //submitted status template
+                                            this.existingNewDataElementRequest.stepID = 1;
+                                            this.existingNewDataElementRequest.submitted = 1;
+                                            this.loadingPhiTypeRequest = false;
+                                        });
+                                    } else {
+                                        throw new Error('error submitting new request');
+                                    }
+                                }).catch(err => console.error(err));
                             }
                         });
                     } else {

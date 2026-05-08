@@ -37,6 +37,7 @@ export default {
             ariaStatusFormDisplay: '',
             focusAfterFormUpdateSelector: null,
             indicatorsInWorkflow: {},
+            indicatorList: [],
             sortedPrivacyElementRequests: [],
         }
     },
@@ -950,6 +951,13 @@ export default {
          */
         async getWorkflowIndicators() {
             try {
+                const response = await fetch(`${this.APIroot}form/indicator/list`);
+                this.indicatorList = await response.json();
+            } catch (error) {
+                console.error('Error fetching indicators:', error);
+            }
+
+            try {
                 const response = await fetch(`${this.APIroot}workflow/workflowSteps`);
                 const result = await response.json();
 
@@ -967,7 +975,12 @@ export default {
          */
         async processWorkflowSteps(workflowSteps) {
             const indicatorsInWorkflow = {};
-            const indicatorNames = await this.getIndicatorNameList() || {};
+            let indicatorNames = {}
+            this.indicatorList.forEach(ind => {
+                if(+ind?.indicatorID > 0) {
+                    indicatorNames[ind.indicatorID] = ind?.name ?? '';
+                }
+            });
 
             // Process each step sequentially to get dependencies
             for (const step of workflowSteps) {
@@ -1001,7 +1014,7 @@ export default {
                             };
                         }
 
-                        const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                        const name = indicatorNames[indicatorID];
 
                         indicatorsInWorkflow[indicatorID].inWorkflow = true;
                         indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -1031,7 +1044,7 @@ export default {
                             };
                         }
 
-                        const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                        const name = indicatorNames[indicatorID];
 
                         indicatorsInWorkflow[indicatorID].inWorkflow = true;
                         indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -1062,7 +1075,7 @@ export default {
                                     };
                                 }
 
-                                const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                                const name = indicatorNames[indicatorID];
 
                                 indicatorsInWorkflow[indicatorID].stepInWorkflow = true;
                                 indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -1087,16 +1100,6 @@ export default {
 
             this.indicatorsInWorkflow = indicatorsInWorkflow;
         },
-        async getIndicatorNameList() {
-            const response = await fetch(`${this.APIroot}form/indicator/list`);
-            const result = await response.json();
-
-            return result;
-        },
-        getIndicatorName(indicatorID, list) {
-            const indicator = list.find(item => item.indicatorID === indicatorID);
-            return indicator ? indicator.name : null;
-        }
     },
     watch: {
         appIsLoadingCategories(newVal, oldVal) {
@@ -1124,7 +1127,7 @@ export default {
                     }
                 });
             }
-        }
+        },
     },
     template:`<section id="formEditor_content">
         <div v-if="appIsLoadingForm || appIsLoadingCategories" class="page_loading">

@@ -30,6 +30,7 @@ export default {
         'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
+        'loadingPhiTypeRequest',
         'markedForArchiveOrDelete'
     ],
     mounted() {
@@ -131,6 +132,8 @@ export default {
                 <option :value="null" disabled>Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
             </select>
+            <div v-if="loadingPhiTypeRequest" :style="sectionStyles"><b>Processing ... </b></div>
+            <template v-else>
             <div v-show="this.selectedTypeID===1" :style="sectionStyles">
                 <div class="entry_info bg-blue-5v">
                     <span role="img" aria-hidden="true" alt="">ℹ️</span>
@@ -151,6 +154,7 @@ export default {
                     <input :id="newDataElementInputID" type="text" style="width:100%;" maxlength="100" v-model="newDataElementTypeTextInput">
                 </div>
             </div>
+            </template>
         </div>
     </div>`
 }
