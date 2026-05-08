@@ -262,7 +262,8 @@ function main() {
         loadAllResults = true;
         scrollY = window.scrollY;
 
-        rebuildQueryFromSearchInput(leafSearch.getSearchInput());
+        const currentSearch = leafSearch.getLastSearch() ?? leafSearch.getSearchInput();
+        rebuildQueryFromSearchInput(currentSearch);
         query.sort('recordID', 'ASC');
         query.setAbortSignal(abortController.signal);
         query.setLimit(Infinity);

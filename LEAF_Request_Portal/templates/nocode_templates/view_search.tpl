@@ -286,7 +286,8 @@
             loadAllResults = true;
             scrollY = window.scrollY;
 
-            rebuildQueryFromSearchInput(leafSearch.getSearchInput());
+            const currentSearch = leafSearch.getLastSearch() ?? leafSearch.getSearchInput();
+            rebuildQueryFromSearchInput(currentSearch);
             offset += batchSize;
             query.setLimit(offset, batchSize);
             query.execute()
