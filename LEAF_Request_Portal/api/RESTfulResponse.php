@@ -762,6 +762,10 @@ abstract class RESTfulResponse
             return $out;
         }
 
+        if(isset($_GET['indicatorShortLabels'])) {
+            $indicatorShortLabels = $_GET['indicatorShortLabels'];
+        }
+
         // handle list of records
         foreach($data as $recordID => $content) {
             if(is_array($content)) {
@@ -793,7 +797,11 @@ abstract class RESTfulResponse
                                 }
                                 $nestedContent = $tOut;
                             }
-                            $out[] = array('id' => $recordID, 'column' => ucfirst($nestedKey), 'value' => $nestedContent);
+                            $out[] = array(
+                                'id' => $recordID,
+                                'column' => $indicatorShortLabels[$nestedKey] ?? ucfirst($nestedKey),
+                                'value' => $nestedContent
+                            );
                         }
                     }
                     else if(is_array($val) && !array_is_list($val)) {

@@ -2604,6 +2604,7 @@ class Form
 
         $indicators = array();
         $indicatorDefaults = array();
+        $indicatorShortLabels = array();
         if ($indicatorID_list != '')
         {
             $res = $this->db->prepared_query("SELECT * FROM indicators
@@ -2621,6 +2622,14 @@ class Form
                     {
                         $indicatorIdStructure['id' . $item['indicatorID'] . '_htmlPrint'] = $item['htmlPrint'];
                     }
+                    if (isset($item['description']) && $item['description'] != '') {
+                        $indicatorShortLabels['id' . $item['indicatorID']] = trim(
+                            strip_tags(htmlspecialchars_decode($item['description']))
+                        ) . " (Id" . $item['indicatorID'] . ")";
+                    }
+                }
+                if(isset($_GET['format']) && $_GET['format'] == 'json-eav') {
+                    $_GET['indicatorShortLabels'] = $indicatorShortLabels;
                 }
             }
         }
