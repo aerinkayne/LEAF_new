@@ -209,9 +209,14 @@
             // UI for "show more results" button
             document.querySelector('#searchContainer_getMoreResults').style.display = !loadAllResults ? 'inline' : 'none';
         });
-
-        function rebuildQueryFromSearchInput(txt) {
+        leafSearch.setSearchFunc(function(txt) {
+            // prep new search
             query.clearTerms();
+            resultSet = {};
+            offset = 0;
+            loadAllResults = false;
+            scrollY = 0;
+            abortSearch = false;
 
             let isJSON = true;
             let advSearch = {};
@@ -255,6 +260,7 @@
                 query.addTerm('deleted', '=', 0);
             }
 
+            query.setLimit(batchSize);
             query.join('categoryName');
             const potentialJoins = ["service","status","initiatorName","action_history","stepFulfillmentOnly","recordResolutionData"]
             potentialJoins.forEach(j => {
@@ -264,19 +270,6 @@
             });
 
             query.sort('date', 'DESC');
-        }
-        leafSearch.setSearchFunc(function(txt) {
-            // prep new search
-            resultSet = {};
-            offset = 0;
-            loadAllResults = false;
-            scrollY = 0;
-            abortSearch = false;
-            extendedQueryState = 0;
-            foundOwnRequest = false;
-
-            rebuildQueryFromSearchInput(txt);
-            query.setLimit(batchSize);
             return query.execute();
         });
         leafSearch.init();
@@ -285,9 +278,15 @@
         document.querySelector('#searchContainer_getMoreResults').addEventListener('click', function() {
             loadAllResults = true;
             scrollY = window.scrollY;
-
-            const currentSearch = leafSearch.getLastSearch() ?? leafSearch.getSearchInput();
-            rebuildQueryFromSearchInput(currentSearch);
+            if(leafSearch.getSearchInput() == '') {
+                let tQuery = query.getQuery();
+                for(let i in tQuery.terms) {
+                    if(tQuery.terms[i].id == 'userID') {
+                        tQuery.terms.splice(i, 1);
+                    }
+                }
+                query.setQuery(tQuery);
+            }
             offset += batchSize;
             query.setLimit(offset, batchSize);
             query.execute()
