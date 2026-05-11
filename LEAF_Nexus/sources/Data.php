@@ -730,13 +730,13 @@ abstract class Data
     public function getHistory($filterById, int $type = 3){
 
         if($type == 2){
-            $logtype = LoggableTypes::POSITION;
+            $logType = LoggableTypes::POSITION;
         }
         else{
-            $logtype = LoggableTypes::GROUP;
+            $logType = LoggableTypes::GROUP;
         }
 
-        return $this->dataActionLogger->getHistory($filterById, $this->dataTableUID, $logtype);
+        return $this->dataActionLogger->getHistory($filterById, $this->dataTableUID, $logType);
     }
 
     /**

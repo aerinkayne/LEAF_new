@@ -163,7 +163,7 @@ class Position extends Data
 
         $positionID = $this->db->getLastInsertID();
         
-        $this->logAction(DataActions::ADD, LoggableTypes::POSITIONPARENT, [
+        $this->logAction(DataActions::ADD, LoggableTypes::POSITION_PARENT, [
             new LogItem("positions", "positionID", $positionID),
             new LogItem("positions", "positionTitle", $positionTitle),
             new LogItem("positions", "parentID", $parentID)
@@ -203,7 +203,7 @@ class Position extends Data
         $this->db->prepared_query('UPDATE positions SET positionTitle=:positionTitle, phoneticPositionTitle=:phoTitle
             								WHERE positionID=:positionID', $vars);
 
-        $this->logAction(DataActions::MODIFY,LoggableTypes::POSITIONPARENT,[
+        $this->logAction(DataActions::MODIFY,LoggableTypes::POSITION_PARENT,[
             new LogItem("positions", "positionID", $positionID),
             new LogItem("positions", "positionTitle", $newTitle)
         ]);
@@ -1056,7 +1056,7 @@ class Position extends Data
         $this->db->commitTransaction();
         $this->updateLastModified();
 
-        $this->logAction(DataActions::DELETE, LoggableTypes::POSITIONPARENT, [
+        $this->logAction(DataActions::DELETE, LoggableTypes::POSITION_PARENT, [
             new LogItem("positions", "positionID", $positionID, $positionName)
         ]);
 
