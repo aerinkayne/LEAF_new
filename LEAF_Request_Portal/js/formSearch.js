@@ -339,6 +339,8 @@ var LeafFormSearch = function (containerID) {
 
     /**
      * @memberOf LeafFormSearch
+     * 
+     * setSearchFunc assigns a search function, which should return a Promise
      */
     function setSearchFunc(func) {
         searchFunc = func;
@@ -378,6 +380,9 @@ var LeafFormSearch = function (containerID) {
                 }
 
                 currRequest = search(txt);
+                if(currRequest != undefined && currRequest.then != undefined) {
+                    currRequest.then(() => { showNotBusy(); })
+                }
             } else if (txt == "") {
                 if (txt != q) {
                     search("");
@@ -385,8 +390,6 @@ var LeafFormSearch = function (containerID) {
                 q = txt;
                 $("#" + this.prefixID + "_result").html("");
                 numResults = 0;
-                showNotBusy();
-            } else {
                 showNotBusy();
             }
         }
