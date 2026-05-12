@@ -727,9 +727,9 @@ abstract class Data
         $this->dataActionLogger->logAction($verb, $type, $data);
     }
 
-    public function getHistory($filterById, int $type = 3){
+    public function getHistory($filterById, int $categoryID = 3){
 
-        if($type == 2){
+        if($categoryID == 2){
             $logType = LoggableTypes::POSITION;
         }
         else{
