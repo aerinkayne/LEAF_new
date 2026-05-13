@@ -15,6 +15,11 @@ use App\Leaf\Db;
 
 class View
 {
+    private const HISTORY_TYPE_WORKFLOW = 'workflow';
+    private const HISTORY_TYPE_NOTES = 'notes';
+    private const HISTORY_TYPE_EMAIL = 'email';
+    private const MAX_RECORD_COUNT = 50;
+
     /**
      *
      * @var Db
@@ -144,6 +149,274 @@ class View
 
         return $return_value;
 
+    }
+
+    public function getRecordHistoryPage(int $recordID, int $page = 1, int $pageSize = 6, string $types = ''): array
+    {
+        $selectedTypes = $this->normalizeHistoryTypes($types);
+        $page = max(1, $page);
+        $pageSize = max(1, min(self::MAX_RECORD_COUNT, $pageSize));
+
+        $form = new Form($this->db, $this->login);
+        if (!$form->hasReadAccess($recordID)) {
+            return [
+                'hasNext' => false,
+                'items' => [],
+            ];
+        }
+
+        $offset = ($page - 1) * $pageSize;
+        $rows = $this->getRecordHistoryRows($recordID, $selectedTypes, $pageSize + 1, $offset);
+        $hasNext = count($rows) > $pageSize;
+
+        if ($hasNext) {
+            array_pop($rows);
+        }
+
+        return [
+            'hasNext' => $hasNext,
+            'items' => $this->formatRecordHistoryRows($rows),
+        ];
+    }
+
+    private function normalizeHistoryTypes(string $types): array
+    {
+        $rawTypes = trim($types) !== '' ? explode(',', $types) : [];
+        $normalized = [];
+
+        foreach ($rawTypes as $candidate) {
+            $candidate = strtolower(trim($candidate));
+
+            if (in_array($candidate, [self::HISTORY_TYPE_WORKFLOW, self::HISTORY_TYPE_NOTES, self::HISTORY_TYPE_EMAIL], true)
+                && !in_array($candidate, $normalized, true)) {
+                $normalized[] = $candidate;
+            }
+        }
+
+        return count($normalized) > 0 ? $normalized : [self::HISTORY_TYPE_WORKFLOW];
+    }
+
+    private function getRecordHistoryRows(int $recordID, array $types, int $limit, int $offset): array
+    {
+        $limit = max(1, $limit);
+        $offset = max(0, $offset);
+        $vars = [':recordID' => $recordID];
+
+        return $this->db->prepared_query($this->buildCombinedHistorySQL($types, $limit, $offset), $vars);
+    }
+
+    private function buildWorkflowHistorySelect(): string
+    {
+        return "SELECT
+                    'opened' AS sourceType,
+                    r.date AS timestamp,
+                    0 AS sortOrder,
+                    r.userID,
+                    r.userMetadata,
+                    NULL AS dependencyID,
+                    NULL AS description,
+                    NULL AS actionText,
+                    NULL AS stepTitle,
+                    NULL AS comment,
+                    NULL AS note,
+                    NULL AS recipients,
+                    NULL AS subject
+                FROM records r
+                WHERE r.recordID = :recordID
+
+                UNION ALL
+
+                SELECT
+                    'action' AS sourceType,
+                    ah.time AS timestamp,
+                    10 AS sortOrder,
+                    ah.userID,
+                    ah.userMetadata,
+                    ah.dependencyID,
+                    d.description,
+                    a.actionText,
+                    ws.stepTitle,
+                    ah.comment,
+                    NULL AS note,
+                    NULL AS recipients,
+                    NULL AS subject
+                FROM action_history ah
+                LEFT JOIN dependencies d USING (dependencyID)
+                LEFT JOIN workflow_steps ws USING (stepID)
+                LEFT JOIN actions a USING (actionType)
+                WHERE ah.recordID = :recordID";
+    }
+
+    private function buildNotesHistorySelect(): string
+    {
+        return "SELECT
+                'note' AS sourceType,
+                n.timestamp AS timestamp,
+                20 AS sortOrder,
+                n.userID,
+                NULL AS userMetadata,
+                NULL AS dependencyID,
+                NULL AS description,
+                NULL AS actionText,
+                NULL AS stepTitle,
+                NULL AS comment,
+                n.note AS note,
+                NULL AS recipients,
+                NULL AS subject
+            FROM notes n
+            WHERE n.recordID = :recordID
+                AND n.deleted IS NULL";
+    }
+
+    private function buildEmailHistorySelect(): string
+    {
+        return "SELECT
+                'email' AS sourceType,
+                et.timestamp AS timestamp,
+                40 AS sortOrder,
+                et.userID,
+                NULL AS userMetadata,
+                NULL AS dependencyID,
+                NULL AS description,
+                NULL AS actionText,
+                NULL AS stepTitle,
+                NULL AS comment,
+                NULL AS note,
+                et.recipients,
+                et.subject
+            FROM email_tracker et
+            WHERE et.recordID = :recordID";
+    }
+
+    private function buildCombinedHistorySQL(array $types, int $limit, int $offset): string
+    {
+        $selects = [];
+
+        if (in_array(self::HISTORY_TYPE_WORKFLOW, $types, true)) {
+            $selects[] = $this->buildWorkflowHistorySelect();
+        }
+
+        if (in_array(self::HISTORY_TYPE_NOTES, $types, true)) {
+            $selects[] = $this->buildNotesHistorySelect();
+        }
+
+        if (in_array(self::HISTORY_TYPE_EMAIL, $types, true)) {
+            $selects[] = $this->buildEmailHistorySelect();
+        }
+
+        return sprintf(
+            "SELECT *
+            FROM (
+                %s
+            ) history
+            ORDER BY timestamp DESC, sortOrder ASC
+            LIMIT %d OFFSET %d",
+            implode("\n\nUNION ALL\n\n", $selects),
+            $limit,
+            $offset
+        );
+    }
+
+    private function formatRecordHistoryRows(array $rows): array
+    {
+        $dir = new VAMC_Directory;
+        $nameCache = [];
+        $result = [];
+
+        foreach ($rows as $row) {
+            $entry = [
+                'timestamp' => (int)$row['timestamp'],
+                'historyType' => match ($row['sourceType']) {
+                    'email' => self::HISTORY_TYPE_EMAIL,
+                    'note' => self::HISTORY_TYPE_NOTES,
+                    default => self::HISTORY_TYPE_WORKFLOW,
+                },
+                'userName' => $this->resolveHistoryUserName($row, $dir, $nameCache),
+                'description' => '',
+                'comment' => '',
+            ];
+
+            switch ($row['sourceType']) {
+                case 'opened':
+                    $entry['description'] = 'New Request Opened';
+                    $entry['comment'] = '';
+                    break;
+                case 'action':
+                    $entry['description'] = $this->formatActionDescription($row);
+                    $entry['comment'] = $row['comment'] ?? '';
+                    break;
+                case 'note':
+                    $entry['description'] = 'Note Added: ';
+                    $entry['comment'] = $row['note'] ?? '';
+                    break;
+                case 'email':
+                    $entry['description'] = 'Email Sent: ';
+                    $entry['comment'] = trim(($row['recipients'] ?? '') . "\n" . ($row['subject'] ?? ''));
+                    break;
+            }
+
+            $result[] = $entry;
+        }
+
+        return $result;
+    }
+
+    private function resolveHistoryUserName(array $row, VAMC_Directory $dir, array &$nameCache): string
+    {
+        $userID = $row['userID'] ?? '';
+        if ($userID === null || trim($userID) === '') {
+            return '';
+        }
+
+        if (!empty($row['userMetadata'])) {
+            $userMetadata = json_decode($row['userMetadata'], true);
+            if (is_array($userMetadata)) {
+                $displayName = trim(($userMetadata['firstName'] ?? '') . ' ' . ($userMetadata['lastName'] ?? ''));
+                if ($displayName !== '') {
+                    return $displayName;
+                }
+            }
+        }
+
+        if (isset($nameCache[$userID])) {
+            return $nameCache[$userID];
+        }
+
+        $user = $dir->lookupLogin($userID);
+        $nameCache[$userID] = isset($user[0]) ? trim("{$user[0]['Fname']} {$user[0]['Lname']}") : $userID;
+
+        return $nameCache[$userID];
+    }
+
+    private function formatActionDescription(array $row): string
+    {
+        $description = strtolower(trim((string)($row['description'] ?? '')));
+        $actionText = trim((string)($row['actionText'] ?? ''));
+        $stepTitle = trim((string)($row['stepTitle'] ?? ''));
+        $dependencyID = isset($row['dependencyID']) ? (int)$row['dependencyID'] : 0;
+
+        if ($description === 'note added') {
+            return 'Note Added: ';
+        }
+
+        if ($description === 'email sent') {
+            return 'Email Sent: ';
+        }
+
+        if ($description === '' && $actionText === '') {
+            return 'Action';
+        }
+
+        if ($stepTitle !== '' && $dependencyID < 0) {
+            return $stepTitle . ': ' . $actionText;
+        }
+
+        $desc = trim((string)($row['description'] ?? ''));
+        if ($desc === '') {
+            $desc = 'Action';
+        }
+
+        return $desc . ': ' . $actionText;
     }
 
     /**

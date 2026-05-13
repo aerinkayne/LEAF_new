@@ -73,52 +73,55 @@ class VAMCActiveDirectory
         }
 
         $count = 0;
-
         foreach ($write_data as $employee) {
+            //unparsed domain has an OU for service accounts
+            $isDesignatedAsServiceAccount = stristr($employee['domain'],'Service Accounts') !== false;
+            if ($isDesignatedAsServiceAccount) {
+                $employee['fname'] = 'Service';
+                $employee['lname'] = 'Account';
+                $employee['midIni'] = '';
+            }
+
             if (
                 isset($employee['lname'])
                 && $employee['lname'] != ''
                 && isset($employee['loginName'])
                 && $employee['loginName'] != ''
             ) {
-                $id = md5(strtoupper($employee['lname']) . strtoupper($employee['fname']) . strtoupper($employee['midIni']));
+                // there is incomplete data in ad in some cases.
+                if(empty($employee['midIni'])){
+                    $employee['midIni'] = '';
+                }
+                if(empty($employee['fname'])){
+                    $employee['fname'] = '';
+                }
+
+                $id = md5(
+                    strtoupper($employee['lname']) .
+                    strtoupper($employee['fname']) .
+                    strtoupper($employee['midIni']) .
+                    strtoupper($employee['loginName'])
+                );
 
                 $this->users[$id]['lname'] = $employee['lname'];
                 $this->users[$id]['fname'] = $employee['fname'];
                 $this->users[$id]['midIni'] = $employee['midIni'];
-                $this->users[$id]['email'] = isset($employee['email']) ? $employee['email'] : null;
-                $this->users[$id]['phone'] = $employee['phone'];
-                $this->users[$id]['pager'] = isset($employee['pager']) ? $employee['pager'] : null;
-                $this->users[$id]['roomNum'] = $employee['roomNum'];
-                $this->users[$id]['title'] = $employee['title'];
-                $this->users[$id]['service'] = $employee['service'];
-                $this->users[$id]['mailcode'] = isset($employee['mailcode']) ? $employee['mailcode'] : null;
+                $this->users[$id]['email'] = isset($employee['email']) ? $employee['email'] : '';
+                $this->users[$id]['phone'] = isset($employee['phone']) ? $employee['phone'] : '';
+                $this->users[$id]['pager'] = isset($employee['pager']) ? $employee['pager'] : '';
+                $this->users[$id]['roomNum'] = isset($employee['roomNum']) ? $employee['roomNum'] : '';
+                $this->users[$id]['title'] = isset($employee['title']) ? $employee['title'] : '';
+                $this->users[$id]['service'] = isset($employee['service']) ? $employee['service'] : '';
+                $this->users[$id]['mailcode'] = isset($employee['mailcode']) ? $employee['mailcode'] : '';
                 $this->users[$id]['loginName'] = $employee['loginName'];
                 $this->users[$id]['objectGUID'] = null;
-                $this->users[$id]['mobile'] = $employee['mobile'];
+                $this->users[$id]['mobile'] = isset($employee['mobile']) ? $employee['mobile'] : '';
                 $this->users[$id]['domain'] = $this->parseVAdomain($employee['domain']);
                 $this->users[$id]['source'] = 'ad';
+
                 //echo "Grabbing data for $employee['lname'], $employee['fname']\n";
                 $count++;
-            } else if (isset($employee['service']) && strpos($employee['service'], 'ervice account')) {
-                $id = md5('ACCOUNT' . 'SERVICE' . $count);
 
-                $this->users[$id]['lname'] = 'Account';
-                $this->users[$id]['fname'] = 'Service';
-                $this->users[$id]['midIni'] = '';
-                $this->users[$id]['email'] = isset($employee['email']) ? $employee['email'] : null;
-                $this->users[$id]['phone'] = $employee['phone'];
-                $this->users[$id]['pager'] = isset($employee['pager']) ? $employee['pager'] : null;
-                $this->users[$id]['roomNum'] = $employee['roomNum'];
-                $this->users[$id]['title'] = $employee['title'];
-                $this->users[$id]['service'] = $employee['service'];
-                $this->users[$id]['mailcode'] = isset($employee['mailcode']) ? $employee['mailcode'] : null;
-                $this->users[$id]['loginName'] = $employee['loginName'];
-                $this->users[$id]['objectGUID'] = null;
-                $this->users[$id]['mobile'] = $employee['mobile'];
-                $this->users[$id]['domain'] = $this->parseVAdomain($employee['domain']);
-                $this->users[$id]['source'] = 'ad';
-                $count++;
             } else {
                 $ln = isset($employee['loginName']) ? $employee['loginName'] : 'no login name';
                 $lan = isset($employee['lname']) ? $employee['lname'] : 'no last name';
@@ -177,6 +180,9 @@ class VAMCActiveDirectory
         $userKeys = array_keys($this->users);
 
         foreach ($userKeys as $key) {
+            $uname = $this->users[$key]['fname'] . $this->users[$key]['lname'];
+            $isDesignatedAsServiceAccount = strtolower($uname) == 'serviceaccount';
+            $lastUpdated = $isDesignatedAsServiceAccount ? 0 : $time;
             $phoneticFname = metaphone($this->users[$key]['fname']);
             $phoneticLname = metaphone($this->users[$key]['lname']);
 
@@ -197,65 +203,66 @@ class VAMCActiveDirectory
                         VALUES (:empUID, :indicatorID, :data, 'system')
                         ON DUPLICATE KEY UPDATE `data` = :data";
 
-                $this->db->prepared_query($sql, $vars);
-                if(!empty($this->users[$key]['phone'])){
-                    $vars = array(':empUID' => $res[0]['empUID'],
-                                ':indicatorID' => 5,
-                                ':data' => $this->fixIfHex($this->users[$key]['phone']));
-
+                if(!$isDesignatedAsServiceAccount){
                     $this->db->prepared_query($sql, $vars);
-                }
-
-                if(!empty($this->users[$key]['roomNum'])){
-                    $vars = array(':empUID' => $res[0]['empUID'],
-                                ':indicatorID' => 8,
-                                ':data' => $this->fixIfHex($this->users[$key]['roomNum']));
-
-                    $this->db->prepared_query($sql, $vars);
-                }
-
-                if(!empty($this->users[$key]['title'])){
-                    $vars = array(':empUID' => $res[0]['empUID'],
-                                ':indicatorID' => 23,
-                                ':data' => $this->fixIfHex($this->users[$key]['title']));
-
-                    $this->db->prepared_query($sql, $vars);
-                }
-
-                // don't store mobile # if it's the same as the primary phone #
-                if ($this->users[$key]['phone'] != $this->users[$key]['mobile']) {
-                    $vars = array(':empUID' => $res[0]['empUID'],
-                            ':indicatorID' => 16,
-                            ':data' => $this->fixIfHex($this->users[$key]['mobile']));
-
-                    $this->db->prepared_query($sql, $vars);
-                } else {
-                    // need to check and see if mobile exists in the db now, if it does
-                    // need to remove it or change it to a blank string
-                    $vars[':indicatorID'] = 16;
-                    unset($vars[':data']);
-
-                    $mobile_sql = 'SELECT *
-                                   FROM `employee_data`
-                                   WHERE `indicatorID` = :indicatorID
-                                   AND `empUID` = :empUID';
-
-                    $res = $this->db->prepared_query($mobile_sql, $vars);
-
-                    if (!empty($res)) {
-                        $vars[':data'] = '';
+                    if(!empty($this->users[$key]['phone'])){
+                        $vars = array(':empUID' => $res[0]['empUID'],
+                                    ':indicatorID' => 5,
+                                    ':data' => $this->fixIfHex($this->users[$key]['phone']));
 
                         $this->db->prepared_query($sql, $vars);
                     }
-                }
 
+                    if(!empty($this->users[$key]['roomNum'])){
+                        $vars = array(':empUID' => $res[0]['empUID'],
+                                    ':indicatorID' => 8,
+                                    ':data' => $this->fixIfHex($this->users[$key]['roomNum']));
+
+                        $this->db->prepared_query($sql, $vars);
+                    }
+
+                    if(!empty($this->users[$key]['title'])){
+                        $vars = array(':empUID' => $res[0]['empUID'],
+                                    ':indicatorID' => 23,
+                                    ':data' => $this->fixIfHex($this->users[$key]['title']));
+
+                        $this->db->prepared_query($sql, $vars);
+                    }
+
+                    // don't store mobile # if it's the same as the primary phone #
+                    if ($this->users[$key]['phone'] != $this->users[$key]['mobile']) {
+                        $vars = array(':empUID' => $res[0]['empUID'],
+                                ':indicatorID' => 16,
+                                ':data' => $this->fixIfHex($this->users[$key]['mobile']));
+
+                        $this->db->prepared_query($sql, $vars);
+                    } else {
+                        // need to check and see if mobile exists in the db now, if it does
+                        // need to remove it or change it to a blank string
+                        $vars[':indicatorID'] = 16;
+                        unset($vars[':data']);
+
+                        $mobile_sql = 'SELECT *
+                                    FROM `employee_data`
+                                    WHERE `indicatorID` = :indicatorID
+                                    AND `empUID` = :empUID';
+
+                        $res = $this->db->prepared_query($mobile_sql, $vars);
+
+                        if (!empty($res)) {
+                            $vars[':data'] = '';
+
+                            $this->db->prepared_query($sql, $vars);
+                        }
+                    }
+                }
                 $vars = array(':lname' => $this->users[$key]['lname'],
                             ':fname' => $this->users[$key]['fname'],
                             ':midIni' => $this->users[$key]['midIni'],
                             ':phoneticFname' => $phoneticFname,
                             ':phoneticLname' => $phoneticLname,
                             ':domain' => $this->users[$key]['domain'],
-                            ':lastUpdated' => $time,
+                            ':lastUpdated' => $lastUpdated,
                             ':userName' => $this->users[$key]['loginName']);
                 $sql = 'UPDATE employee
                         SET lastName = :lname,
@@ -276,24 +283,25 @@ class VAMCActiveDirectory
                             ':midIni' => $this->users[$key]['midIni'],
                             ':phoneticFname' => $phoneticFname,
                             ':phoneticLname' => $phoneticLname,
-                            ':domain' => $this->users[$key]['domain'],
-                            ':lastUpdated' => $time);
+			                ':domain' => $this->users[$key]['domain'],
+                            ':lastUpdated' => $lastUpdated);
 
                 $this->db->prepared_query($sql1, $vars);
 
-                //echo "Inserting data for {$this->users[$key]['lname']}, {$this->users[$key]['fname']} : " . $pq->errorCode() . "\n";
+                //echo "Inserting data for {$this->users[$key]['lname']}, {$this->users[$key]['fname']} : "  . "\n";
 
-                $lastEmpUID = $this->db->getLastInsertId();
+                if(!$isDesignatedAsServiceAccount){
+                    $lastEmpUID = $this->db->getLastInsertId();
+                    // prioritize adding email to DB
+                    $sql = "INSERT INTO employee_data (empUID, indicatorID, data, author)
+                                VALUES (:empUID, :indicatorID, :data, 'system')
+                                ON DUPLICATE KEY UPDATE data=:data";
 
-                // prioritize adding email to DB
-                $sql = "INSERT INTO employee_data (empUID, indicatorID, data, author)
-                            VALUES (:empUID, :indicatorID, :data, 'system')
-                            ON DUPLICATE KEY UPDATE data=:data";
-
-                $vars = array(':empUID', $lastEmpUID,
-                            ':indicatorID', 6,
-                            ':data', $this->users[$key]['email']);
-                $this->db->prepared_query($sql, $vars);
+                    $vars = array(':empUID', $lastEmpUID,
+                                ':indicatorID', 6,
+                                ':data', $this->users[$key]['email']);
+                    $this->db->prepared_query($sql, $vars);
+                }
                 $count++;
             }
 
@@ -521,7 +529,7 @@ class VAMCActiveDirectory
     		case 'v23.med.va.gov':
     			return 'VHA23';
     		default:
-    			return $dc;
+			return $dc;
     	}
     }
 }

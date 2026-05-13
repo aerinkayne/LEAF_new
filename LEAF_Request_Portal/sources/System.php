@@ -52,9 +52,17 @@ class System
         // Documents
         'doc'  => ['application/msword'],
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
-        'docm' => ['application/vnd.ms-word.document.macroEnabled.12', 'application/zip'],
+        'docm' => [
+            'application/vnd.ms-word.document.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/zip'
+        ],
         'dotx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.template', 'application/zip'],
-        'dotm' => ['application/vnd.ms-word.template.macroEnabled.12', 'application/zip'],
+        'dotm' => [
+            'application/vnd.ms-word.template.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+            'application/zip'
+        ],
         'pdf'  => ['application/pdf'],
         'txt'  => ['text/plain', 'text/html', 'text/csv'],
         'rtf'  => ['text/rtf', 'application/rtf'],
@@ -62,20 +70,40 @@ class System
         'csv'  => ['text/plain', 'text/csv', 'application/csv'],
         'xls'  => ['application/vnd.ms-excel', 'application/msexcel'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
-        'xlsm' => ['application/vnd.ms-excel.sheet.macroEnabled.12', 'application/zip'],
+        'xlsm' => [
+            'application/vnd.ms-excel.sheet.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/zip'
+        ],
         'xltx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.template', 'application/zip'],
-        'xltm' => ['application/vnd.ms-excel.template.macroEnabled.12', 'application/zip'],
+        'xltm' => [
+            'application/vnd.ms-excel.template.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
+            'application/zip'
+        ],
         'xlsb' => ['application/vnd.ms-excel.sheet.binary.macroEnabled.12'],
         'xlam' => ['application/vnd.ms-excel.addin.macroEnabled.12', 'application/zip'],
         // Presentations
         'ppt'  => ['application/vnd.ms-powerpoint'],
         'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
-        'pptm' => ['application/vnd.ms-powerpoint.presentation.macroEnabled.12', 'application/zip'],
+        'pptm' => [
+            'application/vnd.ms-powerpoint.presentation.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/zip'
+        ],
         'potx' => ['application/vnd.openxmlformats-officedocument.presentationml.template', 'application/zip'],
-        'potm' => ['application/vnd.ms-powerpoint.template.macroEnabled.12', 'application/zip'],
+        'potm' => [
+            'application/vnd.ms-powerpoint.template.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.presentationml.template',
+            'application/zip'
+        ],
         'ppam' => ['application/vnd.ms-powerpoint.addin.macroEnabled.12', 'application/zip'],
         'ppsx' => ['application/vnd.openxmlformats-officedocument.presentationml.slideshow', 'application/zip'],
-        'ppsm' => ['application/vnd.ms-powerpoint.slideshow.macroEnabled.12', 'application/zip'],
+        'ppsm' => [
+            'application/vnd.ms-powerpoint.slideshow.macroEnabled.12',
+            'application/vnd.openxmlformats-officedocument.presentationml.slideshow',
+            'application/zip'
+        ],
         'ppts' => ['application/vnd.ms-powerpoint', 'application/zip'],
         // Graphics
         'ai'   => ['application/postscript', 'application/pdf'],

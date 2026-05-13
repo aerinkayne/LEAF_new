@@ -799,11 +799,18 @@ abstract class RESTfulResponse
                     else if(is_array($val) && !array_is_list($val)) {
                         // handle non-list nested properties
                         foreach($val as $nestedKey => $nestedContent) {
-                            if(isset($nestedContent['time'])) {
-                                $val[$nestedKey]['time'] = date('c', $nestedContent['time']);
+                            if($nestedKey == 'time' || $nestedKey == 'fulfillmentTime') {
+                                $val[$nestedKey] = date('c', $nestedContent);
                             }
-                            $out[] = array('id' => $recordID, 'column' => $prop, 'value' => $val);
+                            if(is_array($nestedContent)) {
+                                foreach($nestedContent as $nestedKey2 => $nestedContent2) {
+                                    if($nestedKey2 == 'time') {
+                                        $val[$nestedKey][$nestedKey2] = date('c', $nestedContent2);
+                                    }
+                                }
+                            }
                         }
+                        $out[] = array('id' => $recordID, 'column' => $prop, 'value' => $val);
                     }
                     else if(is_array($val) && array_is_list($val)) {
                         // handle nested properties in lists
