@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         var href = baseHref + 'index.php?a=printview&recordID=' + encodeURIComponent(site.leaf_secure_record_id);
-        return '<a href=\"' + escapeHtml(href) + '\" class=\"buttonNorm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;\">Take Action</a>';
+        return '<a href="' + escapeHtml(href) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>';
     }
 
     function buildSiteUrlCellHtml(siteUrl) {
@@ -252,4 +252,3 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-

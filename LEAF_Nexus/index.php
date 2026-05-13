@@ -563,7 +563,7 @@ switch ($action) {
 
         if ($oc_login->isPrivacyOfficer())
         {
-            $main->assign('body', $t_form->fetch(customTemplate('view_privacy_dashboard.tpl')));
+            $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));
         }
         else
         {
