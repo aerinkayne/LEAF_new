@@ -184,14 +184,9 @@ function main() {
             document.querySelector('#searchContainer_getMoreResults').style.display = 'none';
         }
     });
-    leafSearch.setSearchFunc(function(txt) {
-        // prep new search
+
+    function rebuildQueryFromSearchInput(txt) {
         query.clearTerms();
-        resultSet = {};
-        offset = 0;
-        loadAllResults = false;
-        scrollY = 0;
-        abortSearch = false;
 
         let isJSON = true;
         let advSearch = {};
@@ -241,11 +236,23 @@ function main() {
             query.addTerm('deleted', '=', 0);
         }
 
-        query.setLimit(batchSize);
         query.join('service');
         query.join('status');
         query.join('categoryName');
         query.sort('date', 'DESC');
+    }
+    leafSearch.setSearchFunc(function(txt) {
+        // prep new search
+        resultSet = {};
+        offset = 0;
+        loadAllResults = false;
+        scrollY = 0;
+        abortSearch = false;
+        extendedQueryState = 0;
+        foundOwnRequest = false;
+
+        rebuildQueryFromSearchInput(txt);
+        query.setLimit(batchSize);
         return query.execute();
     });
     leafSearch.init();
@@ -254,15 +261,9 @@ function main() {
     document.querySelector('#searchContainer_getMoreResults').addEventListener('click', function() {
         loadAllResults = true;
         scrollY = window.scrollY;
-        if(leafSearch.getSearchInput() == '') {
-            let tQuery = query.getQuery();
-            for(let i in tQuery.terms) {
-                if(tQuery.terms[i].id == 'userID') {
-                    tQuery.terms.splice(i, 1);
-                }
-            }
-            query.setQuery(tQuery);
-        }
+
+        const currentSearch = leafSearch.getLastSearch() ?? leafSearch.getSearchInput();
+        rebuildQueryFromSearchInput(currentSearch);
         query.sort('recordID', 'ASC');
         query.setAbortSignal(abortController.signal);
         query.setLimit(Infinity);
