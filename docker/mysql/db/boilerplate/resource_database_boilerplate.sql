@@ -354,7 +354,6 @@ CREATE TABLE `indicators` (
   `timeAdded` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `disabled` int unsigned NOT NULL DEFAULT '0',
   `is_sensitive` tinyint NOT NULL DEFAULT '0',
-  `sensitiveAddedTime` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`indicatorID`),
   KEY `categoryID` (`categoryID`),
   KEY `parentID` (`parentID`),

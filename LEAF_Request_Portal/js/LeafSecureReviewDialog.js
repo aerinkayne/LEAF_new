@@ -137,8 +137,7 @@ var LeafSecureReviewDialog = function(domId) {
             return false;
         }
 
-        // Prefer the time the field was explicitly marked sensitive; fall back to creation time.
-        const sensitiveTimeMs = parseTimestampMs(field?.sensitiveAddedTime) ?? parseTimestampMs(field?.timeAdded);
+        const sensitiveTimeMs = parseTimestampMs(field?.timeAdded);
         if (sensitiveTimeMs === null) {
             return false;
         }

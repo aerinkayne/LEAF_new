@@ -270,11 +270,10 @@ class FormEditor
     {
         $isSensitive = (int) $input;
         $vars = array(':indicatorID' => $indicatorID,
-			':input' => $isSensitive,
-			':sensitiveAddedTime' => $isSensitive === 1 ? date('Y-m-d H:i:s') : null);
+			':input' => $isSensitive);
 
         $result = $this->db->prepared_query('UPDATE indicators
-                SET is_sensitive=:input, sensitiveAddedTime=:sensitiveAddedTime
+                SET is_sensitive=:input
                 WHERE indicatorID=:indicatorID', $vars);
 
         $this->dataActionLogger->logAction(DataActions::MODIFY,LoggableTypes::INDICATOR,[
