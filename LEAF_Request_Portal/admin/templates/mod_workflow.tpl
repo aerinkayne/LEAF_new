@@ -243,13 +243,13 @@
         if (!Array.isArray(groups)) {
             return 'Invalid parameter(s): groups must be an array.';
         }
-        let content = '<label for="groupID">Notify Group: </label><select id="groupID">' +
+        let content = '<label for="groupID">Notify Group: </label><br><select id="groupID">' +
             '<optgroup label="User Groups">' +
             '<option value="None">None</option>';
 
         for (let i in groups) {
             if (groups[i].parentGroupID === null) {
-                content += '<option value="' + groups[i].groupID + '">' + groups[i].name + '</option>';
+                content += '<option value="' + groups[i].groupID + '">' + encodeHTML(groups[i].name) + '</option>';
             }
         }
 
@@ -258,13 +258,63 @@
 
         for (let i in groups) {
             if (groups[i].parentGroupID !== null) {
-                content += '<option value="' + groups[i].groupID + '">' + groups[i].name + '</option>';
+                content += '<option value="' + groups[i].groupID + '">' + encodeHTML(groups[i].name) + '</option>';
             }
         }
 
         content += '</optgroup></select><br /><br />';
 
         return content;
+    }
+
+    function encodeHTML(value = '') {
+        return String(value).replace(/[&<>"']/g, function(char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    function renderEventInputModal(groups, event = null) {
+        const eventID = event?.eventID ?? '';
+        const eventName = encodeHTML(eventID.replace('CustomEvent_', ''));
+        const eventDescription = encodeHTML(event?.eventDescription ?? '');
+
+        return `<div id="event_input_modal">
+            <div id="eventForm_error_message" class="error_message"></div>
+            <div>
+                <label for="eventType">Event Type: </label><br>
+                <select id="eventType">
+                    <option value="Email" selected>Email</option>
+                </select>
+            </div>
+            <div class="info_wrapper">
+                <div>
+                    <label for="eventName">Event Name: <span style="color: #c00">*Required</span></label><br>
+                    <div id="eventName_error_message" class="error_message"></div>
+                    <input type="text" id="eventName" class="eventTextBox" maxlength="25" value="${eventName}" />
+                </div>
+            </div>
+            <div class="info_wrapper">
+                <div>
+                    <label for="eventDesc">Short Description: <span style="color: #c00">*Required</span></label><br>
+                    <div id="eventDesc_error_message" class="error_message"></div>
+                    <input type="text" id="eventDesc" class="eventTextBox" maxlength="40" value="${eventDescription}" />
+                </div>
+            </div>
+            <div id="eventEmailSettings" style="display: none">
+                <label for="notifyRequestor">Notify Requestor Email: </label>
+                <input id="notifyRequestor" type="checkbox" /><br /><br />
+                <label for="notifyNext">Notify Next Approver Email: </label>
+                <input id="notifyNext" type="checkbox" /><br /><br />
+                ${groupListContent(groups)}
+                ${event === null ? '' : 'You can edit custom email events here: <a href="./?a=mod_templates_email" target="_blank">Email Template Editor</a>'}
+            </div>
+        </div>`;
     }
 
     /**
@@ -414,27 +464,18 @@
         $('.workflowStepInfo').css('display', 'none');
         dialog.clear();
         dialog.setTitle('Create Event');
-        let groupList = {};
+        let groupList = [];
         $.ajax({
             type: 'GET',
             url: '../api/system/groups',
             cache: false,
             async: false
         }).done(function(res) {
-            groupList = groupListContent(res);
+            groupList = res;
         }).fail(function(error) {
             alert(error);
         });
-        let createEventContent = '<div><label for="eventType">Event Type: </label><select id="eventType">' +
-            '<option value="Email" selected>Email</option>' +
-            '</select><br /><br />' +
-            '<label for="eventName">Event Name: </label><input type="text" id="eventName" class="eventTextBox" /><br /><br />' +
-            '<label for="eventDesc">Short Description: </span><input type="text" id="eventDesc" class="eventTextBox" /><br /><br />' +
-            '<div id="eventEmailSettings" style="display: none">' +
-            '<label for="notifyRequestor">Notify Requestor Email: </label><input id="notifyRequestor" type="checkbox" /><br /><br />' +
-            '<label for="notifyNext">Notify Next Approver Email: </label><input id="notifyNext" type="checkbox" /><br /><br />' +
-            groupList + '</div>';
-        dialog.setContent(createEventContent);
+        dialog.setContent(renderEventInputModal(groupList));
         if ($('#eventType').val() === 'Email') {
             $('#eventEmailSettings').show();
         }
@@ -445,14 +486,15 @@
                 $('#eventEmailSettings').hide();
             }
         });
-        $('#eventName').on('keyup', function() {
-            $('#eventName').val($('#eventName').val().replace(/[^a-z0-9]/gi, '_'));
-        });
-        $('#eventName').attr('maxlength', 25);
-        $('#eventDesc').attr('maxlength', 40);
+        setupEventInputValidation(events);
+        dialog.setCancelHandler(enableSaveButton);
         dialog.setSaveHandler(function() {
-            let eventName = 'CustomEvent_' + $('#eventName').val();
-            let eventDesc = $('#eventDesc').val();
+            if (validateInputFields("eventName", false, { events }) === false) {
+                return;
+            }
+
+            let eventName = 'CustomEvent_' + $('#eventName').val().trim();
+            let eventDesc = $('#eventDesc').val().trim();
             let eventType = $('#eventType').val();
             let eventData = {
                 'Notify Requestor':$('#notifyRequestor').prop("checked"),
@@ -466,51 +508,32 @@
                 data: eventData,
                 CSRFToken: CSRFToken
             };
-            let eventExists = false;
-            for (let i in events) {
-                if (events[i].eventID === eventName) {
-                    eventExists = true;
-                }
-            }
-            if (eventExists === false && $('#eventName').val() !== '' && $('#eventDesc').val() !== '') {
-                $.ajax({
-                    type: 'POST',
-                    url: '../api/workflow/events',
-                    data: ajaxData,
-                    cache: false
-                }).done(function(res) {
-                    if(+res !== 1) {
-                        alert(res);
-                        listEvents();
-
-                    } else {
-                        if(params !== null) {
-                            const { stepID, action } = params;
-                            const postEventData = { eventID: eventName, CSRFToken: CSRFToken };
-                            const workflowID = currentWorkflow;
-                            postEvent(stepID, action, workflowID, postEventData, function(res) {
-                                if (+res === 1) {
-                                    dialog.hide();
-                                    loadWorkflow(workflowID, null, params);
-                                }
-                            });
-                        } else {
-                            listEvents();
-                        }
-                    }
-
-                }).fail(function(error) {
-                    alert(error);
-                });
-            } else {
-                if ($('#eventDesc').val() === '') {
-                    alert('Event description cannot be blank.');
-                    listEvents();
+            $.ajax({
+                type: 'POST',
+                url: '../api/workflow/events',
+                data: ajaxData,
+                cache: false
+            }).done(function(res) {
+                if(+res !== 1) {
+                    $("#eventForm_error_message").text(res);
                 } else {
-                    alert('Event name already exists.');
-                    listEvents();
+                    if(params !== null) {
+                        const { stepID, action } = params;
+                        const postEventData = { eventID: eventName, CSRFToken: CSRFToken };
+                        const workflowID = currentWorkflow;
+                        postEvent(stepID, action, workflowID, postEventData, function(res) {
+                            if (+res === 1) {
+                                dialog.hide();
+                                loadWorkflow(workflowID, null, params);
+                            }
+                        });
+                    } else {
+                        listEvents();
+                    }
                 }
-            }
+            }).fail(function(error) {
+                $("#eventForm_error_message").text(error);
+            });
         });
     }
 
@@ -594,40 +617,7 @@
             return 'Invalid parameter(s): groups must be an array.';
         }
 
-        let content = '<div><label for="eventType">Event Type: </label><select id="eventType">' +
-            '<option value="Email" selected>Email</option>' +
-            '</select><br /><br />' +
-            '<label for="eventName">Event Name: </label><input type="text" id="eventName" class="eventTextBox" value="' + event[0].eventID
-            .replace('CustomEvent_', '') + '" /><br /><br />' +
-            '<label for="eventDesc">Short Description: </label><input type="text" id="eventDesc" class="eventTextBox" value="' + event[0]
-            .eventDescription + '" /><br /><br />' +
-            '<div id="eventEmailSettings" style="display: none"><label for="notifyRequestor">Notify Requestor Email: </label><input id="notifyRequestor" type="checkbox" /><br /><br />' +
-            '<label for="notifyNext">Notify Next Approver Email: </label><input id="notifyNext" type="checkbox" /><br /><br />';
-
-        content += '<label for="groupID">Notify Group: </label><select id="groupID">' +
-            '<optgroup label="User Groups">' +
-            '<option value="None">None</option>';
-
-        for (let i in groups) {
-            if (groups[i].parentGroupID === null) {
-                content += '<option value="' + groups[i].groupID + '">' + groups[i].name + '</option>';
-            }
-        }
-
-        content += '</optgroup>';
-        content += '<optgroup label="Service Groups">';
-
-        for (let i in groups) {
-            if (groups[i].parentGroupID !== null) {
-                content += '<option value="' + groups[i].groupID + '">' + groups[i].name + '</option>';
-            }
-        }
-
-        content += '</optgroup></select><br /><br />';
-        content +=
-            'You can edit custom email events here: <a href="./?a=mod_templates_email" target="_blank">Email Template Editor</a></div>';
-
-        return content;
+        return renderEventInputModal(groups, event[0]);
     }
 
     /**
@@ -640,7 +630,8 @@
         $("#button_save").show();
         dialog.setTitle('Edit Event ' + event.replace('CustomEvent_', '').replaceAll('_', ' '));
         dialog.show();
-        let groupList = {};
+        let groupList = [];
+        let eventList = [];
         $.ajax({
             type: 'GET',
             url: '../api/system/groups',
@@ -648,6 +639,16 @@
             async: false
         }).done(function(res) {
             groupList = res;
+        }).fail(function(error) {
+            alert(error);
+        });
+        $.ajax({
+            type: 'GET',
+            url: '../api/workflow/customEvents',
+            cache: false,
+            async: false
+        }).done(function(res) {
+            eventList = res;
         }).fail(function(error) {
             alert(error);
         });
@@ -682,15 +683,16 @@
                     $('#eventEmailSettings').hide();
                 }
             });
-            $('#eventName').on('keyup', function() {
-                $('#eventName').val($('#eventName').val().replace(/[^a-z0-9]/gi, '_'));
-            });
-            $('#eventName').attr('maxlength', 25);
-            $('#eventDesc').attr('maxlength', 40);
+            setupEventInputValidation(eventList, event);
             dialog.indicateIdle();
+            dialog.setCancelHandler(enableSaveButton);
             dialog.setSaveHandler(function() {
-                let eventName = 'CustomEvent_' + $('#eventName').val();
-                let eventDesc = $('#eventDesc').val();
+                if (validateInputFields("eventName", false, { events: eventList, currentEvent: event }) === false) {
+                    return;
+                }
+
+                let eventName = 'CustomEvent_' + $('#eventName').val().trim();
+                let eventDesc = $('#eventDesc').val().trim();
                 let eventType = $('#eventType').val();
                 let eventData = {'Notify Requestor':$('#notifyRequestor').prop("checked"),
                 'Notify Next': $('#notifyNext').prop("checked"),
@@ -702,45 +704,19 @@
                     data: eventData,
                     CSRFToken: CSRFToken
                 };
-                let eventNameChange = false;
                 $.ajax({
-                    type: 'GET',
-                    url: '../api/workflow/customEvents',
+                    type: 'POST',
+                    url: '../api/workflow/editEvent/_' + event,
+                    data: ajaxData,
                     cache: false
                 }).done(function(res) {
-                    for (let i in res) {
-                        if (event !== eventName) { // Check if name change
-                            if (res[i].eventID === eventName) {
-                                eventNameChange = true;
-                            }
-                        }
-                    }
-                    if (eventNameChange === false && $('#eventName').val() !== '' && $('#eventDesc')
-                        .val() !== '') {
-                        $.ajax({
-                            type: 'POST',
-                            url: '../api/workflow/editEvent/_' + event,
-                            data: ajaxData,
-                            cache: false
-                        }).done(function(res) {
-                            if(+res !== 1) {
-                                alert(res);
-                            }
-                            listEvents();
-                        }).fail(function(error) {
-                            alert(error);
-                        });
+                    if(+res !== 1) {
+                        $("#eventForm_error_message").text(res);
                     } else {
-                        if ($('#eventDesc').val() === '') {
-                            alert('Event description cannot be blank.');
-                            listEvents();
-                        } else {
-                            alert('Event name already exists.');
-                            listEvents();
-                        }
+                        listEvents();
                     }
                 }).fail(function(error) {
-                    alert(error);
+                    $("#eventForm_error_message").text(error);
                 });
             });
         }).fail(function(error) {
@@ -1375,16 +1351,36 @@
         $("#button_save").css("background-color", "#005EA2");
     }
 
+    function disableSaveButton() {
+        $("#button_save").attr("disabled", true);
+        $("#button_save").css("background-color", "#58585b");
+    }
+
+    function setupEventInputValidation(events = [], currentEvent = null) {
+        $("#eventName").on("input", function() {
+            $("#eventName").val($("#eventName").val().replace(/[^a-z0-9]/gi, '_'));
+            validateInputFields("eventName", false, { events, currentEvent });
+        });
+        $("#eventDesc").on("input", function() {
+            validateInputFields("eventDesc", false, { events, currentEvent });
+        });
+        validateInputFields("eventName", false, { events, currentEvent });
+    }
+
     /*
     * Purpose: validate modal input.  Sets of cases apply to different modals.
     * @param  targetID {string} id of input element changed
     * @param  newEntry {bool} whether user is creating new or editing existing
+    * @param  options {Object} modal-specific validation context
     */
-    function validateInputFields(targetID = "", newEntry = false) {
-        const setError = (elementID = "", isValid = false) => {
+    function validateInputFields(targetID = "", newEntry = false, options = {}) {
+        const setError = (elementID = "", isValid = false, message = "") => {
             let wrapperElement = document.getElementById(elementID)?.closest('.info_wrapper') ?? null;
             if (wrapperElement !== null && isValid === false) {
                 wrapperElement.classList.add("entry_error");
+            }
+            if (message !== "") {
+                $(`#${elementID}_error_message`).text(message);
             }
         }
 
@@ -1394,6 +1390,38 @@
         }
 
         switch(targetID) {
+            case "eventName":
+            case "eventDesc":
+                $("#event_input_modal .info_wrapper").removeClass("entry_error");
+                $("#eventForm_error_message").text("");
+                $("#eventName_error_message").text("");
+                $("#eventDesc_error_message").text("");
+
+                const events = options.events ?? [];
+                const currentEvent = options.currentEvent ?? null;
+                const eventNameValue = $("#eventName").val().trim();
+                const eventDescriptionValue = $("#eventDesc").val().trim();
+                const eventName = `CustomEvent_${eventNameValue}`;
+                const eventExists = events.some(event => event.eventID === eventName && event.eventID !== currentEvent);
+                let eventValid = true;
+
+                if (eventNameValue === "") {
+                    eventValid = false;
+                } else if (eventExists === true) {
+                    eventValid = false;
+                    setError("eventName", false, "This event name is not available. Try another name.");
+                }
+
+                if (eventDescriptionValue === "") {
+                    eventValid = false;
+                }
+
+                if (eventValid === true) {
+                    enableSaveButton();
+                } else {
+                    disableSaveButton();
+                }
+                return eventValid;
             case "actionText":
             case "actionTextPasttense":
                 let actionErrorEl = $("#actionText_error_message");
@@ -1429,12 +1457,11 @@
                 if(actionTextValid === true && actionPastTenseValid === true) {
                     enableSaveButton();
                 } else {
-                    $("#button_save").attr("disabled", true);
-                    $("#button_save").css("background-color", "#58585b");
+                    disableSaveButton();
                 }
-                break;
+                return actionTextValid === true && actionPastTenseValid === true;
             default:
-            break;
+            return true;
         }
     }
 
