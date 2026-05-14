@@ -261,13 +261,15 @@ export default {
          * @returns {Object} of records from platform report.
          */
         getPrivacyRequests() {
-            const typeIndicatorID = 1;
+            const typeCategoryID = "form_3ae23";
+            const typeIndicatorID = 44;
+            const activeStepID = 25;
             const otherRequestID = 1;
             const url = '/platform/privacy/api/form/query/?q={"terms":[' +
-                '{"id":"categoryID","operator":"=","match":"form_533f5","gate":"AND"},' +
-                '{"id":"stepID","operator":"=","match":"13","gate":"AND"},' +
+                `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
+                `{"id":"stepID","operator":"=","match":${activeStepID},"gate":"AND"},` +
                 '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
-                '"joins":[],"sort":{},"getData":["1"]}&x-filterData=recordID';
+                `"joins":[],"sort":{},"getData":[${typeIndicatorID}]}&x-filterData=recordID`;
             try {
                 fetch(url)
                 .then(res => res.json())
@@ -283,7 +285,7 @@ export default {
                     arrRequests.push({
                         recordID: 1,
                         s1: {
-                            id1: "Other (not listed)",
+                            id44: "Other (not listed)",
                         },
                     });
                     this.sortedPrivacyElementRequests = arrRequests;

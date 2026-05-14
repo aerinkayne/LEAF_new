@@ -963,7 +963,7 @@ export default {
                     const request = this.sortedPrivacyElementRequests.find(
                         r => r.recordID === this.savedPrivacyRequestID
                     );
-                    const text = this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+                    const text = this.decodeAndStripHTML(request?.s1?.id44 ?? '');
                     this.updatePrivacyRequestID(this.savedPrivacyRequestID, text);
                 }
             }

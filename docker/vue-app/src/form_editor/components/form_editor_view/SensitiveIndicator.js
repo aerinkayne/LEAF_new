@@ -8,6 +8,7 @@ export default {
             btnSave: null,
             selectedTypeID: this.savedPrivacyRequestID,
             newDataElementTypeTextInput: '',
+            approvedTypeIndicatorID: 44,
         }
     },
     props: {
@@ -84,7 +85,7 @@ export default {
             const request = this.sortedPrivacyElementRequests.find(
                 r => r.recordID === this.selectedTypeID
             );
-            const text = this.decodeAndStripHTML(request?.s1?.id1 ?? '');
+            const text = this.decodeAndStripHTML(request?.s1?.['id' + this.approvedTypeIndicatorID] ?? '');
             return text;
         }
     },
@@ -130,7 +131,7 @@ export default {
             </div>
             <select :id="dropdownElID" v-model.number="selectedTypeID" style="width:100%;" required>
                 <option :value="null" disabled>Select Type of PHI/PII</option>
-                <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1.id1 }}</option>
+                <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1?.['id' + approvedTypeIndicatorID] }}</option>
             </select>
             <div v-if="loadingPhiTypeRequest" :style="sectionStyles"><b>Processing ... </b></div>
             <template v-else>
