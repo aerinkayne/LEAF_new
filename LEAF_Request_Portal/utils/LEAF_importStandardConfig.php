@@ -86,13 +86,25 @@ function importTable($db, $tempFolder, $table) {
 
     $file = file_get_contents($tempFolder . $table . '.sql');
     $data = @Security::parseSerializedData($file);
-    foreach($data as $row) {
+    $chunkedData = array_chunk($data, 200);
+    foreach($chunkedData as $rowBatch) {
         $vars = [];
-        foreach($fields as $described) {
-            $vars[':'.$described] = $row[$described] ?? null;
+        $batchEntries = [];
+        $rowCount = 0;
+        foreach($rowBatch as $row) {
+            $rowSQL = [];
+            foreach($fields as $described) {
+                $varKey = ':' . $described . $rowCount;
+                $rowSQL[] = $varKey;
+                $vars[$varKey] = $row[$described] ?? null;
+            }
+            $rowSQL = implode(',', $rowSQL);
+            $batchEntries[] = '(' . $rowSQL . ')';
+            $rowCount += 1;
         }
-        $varsSQL = implode(', ', array_keys($vars));
-        $db->prepared_query("INSERT INTO {$table} ({$fieldSQL}) VALUES ({$varsSQL})", $vars);
+        $valueVarsSQL = implode(', ', $batchEntries);//(:fieldA0,:fieldB0,fieldC0),(:fieldA1,:fieldB1,fieldC1)
+        $varsSQL = "INSERT INTO {$table} ({$fieldSQL}) VALUES {$valueVarsSQL}";
+        $db->prepared_query($varsSQL, $vars);
     }
 }
 
