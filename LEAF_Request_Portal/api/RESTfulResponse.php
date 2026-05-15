@@ -762,10 +762,6 @@ abstract class RESTfulResponse
             return $out;
         }
 
-        if(isset($_GET['indicatorShortLabels'])) {
-            $indicatorShortLabels = $_GET['indicatorShortLabels'];
-        }
-
         // handle list of records
         foreach($data as $recordID => $content) {
             if(is_array($content)) {
@@ -799,7 +795,7 @@ abstract class RESTfulResponse
                             }
                             $out[] = array(
                                 'id' => $recordID,
-                                'column' => $indicatorShortLabels[$nestedKey] ?? ucfirst($nestedKey),
+                                'column' => ucfirst($nestedKey),
                                 'value' => $nestedContent
                             );
                         }

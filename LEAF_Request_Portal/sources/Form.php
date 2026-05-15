@@ -2604,7 +2604,10 @@ class Form
 
         $indicators = array();
         $indicatorDefaults = array();
-        $indicatorShortLabels = array();
+
+        $jsoneavRequested = isset($_GET['format']) && $_GET['format'] == 'json-eav';
+        $indicatorShortLabelLookup = array();
+        $labelCountLookup = array();
         if ($indicatorID_list != '')
         {
             $res = $this->db->prepared_query("SELECT * FROM indicators
@@ -2622,14 +2625,35 @@ class Form
                     {
                         $indicatorIdStructure['id' . $item['indicatorID'] . '_htmlPrint'] = $item['htmlPrint'];
                     }
-                    if (isset($item['description']) && $item['description'] != '') {
-                        $indicatorShortLabels['id' . $item['indicatorID']] = trim(
-                            strip_tags(htmlspecialchars_decode($item['description']))
-                        ) . " (Id" . $item['indicatorID'] . ")";
+                    if ($jsoneavRequested && isset($item['description']) && $item['description'] != '') {
+                        $shortLabel = trim(strip_tags(htmlspecialchars_decode($item['description'])));
+                        $indicatorShortLabelLookup[$item['indicatorID']] = $shortLabel;
+                        $countKey = strtolower($shortLabel);
+                        if (!isset($labelCountLookup[$countKey])) {
+                            $labelCountLookup[$countKey] = 1;
+                        } else {
+                            $labelCountLookup[$countKey] += 1;
+                        }
                     }
                 }
-                if(isset($_GET['format']) && $_GET['format'] == 'json-eav') {
-                    $_GET['indicatorShortLabels'] = $indicatorShortLabels;
+                //update the indicator structure and indicator default keys with any shortlabels
+                foreach ($indicatorShortLabelLookup as $indID => $label) {
+                    $countKey = strtolower($label);
+                    if($labelCountLookup[$countKey] > 1) { //if not unique, update to append (#id)
+                        $label = $label . ' (Id' . $indID . ')';
+                        $indicatorShortLabelLookup[$indID] = $label;
+                    }
+                    unset($indicatorIdStructure['id' . $indID]);
+                    $indicatorIdStructure[$label] = null;
+
+                    if(isset($indicatorIdStructure['id' . $indID . '_htmlPrint'])) {
+                        $indicatorIdStructure[$label . '_htmlPrint'] = $indicatorIdStructure['id' . $indID . '_htmlPrint'];
+                        unset($indicatorIdStructure['id' . $indID . '_htmlPrint']);
+                    }
+                    if(isset($indicatorDefaults['id' . $indID])) {
+                        $indicatorDefaults[$label] = $indicatorDefaults['id' . $indID];
+                        unset($indicatorDefaults['id' . $indID]);
+                    }
                 }
             }
         }
@@ -2800,23 +2824,31 @@ class Form
                     }
 
                     $isProtected = isset($indicatorMasks[$item['indicatorID']]) && $indicatorMasks[$item['indicatorID']] == 1;
-                    $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID']] = $isProtected ? '[protected data]' : $item['data'];
+                    $outData = $isProtected ? '[protected data]' : $item['data'];
+
+                    $outKey = 'id' . $item['indicatorID'];
+                    if($jsoneavRequested && isset($indicatorShortLabelLookup[$item['indicatorID']])) {
+                        $outKey = $indicatorShortLabelLookup[$item['indicatorID']];
+                    }
+                    $out[$item['recordID']]['s' . $item['series']][$outKey] = $outData;
+
+
                     if (isset($item['dataOrgchart']) && !$isProtected)
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_orgchart'] = $item['dataOrgchart'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_orgchart'] = $item['dataOrgchart'];
                     }
 
 
                     if (isset($item['dataHtmlPrint']))
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_htmlPrint'] = $item['dataHtmlPrint'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_htmlPrint'] = $item['dataHtmlPrint'];
                     }
                     if (isset($item['gridInput']))
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_gridInput'] = $item['gridInput'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_gridInput'] = $item['gridInput'];
                     }
 
-                    $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_timestamp'] = $item['timestamp'];
+                    $out[$item['recordID']]['s' . $item['series']][$outKey . '_timestamp'] = $item['timestamp'];
                 }
             }
         }
@@ -2830,6 +2862,7 @@ class Form
             {
                 if (!isset($out[$tID]['s1'][$key]))
                 {
+
                     $out[$tID]['s1'][$key] = $indicatorDefaults[$key];
                 }
             }
