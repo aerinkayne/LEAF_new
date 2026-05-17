@@ -2636,24 +2636,37 @@ class Form
                         }
                     }
                 }
-                //update the indicator structure and indicator default keys with any shortlabels
-                foreach ($indicatorShortLabelLookup as $indID => $label) {
-                    $countKey = strtolower($label);
-                    if($labelCountLookup[$countKey] > 1) { //if not unique, update to append (#id)
-                        $label = $label . ' (Id' . $indID . ')';
-                        $indicatorShortLabelLookup[$indID] = $label;
-                    }
-                    unset($indicatorIdStructure['id' . $indID]);
-                    $indicatorIdStructure[$label] = null;
+                //if json-eav and there are short labels, update the indicatorIdStructure and default values lookup.
+                //originalIndicatorStructureKeys includes the id# values and any id#_htmlPrint values added above.
+                if($jsoneavRequested && count($indicatorShortLabelLookup) > 0) {
+                    $originalIndicatorStructureKeys = array_keys($indicatorIdStructure);
+                    $rebuiltIndicatorIdStructure = array(); //rebuild structure to retain the original order
+                    foreach($originalIndicatorStructureKeys as $originalKey) {
+                        $indID = preg_replace('/[^0-9]/', '', $originalKey);
+                        if(isset($indicatorShortLabelLookup[$indID])) {
+                            $label = $indicatorShortLabelLookup[$indID];
+                            $countKey = strtolower($label);
+                            if($labelCountLookup[$countKey] > 1) { //if not unique, update to append (#id)
+                                $label = $label . ' (Id' . $indID . ')';
+                                $indicatorShortLabelLookup[$indID] = $label;
+                            }
+                            $structureLabel = $indicatorShortLabelLookup[$indID];
+                            if (stripos($originalKey, '_htmlPrint') !== false) {
+                                $rebuiltIndicatorIdStructure[$structureLabel . '_htmlPrint'] = $indicatorIdStructure[$originalKey];
+                            } else {
+                                $rebuiltIndicatorIdStructure[$structureLabel] = $indicatorIdStructure[$originalKey];
+                            }
+                            //indicatorDefaults is used as a lookup - order does not matter here so if there is a label just add and unset original
+                            if(isset($indicatorDefaults['id' . $indID])) {
+                                $indicatorDefaults[$label] = $indicatorDefaults['id' . $indID];
+                                unset($indicatorDefaults['id' . $indID]);
+                            }
 
-                    if(isset($indicatorIdStructure['id' . $indID . '_htmlPrint'])) {
-                        $indicatorIdStructure[$label . '_htmlPrint'] = $indicatorIdStructure['id' . $indID . '_htmlPrint'];
-                        unset($indicatorIdStructure['id' . $indID . '_htmlPrint']);
+                        } else {
+                            $rebuiltIndicatorIdStructure[$originalKey] = $indicatorIdStructure[$originalKey];
+                        }
                     }
-                    if(isset($indicatorDefaults['id' . $indID])) {
-                        $indicatorDefaults[$label] = $indicatorDefaults['id' . $indID];
-                        unset($indicatorDefaults['id' . $indID]);
-                    }
+                    $indicatorIdStructure = $rebuiltIndicatorIdStructure;
                 }
             }
         }
@@ -2862,7 +2875,6 @@ class Form
             {
                 if (!isset($out[$tID]['s1'][$key]))
                 {
-
                     $out[$tID]['s1'][$key] = $indicatorDefaults[$key];
                 }
             }

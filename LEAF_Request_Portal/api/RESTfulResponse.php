@@ -793,11 +793,7 @@ abstract class RESTfulResponse
                                 }
                                 $nestedContent = $tOut;
                             }
-                            $out[] = array(
-                                'id' => $recordID,
-                                'column' => ucfirst($nestedKey),
-                                'value' => $nestedContent
-                            );
+                            $out[] = array('id' => $recordID, 'column' => ucfirst($nestedKey), 'value' => $nestedContent);
                         }
                     }
                     else if(is_array($val) && !array_is_list($val)) {
