@@ -317,6 +317,45 @@
         </div>`;
     }
 
+    function getSystemGroups() {
+        return $.ajax({
+            type: 'GET',
+            url: '../api/system/groups',
+            cache: false
+        });
+    }
+
+    function getCustomEvents() {
+        return $.ajax({
+            type: 'GET',
+            url: '../api/workflow/customEvents',
+            cache: false
+        });
+    }
+
+    function getWorkflowEvent(event) {
+        return $.ajax({
+            type: 'GET',
+            url: '../api/workflow/event/_' + event,
+            cache: false
+        });
+    }
+
+    function initializeEventInputModal(events, currentEvent = null) {
+        if ($('#eventType').val() === 'Email') {
+            $('#eventEmailSettings').show();
+        }
+        $('#eventType').on('click', function() {
+            if ($('#eventType').val() === 'Email') {
+                $('#eventEmailSettings').show();
+            } else {
+                $('#eventEmailSettings').hide();
+            }
+        });
+        setupEventInputValidation(events, currentEvent);
+        dialog.setCancelHandler(enableSaveButton);
+    }
+
     /**
      * Email reminder dialog that will be triggered via the step popup
      * @param stepID
@@ -464,76 +503,60 @@
         $('.workflowStepInfo').css('display', 'none');
         dialog.clear();
         dialog.setTitle('Create Event');
-        let groupList = [];
-        $.ajax({
-            type: 'GET',
-            url: '../api/system/groups',
-            cache: false,
-            async: false
-        }).done(function(res) {
-            groupList = res;
+        dialog.indicateBusy();
+        getSystemGroups().done(function(groupList) {
+            dialog.setContent(renderEventInputModal(groupList));
+            initializeEventInputModal(events);
+            dialog.indicateIdle();
+            dialog.setSaveHandler(function() {
+                if (validateInputFields("eventName", false, { events }) === false) {
+                    return;
+                }
+
+                let eventName = 'CustomEvent_' + $('#eventName').val().trim();
+                let eventDesc = $('#eventDesc').val().trim();
+                let eventType = $('#eventType').val();
+                let eventData = {
+                    'Notify Requestor':$('#notifyRequestor').prop("checked"),
+                    'Notify Next': $('#notifyNext').prop("checked"),
+                    'Notify Group': $('#groupID option:selected').val()
+                };
+                let ajaxData = {
+                    name: eventName,
+                    description: eventDesc,
+                    type: eventType,
+                    data: eventData,
+                    CSRFToken: CSRFToken
+                };
+                $.ajax({
+                    type: 'POST',
+                    url: '../api/workflow/events',
+                    data: ajaxData,
+                    cache: false
+                }).done(function(res) {
+                    if(+res !== 1) {
+                        $("#eventForm_error_message").text(res);
+                    } else {
+                        if(params !== null) {
+                            const { stepID, action } = params;
+                            const postEventData = { eventID: eventName, CSRFToken: CSRFToken };
+                            const workflowID = currentWorkflow;
+                            postEvent(stepID, action, workflowID, postEventData, function(res) {
+                                if (+res === 1) {
+                                    dialog.hide();
+                                    loadWorkflow(workflowID, null, params);
+                                }
+                            });
+                        } else {
+                            listEvents();
+                        }
+                    }
+                }).fail(function(error) {
+                    $("#eventForm_error_message").text(error);
+                });
+            });
         }).fail(function(error) {
             alert(error);
-        });
-        dialog.setContent(renderEventInputModal(groupList));
-        if ($('#eventType').val() === 'Email') {
-            $('#eventEmailSettings').show();
-        }
-        $('#eventType').on('click', function() {
-            if ($('#eventType').val() === 'Email') {
-                $('#eventEmailSettings').show();
-            } else {
-                $('#eventEmailSettings').hide();
-            }
-        });
-        setupEventInputValidation(events);
-        dialog.setCancelHandler(enableSaveButton);
-        dialog.setSaveHandler(function() {
-            if (validateInputFields("eventName", false, { events }) === false) {
-                return;
-            }
-
-            let eventName = 'CustomEvent_' + $('#eventName').val().trim();
-            let eventDesc = $('#eventDesc').val().trim();
-            let eventType = $('#eventType').val();
-            let eventData = {
-                'Notify Requestor':$('#notifyRequestor').prop("checked"),
-                'Notify Next': $('#notifyNext').prop("checked"),
-                'Notify Group': $('#groupID option:selected').val()
-            };
-            let ajaxData = {
-                name: eventName,
-                description: eventDesc,
-                type: eventType,
-                data: eventData,
-                CSRFToken: CSRFToken
-            };
-            $.ajax({
-                type: 'POST',
-                url: '../api/workflow/events',
-                data: ajaxData,
-                cache: false
-            }).done(function(res) {
-                if(+res !== 1) {
-                    $("#eventForm_error_message").text(res);
-                } else {
-                    if(params !== null) {
-                        const { stepID, action } = params;
-                        const postEventData = { eventID: eventName, CSRFToken: CSRFToken };
-                        const workflowID = currentWorkflow;
-                        postEvent(stepID, action, workflowID, postEventData, function(res) {
-                            if (+res === 1) {
-                                dialog.hide();
-                                loadWorkflow(workflowID, null, params);
-                            }
-                        });
-                    } else {
-                        listEvents();
-                    }
-                }
-            }).fail(function(error) {
-                $("#eventForm_error_message").text(error);
-            });
         });
     }
 
@@ -630,37 +653,12 @@
         $("#button_save").show();
         dialog.setTitle('Edit Event ' + event.replace('CustomEvent_', '').replaceAll('_', ' '));
         dialog.show();
-        let groupList = [];
-        let eventList = [];
-        $.ajax({
-            type: 'GET',
-            url: '../api/system/groups',
-            cache: false,
-            async: false
-        }).done(function(res) {
-            groupList = res;
-        }).fail(function(error) {
-            alert(error);
-        });
-        $.ajax({
-            type: 'GET',
-            url: '../api/workflow/customEvents',
-            cache: false,
-            async: false
-        }).done(function(res) {
-            eventList = res;
-        }).fail(function(error) {
-            alert(error);
-        });
-        $.ajax({
-            type: 'GET',
-            url: '../api/workflow/event/_' + event,
-            cache: false
-        }).done(function(res) {
+        dialog.indicateBusy();
+        $.when(getSystemGroups(), getCustomEvents(), getWorkflowEvent(event)).done(function(groupsResponse, eventsResponse, eventResponse) {
+            const groupList = groupsResponse[0];
+            const eventList = eventsResponse[0];
+            const res = eventResponse[0];
             dialog.setContent(editEventContent(res, groupList));
-            if ($('#eventType').val() === 'Email') {
-                $('#eventEmailSettings').show();
-            }
             let eventParse = JSON.parse(res[0].eventData);
             let notifyRequestor = eventParse.NotifyRequestor;
             let notifyNext = eventParse.NotifyNext;
@@ -676,16 +674,8 @@
             } else {
                 $('#notifyNext').prop('checked', false);
             }
-            $('#eventType').on('click', function() {
-                if ($('#eventType').val() === 'Email') {
-                    $('#eventEmailSettings').show();
-                } else {
-                    $('#eventEmailSettings').hide();
-                }
-            });
-            setupEventInputValidation(eventList, event);
+            initializeEventInputModal(eventList, event);
             dialog.indicateIdle();
-            dialog.setCancelHandler(enableSaveButton);
             dialog.setSaveHandler(function() {
                 if (validateInputFields("eventName", false, { events: eventList, currentEvent: event }) === false) {
                     return;
