@@ -1277,7 +1277,7 @@ function doSubmit(recordID) {
                 CSRFToken: '<!--{$CSRFToken}-->'},
                 success: function(res) {
                     if (res != null) {
-                        $('#requestTitle').empty().text(res);
+                        document.getElementById('requestTitle').textContent = res;
                     }
                     dialog.hide();
                 },
