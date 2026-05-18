@@ -314,69 +314,6 @@ class Login
     }
 
     /**
-     * Returns true when any of the user's groups contains one of the requested tags.
-     */
-    public function hasAnyGroupTag(array $tags, $empUID = null)
-    {
-        $empUID = $empUID === null ? (int)$this->empUID : (int)$empUID;
-        $tags = array_values(array_filter(array_map(function ($tag) {
-            return strtolower(trim((string)$tag));
-        }, $tags)));
-
-        if (count($tags) === 0)
-        {
-            return false;
-        }
-
-        $cacheHash = 'hasAnyGroupTag_' . $empUID . '_' . implode('|', $tags);
-        if (isset($this->cache[$cacheHash]))
-        {
-            return $this->cache[$cacheHash];
-        }
-
-        $membership = $this->getMembership($empUID);
-        $groupIDs = isset($membership['groupID']) ? array_keys($membership['groupID']) : array();
-        $groupIDs = array_values(array_filter(array_map('intval', $groupIDs), function ($groupID) {
-            return $groupID > 0;
-        }));
-
-        if (count($groupIDs) === 0)
-        {
-            $this->cache[$cacheHash] = false;
-            return false;
-        }
-
-        $groupPlaceholders = implode(',', array_map(function ($index) {
-            return ':group' . $index;
-        }, array_keys($groupIDs)));
-
-        $tagPlaceholders = implode(',', array_map(function ($index) {
-            return ':tag' . $index;
-        }, array_keys($tags)));
-
-        $vars = array();
-        foreach ($groupIDs as $index => $groupID)
-        {
-            $vars[':group' . $index] = $groupID;
-        }
-        foreach ($tags as $index => $tag)
-        {
-            $vars[':tag' . $index] = $tag;
-        }
-
-        $sql = "SELECT 1
-                FROM group_tags
-                WHERE groupID IN ({$groupPlaceholders})
-                    AND LOWER(tag) IN ({$tagPlaceholders})
-                LIMIT 1";
-
-        $res = $this->db->prepared_query($sql, $vars);
-        $this->cache[$cacheHash] = count($res) > 0;
-
-        return $this->cache[$cacheHash];
-    }
-
-    /**
         * Privacy access for Nexus: system admins (groupID 1) or privacy officer group members (groupID 4).
      */
     public function isPrivacyOfficer($empUID = null)

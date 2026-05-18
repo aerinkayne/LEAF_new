@@ -561,6 +561,10 @@ switch ($action) {
         $t_form->left_delimiter = '<!--{';
         $t_form->right_delimiter = '}-->';
 
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/dompurify/dompurify.min.js',
+        ));
+
         if ($oc_login->isPrivacyOfficer())
         {
             $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));

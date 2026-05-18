@@ -152,10 +152,10 @@ document.addEventListener('DOMContentLoaded', function() {
             var takeActionCellHtml = buildTakeActionCellHtml(site);
 
             row.innerHTML =
-                '<td>' + escapeHtml(dateSubmittedText) + '</td>' +
+                '<td>' + DOMPurify.sanitize(dateSubmittedText) + '</td>' +
                 '<td>' + siteUrlCellHtml + '</td>' +
-                '<td>' + escapeHtml(site.primary_admin || 'N/A') + '</td>' +
-                '<td>' + escapeHtml(site.privacy_officer || 'N/A') + '</td>' +
+                '<td>' + DOMPurify.sanitize(site.primary_admin || 'N/A') + '</td>' +
+                '<td>' + DOMPurify.sanitize(site.privacy_officer || 'N/A') + '</td>' +
                 '<td>' + takeActionCellHtml + '</td>';
 
             tbody.appendChild(row);
@@ -175,10 +175,10 @@ document.addEventListener('DOMContentLoaded', function() {
             var siteUrlCellHtml = buildSiteUrlCellHtml(site.site_url);
 
             row.innerHTML =
-                '<td>' + escapeHtml(dateApprovedText) + '</td>' +
+                '<td>' + DOMPurify.sanitize(dateApprovedText) + '</td>' +
                 '<td>' + siteUrlCellHtml + '</td>' +
-                '<td>' + escapeHtml(site.primary_admin || 'N/A') + '</td>' +
-                '<td>' + escapeHtml(site.privacy_officer || 'N/A') + '</td>';
+                '<td>' + DOMPurify.sanitize(site.primary_admin || 'N/A') + '</td>' +
+                '<td>' + DOMPurify.sanitize(site.privacy_officer || 'N/A') + '</td>';
 
             tbody.appendChild(row);
         });
@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         var href = baseHref + 'index.php?a=printview&recordID=' + encodeURIComponent(site.leaf_secure_record_id);
-        return '<a href="' + escapeHtml(href) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>';
+        return '<a href="' + DOMPurify.sanitize(href) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>';
     }
 
     function buildSiteUrlCellHtml(siteUrl) {
@@ -235,20 +235,8 @@ document.addEventListener('DOMContentLoaded', function() {
             href = window.location.origin + path;
         }
 
-        return '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(trimmedUrl) + '</a>';
+        return '<a href="' + DOMPurify.sanitize(href) + '" target="_blank" rel="noopener noreferrer">' + DOMPurify.sanitize(trimmedUrl) + '</a>';
     }
 
-    // Helper function to escape HTML characters
-    function escapeHtml(text) {
-        if (!text) return '';
-        var map = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        };
-        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
-    }
 });
 </script>
