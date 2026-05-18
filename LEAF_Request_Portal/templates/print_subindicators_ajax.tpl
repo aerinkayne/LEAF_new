@@ -43,6 +43,7 @@
             <script>
                 if(typeof enableUserContentLinks === 'function') {
                     const element = document.getElementById("data_<!--{$indicator.indicatorID}-->_<!--{$indicator.series}-->");
+                    element.innerHTML = element.innerHTML.replace(/(?:\<br\s?\/?>)+\r?\n?/g, '<br />');
                     enableUserContentLinks(element);
                 }
             </script>
