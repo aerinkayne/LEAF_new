@@ -317,28 +317,41 @@
         </div>`;
     }
 
-    function getSystemGroups() {
-        return $.ajax({
-            type: 'GET',
-            url: '../api/system/groups',
-            cache: false
+    function fetchResponseData(url, options = {}) {
+        return fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            ...options
+        }).then(async function(response) {
+            const contentType = response.headers.get('content-type') || '';
+            const data = contentType.includes('application/json') ? await response.json() : await response.text();
+            if (response.ok === false) {
+                throw data;
+            }
+            return data;
         });
+    }
+
+    function fetchFormData(url, data) {
+        return fetchResponseData(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            body: $.param(data)
+        });
+    }
+
+    function getSystemGroups() {
+        return fetchResponseData('../api/system/groups');
     }
 
     function getCustomEvents() {
-        return $.ajax({
-            type: 'GET',
-            url: '../api/workflow/customEvents',
-            cache: false
-        });
+        return fetchResponseData('../api/workflow/customEvents');
     }
 
     function getWorkflowEvent(event) {
-        return $.ajax({
-            type: 'GET',
-            url: '../api/workflow/event/_' + event,
-            cache: false
-        });
+        return fetchResponseData('../api/workflow/event/_' + event);
     }
 
     function initializeEventInputModal(events, currentEvent = null) {
@@ -504,7 +517,7 @@
         dialog.clear();
         dialog.setTitle('Create Event');
         dialog.indicateBusy();
-        getSystemGroups().done(function(groupList) {
+        getSystemGroups().then(function(groupList) {
             dialog.setContent(renderEventInputModal(groupList));
             initializeEventInputModal(events);
             dialog.indicateIdle();
@@ -528,12 +541,7 @@
                     data: eventData,
                     CSRFToken: CSRFToken
                 };
-                $.ajax({
-                    type: 'POST',
-                    url: '../api/workflow/events',
-                    data: ajaxData,
-                    cache: false
-                }).done(function(res) {
+                fetchFormData('../api/workflow/events', ajaxData).then(function(res) {
                     if(+res !== 1) {
                         $("#eventForm_error_message").text(res);
                     } else {
@@ -551,11 +559,11 @@
                             listEvents();
                         }
                     }
-                }).fail(function(error) {
+                }).catch(function(error) {
                     $("#eventForm_error_message").text(error);
                 });
             });
-        }).fail(function(error) {
+        }).catch(function(error) {
             alert(error);
         });
     }
@@ -654,10 +662,10 @@
         dialog.setTitle('Edit Event ' + event.replace('CustomEvent_', '').replaceAll('_', ' '));
         dialog.show();
         dialog.indicateBusy();
-        $.when(getSystemGroups(), getCustomEvents(), getWorkflowEvent(event)).done(function(groupsResponse, eventsResponse, eventResponse) {
-            const groupList = groupsResponse[0];
-            const eventList = eventsResponse[0];
-            const res = eventResponse[0];
+        Promise.all([getSystemGroups(), getCustomEvents(), getWorkflowEvent(event)]).then(function(responses) {
+            const groupList = responses[0];
+            const eventList = responses[1];
+            const res = responses[2];
             dialog.setContent(editEventContent(res, groupList));
             let eventParse = JSON.parse(res[0].eventData);
             let notifyRequestor = eventParse.NotifyRequestor;
@@ -694,22 +702,17 @@
                     data: eventData,
                     CSRFToken: CSRFToken
                 };
-                $.ajax({
-                    type: 'POST',
-                    url: '../api/workflow/editEvent/_' + event,
-                    data: ajaxData,
-                    cache: false
-                }).done(function(res) {
+                fetchFormData('../api/workflow/editEvent/_' + event, ajaxData).then(function(res) {
                     if(+res !== 1) {
                         $("#eventForm_error_message").text(res);
                     } else {
                         listEvents();
                     }
-                }).fail(function(error) {
+                }).catch(function(error) {
                     $("#eventForm_error_message").text(error);
                 });
             });
-        }).fail(function(error) {
+        }).catch(function(error) {
             alert(error);
         });
     }
