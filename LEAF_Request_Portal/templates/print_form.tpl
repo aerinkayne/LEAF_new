@@ -1266,7 +1266,7 @@ function doSubmit(recordID) {
 
     function changeTitle() {
         dialog.setContent('<label for="title">Title:</label><br><input type="text" id="title" style="width: 300px" name="title" /><input type="hidden" id="CSRFToken" name="CSRFToken" value="<!--{$CSRFToken}-->" />');
-        $('#title').val(requestTitle);
+        document.getElementById('title').value = requestTitle;
 
         dialog.show();
         dialog.setSaveHandler(function() {
@@ -1424,7 +1424,7 @@ function doSubmit(recordID) {
                 pickAndChooseOptions +
                 '</fieldset><br /><br />'
             );
-            $('#title').val(requestTitle);
+            document.getElementById('title').value = requestTitle;
 
             dialog.indicateIdle();
 
