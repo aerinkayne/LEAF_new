@@ -346,14 +346,6 @@
         return fetchResponseData('../api/system/groups');
     }
 
-    function getCustomEvents() {
-        return fetchResponseData('../api/workflow/customEvents');
-    }
-
-    function getWorkflowEvent(event) {
-        return fetchResponseData('../api/workflow/event/_' + event);
-    }
-
     function initializeEventInputModal(events, currentEvent = null) {
         if ($('#eventType').val() === 'Email') {
             $('#eventEmailSettings').show();
@@ -662,7 +654,11 @@
         dialog.setTitle('Edit Event ' + event.replace('CustomEvent_', '').replaceAll('_', ' '));
         dialog.show();
         dialog.indicateBusy();
-        Promise.all([getSystemGroups(), getCustomEvents(), getWorkflowEvent(event)]).then(function(responses) {
+        Promise.all([
+            getSystemGroups(),
+            fetchResponseData('../api/workflow/customEvents'),
+            fetchResponseData('../api/workflow/event/_' + event)
+        ]).then(function(responses) {
             const groupList = responses[0];
             const eventList = responses[1];
             const res = responses[2];
