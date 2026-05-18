@@ -840,6 +840,7 @@ function showJSONendpoint() {
                            + '<option value="json">JSON</option>'
                            + '<option value="htmltable">HTML Table</option>'
                            + '<option value="json-eav">JSON-EAV</option>'
+                           + '<option value="json-eav-labels">JSON-EAV with Short Labels</option>'
                            + '<option value="jsonp">JSON-P</option>'
                            + '<option value="csv">CSV</option>'
                            + '<option value="xml">XML</option>'
@@ -893,8 +894,13 @@ function showJSONendpoint() {
                 break;
             default:
                 document.querySelector('#exportPath').style.display = 'inline';
-                $('#exportFormat').append('format=' + $('#format').val());
-                $("#formatStatus").show().text("Format changed to " + $('#format').val());
+                const f = $('#format').val();
+                if(f === 'json-eav-labels') {
+                    $('#exportFormat').append('format=json-eav&useLabels');
+                } else {
+                    $('#exportFormat').append('format=' + f);
+                }
+                $("#formatStatus").show().text("Format changed to " + f);
                 $("#formatStatus").fadeOut(3000);
                 break;
         }

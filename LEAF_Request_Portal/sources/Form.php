@@ -2605,7 +2605,7 @@ class Form
         $indicators = array();
         $indicatorDefaults = array();
 
-        $jsoneavRequested = isset($_GET['format']) && $_GET['format'] == 'json-eav';
+        $jsoneavLabelsRequested = isset($_GET['format']) && $_GET['format'] == 'json-eav' && isset($_GET['useLabels']);
         $indicatorShortLabelLookup = array();
         $labelCountLookup = array();
         if ($indicatorID_list != '')
@@ -2625,7 +2625,7 @@ class Form
                     {
                         $indicatorIdStructure['id' . $item['indicatorID'] . '_htmlPrint'] = $item['htmlPrint'];
                     }
-                    if ($jsoneavRequested && isset($item['description']) && $item['description'] != '') {
+                    if ($jsoneavLabelsRequested && isset($item['description']) && $item['description'] != '') {
                         $shortLabel = trim(strip_tags(htmlspecialchars_decode($item['description'])));
                         $indicatorShortLabelLookup[$item['indicatorID']] = $shortLabel;
                         $countKey = strtolower($shortLabel);
@@ -2638,7 +2638,7 @@ class Form
                 }
                 //if json-eav and there are short labels, update the indicatorIdStructure and default values lookup.
                 //originalIndicatorStructureKeys includes the id# values and any id#_htmlPrint values added above.
-                if($jsoneavRequested && count($indicatorShortLabelLookup) > 0) {
+                if($jsoneavLabelsRequested && count($indicatorShortLabelLookup) > 0) {
                     $originalIndicatorStructureKeys = array_keys($indicatorIdStructure);
                     $rebuiltIndicatorIdStructure = array(); //rebuild structure to retain the original order
                     foreach($originalIndicatorStructureKeys as $originalKey) {
@@ -2647,7 +2647,7 @@ class Form
                             $label = $indicatorShortLabelLookup[$indID];
                             $countKey = strtolower($label);
                             if($labelCountLookup[$countKey] > 1) { //if not unique, update to append (#id)
-                                $label = $label . ' (Id' . $indID . ')';
+                                $label = $label . ' (#' . $indID . ')';
                                 $indicatorShortLabelLookup[$indID] = $label;
                             }
                             $structureLabel = $indicatorShortLabelLookup[$indID];
@@ -2840,7 +2840,7 @@ class Form
                     $outData = $isProtected ? '[protected data]' : $item['data'];
 
                     $outKey = 'id' . $item['indicatorID'];
-                    if($jsoneavRequested && isset($indicatorShortLabelLookup[$item['indicatorID']])) {
+                    if($jsoneavLabelsRequested && isset($indicatorShortLabelLookup[$item['indicatorID']])) {
                         $outKey = $indicatorShortLabelLookup[$item['indicatorID']];
                     }
                     $out[$item['recordID']]['s' . $item['series']][$outKey] = $outData;
