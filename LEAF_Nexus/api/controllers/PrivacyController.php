@@ -41,6 +41,7 @@ class PrivacyController extends RESTfulResponse
                 );
             }
 
+            // Get all LEAF-Nexus sites and their associated privacy information from launchpad DB
             $portals = $this->platform->getLaunchpadSites();
             $pendingSites = array();
             $certifiedSites = array();
