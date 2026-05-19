@@ -156,11 +156,13 @@ var LeafSecureReviewDialog = function(domId) {
         }
 
         if (!statusContextLoaded) {
+            legendEl.style.display = 'block';
             legendEl.textContent = 'Determining new rows since last LEAF Secure request completed...';
             return;
         }
 
         if (isCurrentLeafSecureCompleted) {
+            legendEl.style.display = 'none';
             legendEl.innerHTML = '';
             return;
         }
@@ -171,6 +173,14 @@ var LeafSecureReviewDialog = function(domId) {
                 qualifyingCount++;
             }
         }
+
+        if (qualifyingCount === 0) {
+            legendEl.style.display = 'none';
+            legendEl.innerHTML = '';
+            return;
+        }
+
+        legendEl.style.display = 'block';
         const rowWord = qualifyingCount === 1 ? 'row' : 'rows';
         legendEl.innerHTML = asteriskMarkerHtml + ' - ' + qualifyingCount + ' new ' + rowWord + ' added since last LEAF Secure request completed.';
     };
@@ -420,7 +430,7 @@ var LeafSecureReviewDialog = function(domId) {
         gridSensitive.renderBody();
         $('#'+ prefixID +'sensitiveFields').prepend('<h2>The following fields have been marked as sensitive.</h2>'
                                                 + '<p>Sensitive fields automatically enable and enforce "Need to know" data restrictions in this system.</p>'
-                                                + '<p id="' + prefixID + 'sensitiveLegend" style="font-size: 12px; color: #444; margin: 6px 0;"></p>');
+                                                + '<p id="' + prefixID + 'sensitiveLegend" style="display:none; font-size: 12px; color: #444; margin: 6px 0;"></p>');
         return gridSensitive;
     }
 
