@@ -914,7 +914,7 @@ var LeafFormSearch = function (containerID) {
                         prefixID +
                         "widgetEmp_" +
                         widgetID +
-                        '" style="width: 280px"></div><input type="hidden" id="' +
+                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                         prefixID +
                         "widgetMat_" +
                         widgetID +
@@ -1179,7 +1179,7 @@ var LeafFormSearch = function (containerID) {
                                             prefixID +
                                             "widgetEmp_" +
                                             widgetID +
-                                            '" style="width: 280px"></div><input type="hidden" id="' +
+                                            '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                                             prefixID +
                                             "widgetMat_" +
                                             widgetID +
@@ -1302,7 +1302,7 @@ var LeafFormSearch = function (containerID) {
                                                         prefixID +
                                                         "widgetEmp_" +
                                                         widgetID +
-                                                        '" style="width: 280px"></div><input type="hidden" id="' +
+                                                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                                                         prefixID +
                                                         "widgetMat_" +
                                                         widgetID +

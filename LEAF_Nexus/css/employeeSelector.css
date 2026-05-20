@@ -61,11 +61,31 @@
     color: #f0f0ff;
   }
 
+.employeeSelectorWidgetMicro {
+  min-width: 280px;
+  width: fit-content;
+  max-width: 80vw;
+}
+
 table.employeeSelectorTable {
   margin: 10px 0;
   width: 100%;
   border: 1px solid black;
   border-collapse: collapse;
+}
+
+table.employeeSelectorTableMicro {
+  width: max-content;
+  min-width: 100%;
+  max-width: 80vw;
+}
+
+.employeeSelectorTableMicro .employeeSelectorName {
+  white-space: nowrap;
+}
+
+.employeeSelectorTableMicro .employeeSelectorTitle {
+  white-space: normal;
 }
 
 .employeeSelectorTable th {
@@ -78,6 +98,8 @@ table.employeeSelectorTable {
 .employeeSelectorTable td {
   border: 1px solid black;
   padding: 8px;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .employeeSelectorName {
