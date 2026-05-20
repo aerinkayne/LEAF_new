@@ -3917,6 +3917,14 @@ class Form
 									WHERE format = 'orgchart_employee') rj_OCEmployeeData ON (lj_data.indicatorID = rj_OCEmployeeData.indicatorID)"] = 1;
         }
 
+        // Force the use of a specific index in hotspots
+        // mysql selects a sub-optimal index on sites that primarily have minimal or no content in
+        // the services table or records_workflow_state, causing slower than normal performance
+        // on certain pages like the homepage
+        $forceIndex = '';
+        if($sort == 'ORDER BY date DESC ' && $limit == ' LIMIT 50') {
+            $forceIndex = 'FORCE INDEX (date) ';
+        }
 
         //joinInitiatorNames backwards compat - additional SQL for records.userMetadata replaces the previous join with orgchart.employee.
         //userMetadata properties are empty for accounts that were inactive when prior metadata values were updated.  Use lastName to check if empty
@@ -3933,8 +3941,9 @@ class Form
                     JSON_VALUE(`userMetadata`, "$.lastName"), `userID`
                 ) AS `lastName`';
         }
+
         $joinStr = implode("\n", array_keys($joins));
-        $resSQL = 'SELECT * ' . $initiatorNamesSQL . ', userId as userName FROM `records` ' . $joinStr . ' WHERE ' . $conditions . $sort . $limit;
+        $resSQL = 'SELECT * ' . $initiatorNamesSQL . ', userId as userName FROM `records` ' . $forceIndex . $joinStr . ' WHERE ' . $conditions . $sort . $limit;
 
         if(isset($_GET['debugQuery'])) {
             if($this->login->checkGroup(1)) {
