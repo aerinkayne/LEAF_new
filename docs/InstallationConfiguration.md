@@ -18,7 +18,7 @@ Some files require specific formatting. You can either apply the following comma
 ### All platforms
 
 ```
-    git clone --recurse-submodules https://github.com/department-of-veterans-affairs/LEAF.git LEAF
+    git clone --recurse-submodules https://va.ghe.com/software/LEAF.git LEAF
 
 ```
 

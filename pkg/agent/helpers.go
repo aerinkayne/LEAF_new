@@ -10,10 +10,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form"
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
-	"github.com/department-of-veterans-affairs/LEAF/pkg/portal/group"
-	"github.com/department-of-veterans-affairs/LEAF/pkg/workflow"
+	"va.ghe.com/software/LEAF/pkg/form"
+	"va.ghe.com/software/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/portal/group"
+	"va.ghe.com/software/LEAF/pkg/workflow"
 )
 
 type StaticHTTPResponse struct {
@@ -101,7 +101,7 @@ func (a Agent) FormQuery(siteURL string, q query.Query, params string) (query.Re
 			return nil, err
 		}
 
-		res, err := a.HttpGet(siteURL + "api/form/query?q=" + string(jsonQuery) + params)
+		res, err := a.HttpGet(siteURL + "api/form/query?q=" + url.QueryEscape(string(jsonQuery)) + params)
 		if err != nil {
 			return nil, err
 		}

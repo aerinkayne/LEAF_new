@@ -117,13 +117,11 @@
     <div id="category_list">
         <h1>Internal Use</h1>
         <button class="IUbutton"
-            onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=printview&amp;recordID=<!--{$recordID|strip_tags}-->'); "
-            style="vertical-align: middle; background-image: url(dynicons/?img=text-x-generic.svg&amp;w=16); background-repeat: no-repeat; background-position: left; text-align: left; text-indent: 20px;">
+            onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=printview&amp;recordID=<!--{$recordID|strip_tags}-->');">
             Main Request</button>
         <!--{section name=i loop=$childforms}-->
             <button class="IUbutton"
-                onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=internalonlyview&amp;recordID=<!--{$recordID|strip_tags}-->&amp;childCategoryID=<!--{$childforms[i].childCategoryID|strip_tags}-->');"
-                style="vertical-align: middle; background-image: url(dynicons/?img=text-x-generic.svg&amp;w=16); background-repeat: no-repeat; background-position: left; text-align: center">
+                onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=internalonlyview&amp;recordID=<!--{$recordID|strip_tags}-->&amp;childCategoryID=<!--{$childforms[i].childCategoryID|strip_tags}-->');">
                 <!--{$childforms[i].childCategoryName|sanitize}-->
             </button>
         <!--{/section}-->
@@ -214,6 +212,7 @@ let currIndicatorID;
 let currSeries;
 var recordID = <!--{$recordID|strip_tags}-->;
 var serviceID = <!--{$serviceID|strip_tags}-->;
+const requestTitle = <!--{$title|json_encode}-->;
 let CSRFToken = '<!--{$CSRFToken}-->';
 let formPrintConditions = {};
 
@@ -754,21 +753,476 @@ function doSubmit(recordID) {
         $('div[role="dialog"]').css('height', '20%');
     }
 
-    function viewHistory() {
-        dialog_message.setContent('');
-        dialog_message.show();
-        dialog_message.indicateBusy();
-        $.ajax({
-            type: 'GET',
-            url: 'ajaxIndex.php?a=getstatus&recordID=<!--{$recordID|strip_tags}-->',
-            dataType: 'text',
-            success: function(res) {
-                dialog_message.setContent(res);
-                dialog_message.indicateIdle();
-            },
-            error: function() { console.log('There was an error collecting the history!'); },
-            cache: false
+    const recordHistoryState = {
+        page: 1,
+        pageSize: 20,
+        types: ['workflow'],
+        items: [],
+        requestID: 0,
+        isLoadingMore: false,
+        sortKey: 'timestampText',
+        sortOrder: 'asc'
+    };
+    let recordHistoryGrid = null;
+    let recordHistoryGridColumnCount = 0;
+
+    function buildRecordHistoryDialogContent() {
+        return `
+            <div id="record-history-dialog">
+                <style>
+                    #record-history-dialog {
+                        box-sizing: border-box;
+                        font-family: verdana;
+                        max-width: calc(100vw - 4rem);
+                        width: 620px;
+                    }
+
+                    #record-history-summary {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        gap: 1rem;
+                        margin-bottom: 0.75rem;
+                    }
+
+                    #record-history-summary .history-request-summary {
+                        flex: 1 1 auto;
+                    }
+
+                    #record-history-summary .history-print-button {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.35rem;
+                        margin-top: 0.15rem;
+                        white-space: nowrap;
+                    }
+
+                    #record-history-summary .history-request-meta {
+                        font-size: 14px;
+                        line-height: 1.35;
+                    }
+
+                    #record-history-filters {
+                        margin: 0 0 0.75rem 0;
+                        padding: 0;
+                        border: 0;
+                    }
+
+                    #record-history-filters legend {
+                        font-size: 15px;
+                        font-weight: bold;
+                        padding: 0;
+                        margin: 0 0 0.45rem 0;
+                    }
+
+                    #record-history-filters .history-filter-list {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 0.65rem 1.5rem;
+                    }
+
+                    #record-history-filters .history-filter {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.35rem;
+                        font-size: 14px;
+                        font-weight: normal;
+                    }
+
+                    #record-history-status {
+                        margin: 0 0 0.5rem 0;
+                        padding: 0;
+                        font-size: 14px;
+                    }
+
+                    #record-history-table-wrapper {
+                        max-height: none;
+                        overflow-y: visible;
+                        padding: 0;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid {
+                        border: 1px solid #666;
+                        border-collapse: collapse;
+                        border-spacing: 0;
+                        margin: 0;
+                        width: 100%;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid th {
+                        background-color: #d7e3ff;
+                        border: 1px solid #666;
+                        font-weight: bold;
+                        padding: 6px 8px;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid th:hover,
+                    #record-history-table-wrapper table.leaf_grid th:focus {
+                        background-color: #d7e3ff;
+                    }
+
+                    #record-history-table-wrapper table.leaf_grid td {
+                        border: 1px solid #666;
+                        padding: 8px 10px;
+                        vertical-align: top;
+                    }
+                </style>
+                <div id="record-history-summary">
+                    <div class="history-request-summary">
+                    <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
+                    <div class="history-request-meta">Title of Request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
+                    </div>
+                    <a class="buttonNorm history-print-button" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
+                        <img src="dynicons/?img=printer.svg&amp;w=16" alt="" /> Print
+                    </a>
+                </div>
+                <fieldset id="record-history-filters" aria-label="Record history filters">
+                    <legend>Request Data</legend>
+                    <div class="history-filter-list">
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="workflow" checked="checked" />Action</label>
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="notes" />Notes</label>
+                    <label class="history-filter"><input type="checkbox" class="history-filter-input" data-history-type="email" />Email Delivery</label>
+                    </div>
+                </fieldset>
+                <div id="record-history-status"></div>
+                <div id="record-history-table-wrapper">
+                    <div id="record-history-grid"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function escapeHistoryHTML(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatHistoryTimestamp(timestamp) {
+        const date = new Date(timestamp * 1000);
+        const monthName = date.toLocaleString(undefined, {month: 'long'});
+        const day = date.getDate();
+        const year = date.getFullYear();
+        let hour = date.getHours();
+        const minute = String(date.getMinutes()).padStart(2, '0');
+        const meridiem = hour >= 12 ? 'PM' : 'AM';
+
+        hour = hour % 12 || 12;
+
+        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
+    }
+
+    function renderHistoryComment(item) {
+        if (!item.comment) {
+            return '';
+        }
+
+        const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
+
+        if (item.historyType === 'email') {
+            return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
+        }
+
+        return `<div style="margin-top:0.35rem;">Comment: ${escapedComment}</div>`;
+    }
+
+    function getRecordHistoryItemTypeLabel(item) {
+        if (item.historyType === 'email') {
+            return 'Email Delivery';
+        }
+
+        if (item.historyType === 'notes') {
+            return 'Notes';
+        }
+
+        return 'Action';
+    }
+
+    function getRecordHistoryGridHeaders() {
+        const headers = [
+            {name: 'Timestamp', indicatorID: 'timestampText', editable: false, callback: function(data, blob) {
+                $('#' + data.cellContainerID).text(blob[data.recordID].timestampDisplay);
+            }}
+        ];
+
+        if (recordHistoryState.types.length > 1) {
+            headers.push({name: 'Type', indicatorID: 'typeLabel', editable: false, callback: function(data, blob) {
+                $('#' + data.cellContainerID).text(blob[data.recordID].typeLabel);
+            }});
+        }
+
+        headers.push({name: 'Action Taken', indicatorID: 'actionDisplay', editable: false, callback: function(data, blob) {
+            $('#' + data.cellContainerID).html(blob[data.recordID].actionDisplay);
+        }});
+
+        return headers;
+    }
+
+    function setRecordHistoryGridMessage(message) {
+        if (!recordHistoryGrid) {
+            return;
+        }
+
+        const tbody = document.getElementById(recordHistoryGrid.getPrefixID() + 'tbody');
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="${recordHistoryGrid.headers().length}" style="text-align:center;">${escapeHistoryHTML(message)}</td></tr>`;
+        }
+    }
+
+    function sortRecordHistoryItems(items) {
+        if (!Array.isArray(items)) {
+            return [];
+        }
+
+        const collator = new Intl.Collator(undefined, {
+            numeric: true,
+            sensitivity: 'base'
         });
+        const sortKey = recordHistoryState.sortKey || 'timestampText';
+        const sortOrder = recordHistoryState.sortOrder === 'asc' ? 'asc' : 'desc';
+
+        return items.slice().sort(function(a, b) {
+            let comparison = 0;
+
+            if (sortKey === 'timestampText') {
+                comparison = (a.timestamp || 0) - (b.timestamp || 0);
+            } else if (sortKey === 'typeLabel') {
+                comparison = collator.compare(
+                    getRecordHistoryItemTypeLabel(a),
+                    getRecordHistoryItemTypeLabel(b)
+                );
+            } else {
+                const actionA = `${a.description || ''} ${a.comment || ''}`;
+                const actionB = `${b.description || ''} ${b.comment || ''}`;
+                comparison = collator.compare(actionA, actionB);
+            }
+
+            return sortOrder === 'asc' ? comparison : comparison * -1;
+        });
+    }
+
+    function renderRecordHistoryGrid(items) {
+        const nextColumnCount = recordHistoryState.types.length > 1 ? 3 : 2;
+        const gridData = {};
+        const sortedItems = sortRecordHistoryItems(items);
+        const gridRows = sortedItems.map(function(item, index) {
+            const recordID = index + 1;
+            const userText = item.userName ? ` by ${escapeHistoryHTML(item.userName)}` : '';
+            const timestampText = formatHistoryTimestamp(item.timestamp);
+            const descriptionText = escapeHistoryHTML(item.description);
+
+            gridData[recordID] = {
+                recordID: recordID,
+                timestampText: item.timestamp,
+                timestampDisplay: timestampText,
+                typeLabel: getRecordHistoryItemTypeLabel(item),
+                actionDisplay: `<div><b>${descriptionText}</b>${userText}</div>${renderHistoryComment(item)}`
+            };
+
+            return {
+                recordID: recordID,
+                timestampText: item.timestamp,
+                typeLabel: gridData[recordID].typeLabel,
+                actionDisplay: gridData[recordID].actionDisplay
+            };
+        });
+
+        document.getElementById('record-history-grid').innerHTML = '';
+        recordHistoryGrid = new LeafFormGrid('record-history-grid', {readOnly: true});
+        recordHistoryGrid.hideIndex();
+        recordHistoryGrid.setPostSortRequestFunc(function(key, order) {
+            recordHistoryState.sortKey = key;
+            recordHistoryState.sortOrder = order;
+        });
+        recordHistoryGridColumnCount = nextColumnCount;
+
+        recordHistoryGrid.setHeaders(getRecordHistoryGridHeaders());
+        recordHistoryGrid.setDataBlob(gridData);
+        recordHistoryGrid.setData(gridRows);
+        if (recordHistoryState.sortKey) {
+            recordHistoryGrid.sort(recordHistoryState.sortKey, recordHistoryState.sortOrder);
+        }
+        recordHistoryGrid.renderBody(0, Infinity);
+
+        $('#' + recordHistoryGrid.getPrefixID() + 'table').css('width', '100%');
+
+        if (gridRows.length === 0) {
+            setRecordHistoryGridMessage('No history to show.');
+        }
+    }
+
+    function getRecordHistoryTypeLabel(types) {
+        if (!Array.isArray(types) || types.length === 0) {
+            return 'Action';
+        }
+
+        if (types.length === 3) {
+            return 'All';
+        }
+
+        return types.map(function(type) {
+            if (type === 'email') {
+                return 'Email Delivery';
+            }
+            if (type === 'notes') {
+                return 'Notes';
+            }
+            return 'Action';
+        }).join(', ');
+    }
+
+    function updateRecordHistoryFilterSelection() {
+        document.querySelectorAll('#record-history-filters .history-filter-input').forEach(function(input) {
+            input.checked = recordHistoryState.types.includes(input.dataset.historyType);
+        });
+
+        const dialog = document.getElementById('record-history-dialog');
+        if (dialog) {
+            dialog.classList.toggle('multi-type-history', recordHistoryState.types.length > 1);
+        }
+    }
+
+    function updateRecordHistoryStatus() {
+        const status = document.getElementById('record-history-status');
+
+        if (status) {
+            const typeLabel = getRecordHistoryTypeLabel(recordHistoryState.types);
+            const loadingSuffix = recordHistoryState.isLoadingMore ? ' Loading more...' : '';
+            status.textContent = `Showing ${typeLabel} History: ${recordHistoryState.items.length} Loaded${loadingSuffix}`;
+        }
+    }
+
+    async function fetchRecordHistoryPage(page) {
+        const params = new URLSearchParams({
+            types: recordHistoryState.types.join(','),
+            page: page,
+            pageSize: recordHistoryState.pageSize
+        });
+
+        const response = await fetch(`api/form/<!--{$recordID|strip_tags}-->/history?${params.toString()}`, {
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`History request failed with status ${response.status}`);
+        }
+
+        return response.json();
+    }
+
+    async function loadRemainingRecordHistoryPages(requestID, startPage) {
+        let nextPage = startPage;
+
+        while (recordHistoryState.requestID === requestID && recordHistoryState.isLoadingMore) {
+            const res = await fetchRecordHistoryPage(nextPage);
+            if (recordHistoryState.requestID !== requestID) {
+                return;
+            }
+
+            recordHistoryState.items = recordHistoryState.items.concat(res.items || []);
+            renderRecordHistoryGrid(recordHistoryState.items);
+            updateRecordHistoryFilterSelection();
+            updateRecordHistoryStatus();
+
+            if (!res.hasNext) {
+                recordHistoryState.isLoadingMore = false;
+                updateRecordHistoryStatus();
+                return;
+            }
+
+            nextPage += 1;
+        }
+    }
+
+    async function loadRecordHistoryPage() {
+        const gridContainer = document.getElementById('record-history-grid');
+        if (!gridContainer) {
+            return;
+        }
+
+        recordHistoryState.requestID += 1;
+        const requestID = recordHistoryState.requestID;
+        recordHistoryState.items = [];
+        recordHistoryState.page = 1;
+        recordHistoryState.isLoadingMore = false;
+        renderRecordHistoryGrid([]);
+        setRecordHistoryGridMessage('Loading history...');
+        dialog_message.indicateBusy();
+
+        try {
+            const res = await fetchRecordHistoryPage(1);
+            if (recordHistoryState.requestID !== requestID) {
+                return;
+            }
+
+            recordHistoryState.items = res.items || [];
+            renderRecordHistoryGrid(recordHistoryState.items);
+            updateRecordHistoryFilterSelection();
+            recordHistoryState.isLoadingMore = res.hasNext;
+            updateRecordHistoryStatus();
+
+            if (res.hasNext) {
+                loadRemainingRecordHistoryPages(requestID, 2).catch(function(error) {
+                    if (recordHistoryState.requestID !== requestID) {
+                        return;
+                    }
+
+                    console.error('There was an error collecting the remaining history!', error);
+                    recordHistoryState.isLoadingMore = false;
+                    updateRecordHistoryStatus();
+                });
+            }
+        } catch (error) {
+            console.error('There was an error collecting the history!', error);
+            renderRecordHistoryGrid([]);
+            setRecordHistoryGridMessage('There was an error collecting the history.');
+        } finally {
+            dialog_message.indicateIdle();
+        }
+    }
+
+    function initializeRecordHistoryDialog() {
+        document.querySelectorAll('#record-history-filters .history-filter-input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                const historyType = input.dataset.historyType || 'workflow';
+                const nextTypes = recordHistoryState.types.filter(function(type) {
+                    return type !== historyType;
+                });
+
+                if (input.checked) {
+                    nextTypes.push(historyType);
+                }
+
+                if (nextTypes.length === 0) {
+                    input.checked = true;
+                    return;
+                }
+
+                recordHistoryState.types = ['workflow', 'notes', 'email'].filter(function(type) {
+                    return nextTypes.includes(type);
+                });
+                loadRecordHistoryPage();
+            });
+        });
+
+        updateRecordHistoryFilterSelection();
+        loadRecordHistoryPage();
+    }
+
+    function viewHistory() {
+        recordHistoryState.page = 1;
+        recordHistoryState.types = ['workflow'];
+        recordHistoryGrid = null;
+        recordHistoryGridColumnCount = 0;
+        dialog_message.setTitle('View History of Request ID#: <!--{$recordID|sanitize}-->');
+        dialog_message.setContent(buildRecordHistoryDialogContent());
+        dialog_message.show();
+        initializeRecordHistoryDialog();
     }
 
     function cancelRequest() {
@@ -809,7 +1263,8 @@ function doSubmit(recordID) {
     }
 
     function changeTitle() {
-        dialog.setContent('<label for="title">Title:</label><br><input type="text" id="title" style="width: 300px" name="title" value="<!--{$title|escape:'quotes'}-->" /><input type="hidden" id="CSRFToken" name="CSRFToken" value="<!--{$CSRFToken}-->" />');
+        dialog.setContent('<label for="title">Title:</label><br><input type="text" id="title" style="width: 300px" name="title" /><input type="hidden" id="CSRFToken" name="CSRFToken" value="<!--{$CSRFToken}-->" />');
+        document.getElementById('title').value = requestTitle;
 
         dialog.show();
         dialog.setSaveHandler(function() {
@@ -820,7 +1275,7 @@ function doSubmit(recordID) {
                 CSRFToken: '<!--{$CSRFToken}-->'},
                 success: function(res) {
                     if (res != null) {
-                        $('#requestTitle').empty().html(res);
+                        document.getElementById('requestTitle').textContent = res;
                     }
                     dialog.hide();
                 },
@@ -872,7 +1327,7 @@ function doSubmit(recordID) {
             }
         });
 
-        dialog.setTitle('Copy Request <!--{$title|escape:'quotes'}-->');
+        dialog.setTitle('Copy Request ' + requestTitle);
         dialog.show();
 
         dialog.indicateBusy();
@@ -957,7 +1412,7 @@ function doSubmit(recordID) {
             dialog.setContent('' +
                 '<div id="copy_request_error" style="display:none;margin:0.5rem 0;padding:0.5rem;background-color:#ffc;line-height:1.5"></div>' +
                 '<label for="title">Title:</label><br />'
-                + '<input id="title" name="title" type="text" value="<!--{$title|escape:'quotes'}-->" style="width:200px;"/><br /><br />'
+                + '<input id="title" name="title" type="text" style="width:200px;"/><br /><br />'
                 +
                 '<div id="serviceWrapper"><label for="service">Service:</label><br />' +
                 '<select class="chosen" id="service" name="service">' + serviceOptions + '</select><br /><br /></div>' +
@@ -967,6 +1422,7 @@ function doSubmit(recordID) {
                 pickAndChooseOptions +
                 '</fieldset><br /><br />'
             );
+            document.getElementById('title').value = requestTitle;
 
             dialog.indicateIdle();
 

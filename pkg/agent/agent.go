@@ -11,8 +11,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
+
+const ERROR_LLM_CONSTRAINT string = "LLM Constraint Error"
 
 type Agent struct {
 	authToken            string
@@ -43,7 +45,7 @@ func ParsePayload[T any](payload any) T {
 	return result
 }
 
-func (a Agent) ExecuteTask(task Task) {
+func (a Agent) ExecuteTask(task *Task) {
 	var records query.Response
 	var err error
 
@@ -93,38 +95,38 @@ loop:
 		case "annotation":
 			// no-op. for documentation purposes only
 		case "route":
-			a.route(&task, ParsePayload[RoutePayload](ins.Payload))
+			a.route(task, ParsePayload[RoutePayload](ins.Payload))
 
 		case "routeConditionalData":
-			a.routeConditionalData(&task, ParsePayload[RouteConditionalDataPayload](ins.Payload))
+			a.routeConditionalData(task, ParsePayload[RouteConditionalDataPayload](ins.Payload))
 
 		case "routeActionHistoryTally":
-			a.routeActionHistoryTally(&task, ParsePayload[RouteActionHistoryTallyPayload](ins.Payload))
+			a.routeActionHistoryTally(task, ParsePayload[RouteActionHistoryTallyPayload](ins.Payload))
 
 		case "holdForDuration":
-			a.holdForDuration(&task, ParsePayload[HoldForDurationPayload](ins.Payload))
+			a.holdForDuration(task, ParsePayload[HoldForDurationPayload](ins.Payload))
 
 		case "updateDataConditional":
-			a.updateDataConditional(&task, ParsePayload[UpdateDataConditionalPayload](ins.Payload))
+			a.updateDataConditional(task, ParsePayload[UpdateDataConditionalPayload](ins.Payload))
 
 		case "validateInitiatorIsLocalAdmin":
-			a.validateInitiatorIsLocalAdmin(&task, ParsePayload[ValidateInitiatorIsLocalAdmin](ins.Payload))
+			a.validateInitiatorIsLocalAdmin(task, ParsePayload[ValidateInitiatorIsLocalAdmin](ins.Payload))
 
 		// Instructions utilizing a LLM
 		case "routeLLM":
-			a.routeLLM(&task, ParsePayload[RouteLLMPayload](ins.Payload))
+			a.routeLLM(task, ParsePayload[RouteLLMPayload](ins.Payload))
 
 		case "updateDataLLMCategorization":
-			a.updateDataLLMCategorization(&task, ParsePayload[UpdateDataLLMCategorizationPayload](ins.Payload))
+			a.updateDataLLMCategorization(task, ParsePayload[UpdateDataLLMCategorizationPayload](ins.Payload))
 
 		case "updateDataLLMLabel":
-			a.updateDataLLMLabel(&task, ParsePayload[UpdateDataLLMLabelPayload](ins.Payload))
+			a.updateDataLLMLabel(task, ParsePayload[UpdateDataLLMLabelPayload](ins.Payload))
 
 		case "updateTitleLLMLabel":
-			a.updateTitleLLMLabel(&task, ParsePayload[UpdateTitleLLMLabelPayload](ins.Payload))
+			a.updateTitleLLMLabel(task, ParsePayload[UpdateTitleLLMLabelPayload](ins.Payload))
 
 		case "updateData4BLLM":
-			a.updateData4BLLM(&task, ParsePayload[UpdateData4BLLMPayload](ins.Payload))
+			a.updateData4BLLM(task, ParsePayload[UpdateData4BLLMPayload](ins.Payload))
 
 		default:
 			log.Println("Unsupported instruction type: ", ins.Type, "Task ID#", task.TaskID)
@@ -262,7 +264,7 @@ func (a Agent) FindTasks() ([]Task, error) {
 	return tasks, nil
 }
 
-func (a Agent) LogTask(task Task, taskDuration time.Duration) {
+func (a Agent) LogTask(task *Task, taskDuration time.Duration) {
 	currentTime := strconv.FormatInt(time.Now().Unix(), 10)
 
 	values := url.Values{}
@@ -295,4 +297,15 @@ func (a Agent) LogTask(task Task, taskDuration time.Duration) {
 	if err != nil {
 		log.Println("LogTask: Error logging task: ", err)
 	}
+}
+
+// RequestContextAmendment forwards the task to the local administrator,
+// preventing the task from being run again until the context has been updated
+func (a Agent) RequestContextAmendment(task Task, comment string) error {
+	err := a.TakeAction(`https://`+a.httpHost+`/platform/agent/`, task.TaskID, "2", "RequestContextAmendment", comment)
+	if err != nil {
+		return fmt.Errorf("RequestContextAmendment: %w", err)
+	}
+
+	return nil
 }

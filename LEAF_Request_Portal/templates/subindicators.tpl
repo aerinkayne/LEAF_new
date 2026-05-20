@@ -153,15 +153,17 @@
             <script>
             $(function() {
                 var indicator = $('#<!--{$indicator.indicatorID|strip_tags}-->');
-                if(XSSHelpers.containsTags(indicator.val(), ['<b>','<i>','<u>','<ol>','<li>','<br>','<p>','<td>'])) {
+                if(XSSHelpers.containsTags(indicator.val(), ['<b>','<i>','<u>','<ol>','<li>','<p>','<td>'])) {
                     useAdvancedEditor();
                 }
                 else {
-                	indicator.val(indicator.val().replace(/\<br\s?\/?>/g, "\n"));
+                	indicator.val(indicator.val().replace(/(?:\<br\s?\/?>)+\r?\n?/g, "\n"));
                     document.getElementById('<!--{$indicator.indicatorID|strip_tags}-->')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
                 }
                 function useAdvancedEditor() {
-                    indicator.val(XSSHelpers.stripTags(indicator.val(), ['<script>']));
+                    const currentValue = XSSHelpers.stripTags(indicator.val(), ['<script>']);
+                    const trumbowValue = currentValue.replace(/\n/g, '<br>');
+                    indicator.val(trumbowValue);
                     indicator.trumbowyg({
                         btns: ['bold', 'italic', 'underline', '|', 'unorderedList', 'orderedList', '|', 'justifyLeft', 'justifyCenter', 'justifyRight', 'fullscreen']
                     });

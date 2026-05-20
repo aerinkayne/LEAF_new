@@ -110,6 +110,7 @@ function addHeader(column) {
             }});
             break;
         case 'status':
+            filterData['stepType'] = 1;
             filterData['stepTitle'] = 1;
             filterData['lastStatus'] = 1;
             leafSearch.getLeafFormQuery().join('status');
@@ -118,12 +119,19 @@ function addHeader(column) {
                 indicatorID: 'status',
                 editable: false,
                 callback: function(data, blob) {
-                     var status = blob[data.recordID].stepTitle == null ? blob[data.recordID].lastStatus : 'Pending ' + blob[data.recordID].stepTitle;
-                     status = status == null ? 'Not Submitted' : status;
-                     if(blob[data.recordID].deleted > 0) {
-                         status += ', Cancelled';
-                     }
-                     document.querySelector(`#${data.cellContainerID}`).innerHTML = status;
+                    let status = blob[data.recordID].lastStatus;
+                    if(blob[data.recordID].stepTitle != null) {
+                        status = 'Pending ' + blob[data.recordID].stepTitle;
+                    }
+                    if(blob[data.recordID].stepType != null
+                        && blob[data.recordID].stepType == 'holding') {
+                        status = blob[data.recordID].stepTitle;
+                    }
+                    status = status == null ? 'Not Submitted' : status;
+                    if(blob[data.recordID].deleted > 0) {
+                        status += ', Cancelled';
+                    }
+                    document.querySelector(`#${data.cellContainerID}`).textContent = status;
             }});
             break;
         case 'initiator':
@@ -210,6 +218,7 @@ function addHeader(column) {
         case 'action_history':
             filterData['action_history.time'] = 1;
             filterData['action_history.comment'] = 1;
+            filterData['action_history.approverName'] = 1;
             leafSearch.getLeafFormQuery().join('action_history');
             headers.push({
                 name: 'Comment History',
@@ -217,14 +226,16 @@ function addHeader(column) {
                 editable: false,
                 callback: function(data, blob) {
                      var buffer = '<table style="min-width: 300px">';
-                     var now = new Date();
 
                      for(let i in blob[data.recordID].action_history) {
-                         var date = new Date(blob[data.recordID].action_history[i]['time'] * 1000);
-                         var formattedDate = date.toLocaleDateString();
+                         let date = new Date(blob[data.recordID].action_history[i]['time'] * 1000);
+                         let formattedDate = date.toLocaleDateString();
+                         let approverName = scrubHTML(blob[data.recordID].action_history[i]['approverName']);
+                         approverName = approverName.trim() === '' ? 'Unknown' : approverName;
+                         let comment = scrubHTML(blob[data.recordID].action_history[i]['comment']);
                          if(blob[data.recordID].action_history[i]['comment'] != '') {
                              buffer += '<tr><td style="border-right: 1px solid black; padding-right: 4px; text-align: right">'
-                                + formattedDate + delim + '</td><td style="padding-left: 4px">' + blob[data.recordID].action_history[i]['comment'] + '.</td>'
+                                + formattedDate + delim + '</td><td style="padding-left: 4px"><strong>' + approverName + ':</strong> ' + comment + '.</td>'
                                 + delimLF + '</tr>';
                          }
                      }
@@ -828,6 +839,8 @@ function showJSONendpoint() {
                            + '<select id="format">'
                            + '<option value="json">JSON</option>'
                            + '<option value="htmltable">HTML Table</option>'
+                           + '<option value="json-eav">JSON-EAV</option>'
+                           + '<option value="json-eav-labels">JSON-EAV with Short Labels</option>'
                            + '<option value="jsonp">JSON-P</option>'
                            + '<option value="csv">CSV</option>'
                            + '<option value="xml">XML</option>'
@@ -845,12 +858,14 @@ function showJSONendpoint() {
                            + '</fieldset>');
 
     $('#msCompatMode').on('click', function() {
+        document.querySelector('#format').value = 'json-eav';
+        setExportFormat();
         $('#shortenLink').click();
 
     });
 
     function setExportFormat() {
-        if($('#shortenLink').css('display') === 'none') {
+        if(document.querySelector('#exportPath').innerHTML.indexOf('?') == -1) {
             $('#exportFormat').html('?');
         }
         else {
@@ -879,8 +894,13 @@ function showJSONendpoint() {
                 break;
             default:
                 document.querySelector('#exportPath').style.display = 'inline';
-                $('#exportFormat').append('format=' + $('#format').val());
-                $("#formatStatus").show().text("Format changed to " + $('#format').val());
+                const f = $('#format').val();
+                if(f === 'json-eav-labels') {
+                    $('#exportFormat').append('format=json-eav&useLabels');
+                } else {
+                    $('#exportFormat').append('format=' + f);
+                }
+                $("#formatStatus").show().text("Format changed to " + f);
                 $("#formatStatus").fadeOut(3000);
                 break;
         }

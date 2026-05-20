@@ -339,6 +339,8 @@ var LeafFormSearch = function (containerID) {
 
     /**
      * @memberOf LeafFormSearch
+     * 
+     * setSearchFunc assigns a search function, which should return a Promise
      */
     function setSearchFunc(func) {
         searchFunc = func;
@@ -378,6 +380,9 @@ var LeafFormSearch = function (containerID) {
                 }
 
                 currRequest = search(txt);
+                if(currRequest != undefined && currRequest.then != undefined) {
+                    currRequest.then(() => { showNotBusy(); })
+                }
             } else if (txt == "") {
                 if (txt != q) {
                     search("");
@@ -385,8 +390,6 @@ var LeafFormSearch = function (containerID) {
                 q = txt;
                 $("#" + this.prefixID + "_result").html("");
                 numResults = 0;
-                showNotBusy();
-            } else {
                 showNotBusy();
             }
         }
@@ -806,7 +809,7 @@ var LeafFormSearch = function (containerID) {
                         for (var i in res) {
                             services +=
                                 '<option value="' +
-                                res[i].groupID +
+                                scrubHTML(res[i].groupID) +
                                 '">' +
                                 scrubHTML(res[i].groupTitle) +
                                 "</option>";
@@ -1020,7 +1023,8 @@ var LeafFormSearch = function (containerID) {
                                     <option value="submitted">Submitted</option>
                                     <option value="deleted">Cancelled</option>
                                     <option value="resolved" selected>Resolved</option>
-                                    <option value="actionable">Actionable by me</option>`;
+                                    <option value="actionable">Actionable by me</option>
+                                    <option value="holding">On Hold</option>`;
                 //categories += '<option value="destruction">Scheduled for Destruction</option>';
                 for (let i in allStepsData) {
                     categories += `<option value="${allStepsData[i].stepID}">${scrubHTML(allStepsData[i].description)}: ${scrubHTML(allStepsData[i].stepTitle)}</option>`;

@@ -130,6 +130,7 @@ switch ($action) {
     case 'gethistory':
         $t_form = getSmarty();
         $itemID = isset($_GET['itemID']) ? (int)$_GET['itemID'] : 0;
+        $categoryID = isset($_GET['categoryID']) ? (int)$_GET['categoryID'] : 3;
         $tz = isset($_GET['tz']) ? $_GET['tz'] : null;
 
         if($tz == null){
@@ -145,7 +146,7 @@ switch ($action) {
 
         if ($itemID != 0)
         {
-            $resHistory = $type->getHistory($itemID);
+            $resHistory = $type->getHistory($itemID,$categoryID);
 
             $t_form->assign('dataType', $type->getDataTableDescription());
             $t_form->assign('dataID', $itemID);

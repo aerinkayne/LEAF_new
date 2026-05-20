@@ -73,7 +73,7 @@ switch ($action) {
             {
                 $o_login = $t_login->fetch('login.tpl');
 
-                $powerQueryURL = "https://" . AUTH_URL . "/report_auth.php?r=";
+                $powerQueryURL = "https://" . AUTH_URL . "/report";
 
                 $t_form = new \Smarty;
                 $t_form->left_delimiter = '<!--{';

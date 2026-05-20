@@ -175,6 +175,11 @@ server {
     root /var/www/html;
     index index.php index.html index.htm;
 
+    gzip on;
+    gzip_min_length 1024;
+    gzip_comp_level 6;
+    gzip_types text/html text/plain text/css application/json application/javascript text/xml text/javascript image/svg text/csv;
+
     # if slashes appear in the uri, we want to remove them.
     if ($request_uri ~ "//") {
         return 301 $uri$is_args$args;
@@ -303,6 +308,9 @@ server {
         proxy_buffers 32 8k;
         proxy_busy_buffers_size 64k;
 
+        gzip on;
+        gzip_types application/json text/plain text/csv;
+
         error_page 306 = @transfer_error;
     }
 
@@ -327,6 +335,9 @@ server {
         proxy_buffer_size 16k;
         proxy_buffers 32 8k;
         proxy_busy_buffers_size 64k;
+
+        gzip on;
+        gzip_types application/json text/plain text/csv;
     }
 
 }

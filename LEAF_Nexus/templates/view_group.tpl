@@ -40,7 +40,7 @@
         <div onkeydown="triggerClickViewOrgchart(event)" role="button" id="view_orgchart"><a id="view_orgchart_link" href="?a=navigator&amp;rootID=<!--{$groupLeader|sanitize}-->"></a><img src="dynicons/?img=preferences-system-windows.svg&amp;w=32" style="vertical-align: middle" alt="" title="View Org Chart" /> View in Org Chart</div>
         <br />
         <!--{/if}-->
-        <button class="options" onclick="editGroupName()" style="width: 100%"><img src="dynicons/?img=edit-select-all.svg&amp;w=32" style="vertical-align: middle" alt="" title="Edit" /> Edit Group Name</button>
+        <!--{if $groupID < 2 || $groupID > 10}--><button class="options" onclick="editGroupName()" style="width: 100%"><img src="dynicons/?img=edit-select-all.svg&amp;w=32" style="vertical-align: middle" alt="" title="Edit" /> Edit Group Name</button><!--{else}--><div class="options" style="width: 100%; cursor: default; opacity: 0.65;"><img src="dynicons/?img=edit-select-all.svg&amp;w=32" style="vertical-align: middle" alt="" title="Protected" /> Group Name Protected</div><!--{/if}-->
         <button class="options" id="button_addEmployeePosition" onclick="addEmployeePosition()" style="width: 100%"><img src="dynicons/?img=list-add.svg&amp;w=32" style="vertical-align: middle" alt="" title="Add Employee/Position" /> Add Employee/Position</button>
         <button class="options" onclick="viewHistory()"><img src="dynicons/?img=appointment.svg&amp;w=32" alt="" title="View History" style="vertical-align: middle"> View History</button>
         <br />
@@ -168,7 +168,13 @@ function editGroupName() {
             	abbreviatedTitle: $('#abrinputtitle').val(),
             	CSRFToken: '<!--{$CSRFToken}-->'},
             success: function(response) {
-                window.location.reload();
+                if (response === true || response === 1 || response === '1') {
+                    window.location.reload();
+                    return;
+                }
+
+                alert(response);
+                dialog.indicateIdle();
             },
             cache: false
         });
@@ -572,15 +578,13 @@ $(function() {
         },
         cache: false
     });
-
-    <!--{if $groupID >= 2 && $groupID <= 10}-->
+    <!--{if $groupID >= 2 && $groupID <= 10 && $groupID != 4}-->
     alert('This is a special group for internal use. Do not modify.');
     setTimeout(function () {
       $("button.ui-dialog-titlebar-close").eq(1).focus();
     }, 10);
 
     <!--{/if}-->
-
     dialog = new dialogController('xhrDialog', 'xhr', 'loadIndicator', 'button_save', 'button_cancelchange');
     confirm_dialog = new dialogController('confirm_xhrDialog', 'confirm_xhr', 'confirm_loadIndicator', 'confirm_button_save', 'confirm_button_cancelchange');
     dialog_message = new dialogController('genericDialog', 'genericDialogxhr', 'genericDialogloadIndicator', 'genericDialogbutton_save', 'genericDialogbutton_cancelchange');

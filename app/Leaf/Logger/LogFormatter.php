@@ -7,6 +7,7 @@ use App\Leaf\Logger\Formatters\EmailTemplateFormatter;
 use App\Leaf\Logger\Formatters\FormatOptions;
 use App\Leaf\Logger\Formatters\FormFormatter;
 use App\Leaf\Logger\Formatters\GroupFormatter;
+use App\Leaf\Logger\Formatters\PostitionFormatter;
 use App\Leaf\Logger\Formatters\LoggableTypes;
 use App\Leaf\Logger\Formatters\PortalGroupFormatter;
 use App\Leaf\Logger\Formatters\PrimaryAdminFormatter;
@@ -19,6 +20,7 @@ class LogFormatter
 {
     const formatters = array(
         LoggableTypes::GROUP => GroupFormatter::TEMPLATES,
+        LoggableTypes::POSITION => PostitionFormatter::TEMPLATES,
         LoggableTypes::SERVICE_CHIEF => ServiceChiefFormatter::TEMPLATES,
         LoggableTypes::FORM => FormFormatter::TEMPLATES,
         LoggableTypes::PORTAL_GROUP => PortalGroupFormatter::TEMPLATES,

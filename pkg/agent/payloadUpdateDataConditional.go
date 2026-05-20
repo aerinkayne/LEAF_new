@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 type UpdateDataConditionalPayload struct {

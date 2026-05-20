@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/department-of-veterans-affairs/LEAF/pkg/form/query"
+	"va.ghe.com/software/LEAF/pkg/form/query"
 )
 
 // TestRouteConditionalData verifies that routeConditionalData calls TakeAction only for
