@@ -400,6 +400,7 @@ switch ($action) {
            {
                $t_form->assign('LEAF_DOMAIN', LEAF_DOMAIN);
                $t_form->assign('app_js_path', APP_JS_PATH);
+               $t_form->assign('libsPath', LEAF_DOMAIN.'app/libs/');
 
                $main->assign('javascripts', array(
                 APP_JS_PATH . '/dompurify/dompurify.min.js',

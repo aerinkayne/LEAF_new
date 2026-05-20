@@ -14,6 +14,10 @@
     text-align:left;
     margin-bottom:1rem;
 }
+#menu .buttonNorm > img {
+    width: 30px;
+    height: 30px;
+}
 #menu .buttonNorm:hover, #menu .buttonNorm:focus, #menu .buttonNorm:active, #menu .searchfilter.active {
     color: white;
     background-color: #2372b0;
@@ -63,7 +67,17 @@ function showPreview(recordID) {
 }
 
 function applyFilter(search, btnEl) {
-    const filters = [ '', 'Administrative', 'Human Resources', 'Information Technology', 'Logistics', 'Fiscal' ];
+    const filters = [
+        '',
+        'Administrative',
+        'Clinic Profile',
+        'Fiscal',
+        'Health Informatics',
+        'Human Resources',
+        'Information Technology',
+        'Logistics',
+        'Research',
+    ];
     const isFilter = filters.some(f => f === search);
     if(isFilter === true && filter_id !== search) {
         filter_id = search;
@@ -199,34 +213,46 @@ $(function() {
     </h2>
     <div id="menu" style="float: left; width: 230px">
         <span style="position: absolute; color: transparent" aria-atomic="true" aria-live="assertive" id="filterStatus" role="status"></span>
-        <a class="buttonNorm" href="?a=form_vue" style="display: inherit;text-decoration: none" id="backToForm"><img aria-hidden="true" src="../dynicons/?img=system-file-manager.svg&amp;w=32" alt="" title="My Forms"> My Forms</a>
-        <a class="buttonNorm" href="<!--{$LEAF_DOMAIN}-->LEAF/library/?a=newform" style="display: inherit;text-decoration: none"><img aria-hidden="true" src="../dynicons/?img=list-add.svg&amp;w=32" alt="" title="Contribute my Form"> Contribute my Form</a>
+        <a class="buttonNorm" href="?a=form_vue" style="display: inherit;text-decoration: none" id="backToForm"><img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/system-file-manager.svg" alt="" title="My Forms"> My Forms</a>
+        <a class="buttonNorm" href="<!--{$LEAF_DOMAIN}-->LEAF/library/?a=newform" style="display: inherit;text-decoration: none"><img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/list-add.svg" alt="" title="Contribute my Form"> Contribute my Form</a>
 
         <div class="leaf-marginBot-halfRem">Filter by Business Lines:</div>
         <button type="button" class="buttonNorm searchfilter active" onclick="applyFilter('', this)">
-            <img aria-hidden="true" src="../dynicons/?img=Accessories-dictionary.svg&amp;w=32" alt="" title="All Business Lines">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/Accessories-dictionary.svg" alt="" title="All Business Lines">
             All Business Lines
         </button>
 
         <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Administrative', this)">
-            <img aria-hidden="true" src="../dynicons/?img=applications-office.svg&amp;w=32" alt="" title="Administrative">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/applications-office.svg" alt="" title="Administrative">
             Administrative
         </button>
+        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Clinic Profile', this)">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/edit-paste.svg" alt="" title="Clinic Profile">
+            Clinic Profile
+        </button>
+        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Fiscal', this)">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/x-office-spreadsheet.svg" alt="" title="Fiscal">
+            Fiscal
+        </button>
+        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Health Informatics', this)">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/x-office-presentation.svg" alt="" title="Health Informatics">
+            Health Informatics
+        </button>
         <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Human Resources', this)">
-            <img aria-hidden="true" src="../dynicons/?img=system-users.svg&amp;w=32" alt="" title="Human Resources">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/system-users.svg" alt="" title="Human Resources">
             Human Resources
         </button>
         <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Information Technology', this)">
-            <img aria-hidden="true" src="../dynicons/?img=network-idle.svg&amp;w=32" alt="" title="Information Technology">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/network-idle.svg" alt="" title="Information Technology">
             Information Technology
         </button>
         <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Logistics', this)">
-            <img aria-hidden="true" src="../dynicons/?img=package-x-generic.svg&amp;w=32" alt="" title="Logistics">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/package-x-generic.svg" alt="" title="Logistics">
             Logistics
         </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Fiscal', this)">
-            <img aria-hidden="true" src="../dynicons/?img=x-office-spreadsheet.svg&amp;w=32" alt="" title="Fiscal">
-            Fiscal
+        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Research', this)">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/application-x-executable.svg" alt="" title="Research">
+            Research
         </button>
     </div>
     <div id="formEditor_content" style="margin-left: 238px; padding-left: 8px">
