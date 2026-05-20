@@ -5,6 +5,8 @@
         <button type="button" class="options" onclick="editTitle()"><img src="dynicons/?img=edit-select-all.svg&amp;w=32" style="vertical-align: middle" alt="" title="Edit Title" /> Edit Title</button>
         <button type="button" class="options" onclick="changeSupervisor()"><img src="dynicons/?img=system-users.svg&amp;w=32" style="vertical-align: middle" alt="" title="Change Supervisor" /> Change Supervisor</button>
         <button type="button" class="options" onclick="window.location='mailto:?subject=FW:%20Org.%20Chart%20-%20&amp;body=Organizational%20Chart%20URL:%20<!--{if $smarty.server.HTTPS == on}-->https<!--{else}-->http<!--{/if}-->://<!--{$smarty.server.SERVER_NAME}--><!--{$smarty.server.REQUEST_URI|escape:'url'}-->%0A%0A'"><img src="dynicons/?img=mail-forward.svg&amp;w=32" style="vertical-align: middle" alt="" title="Forward as Email" /> Forward as Email</button>
+        <button class="options" onclick="viewHistory()"><img src="dynicons/?img=appointment.svg&amp;w=32" alt="" title="View History" style="vertical-align: middle"> View History</button>
+        <br />
         <br />
         <button type="button" class="options" onclick="confirmRemove()"><img src="dynicons/?img=process-stop.svg&amp;w=16" style="vertical-align: middle" alt="" title="Delete Position" /> Delete Position</button>
     </div>
@@ -125,6 +127,7 @@
 
 <!--{include file="site_elements/generic_xhrDialog.tpl"}-->
 <!--{include file="site_elements/generic_confirm_xhrDialog.tpl"}-->
+<!--{include file="site_elements/generic_dialog.tpl"}-->
 <div id="start_requestxhrDialog" style="visibility: hidden">
 <form id="start_requestrecord" enctype="multipart/form-data" action="javascript:void(0);">
     <div>
@@ -142,7 +145,6 @@
 <div id="orgchartForm"></div>
 
 <script type="text/javascript">
-/* <![CDATA[ */
 
 function assocEmployeePosition(empUID) {
     $.ajax({
@@ -157,6 +159,7 @@ function assocEmployeePosition(empUID) {
         cache: false
     });
 }
+
 
 function addEmployee() {
     dialog.setContent('Employee Search: <div id="employeeSelector"></div>\
@@ -385,6 +388,30 @@ function confirmRemove() {
     confirm_dialog.show();
 }
 
+var tz = '<!--{$timeZone}-->';
+
+function viewHistory(){
+    dialog_message.setContent('');
+    dialog_message.setTitle('Access Group History');
+	dialog_message.show();
+	dialog_message.indicateBusy();
+
+    $.ajax({
+        type: 'GET',
+        url: 'ajaxIndex.php?a=gethistory&categoryID=2&itemID=<!--{$positionID}-->'+'&tz='+tz,
+        dataType: 'text',
+        success: function(res) {
+            dialog_message.setContent(res);
+            dialog_message.indicateIdle();
+
+        },
+        cache: false
+    });
+
+                dialog_message.show();
+
+}
+
 <!--{include file="site_elements/genericJS_toolbarAlignment.tpl"}-->
 
 var dialog;
@@ -450,7 +477,7 @@ $(function() {
     dialog = new dialogController('xhrDialog', 'xhr', 'loadIndicator', 'button_save', 'button_cancelchange');
    	start_request_dialog = new dialogController('start_requestxhrDialog', 'start_requestxhr', 'start_requestloadIndicator', 'start_requestbutton_save', 'start_requestbutton_cancelchange');
     confirm_dialog = new dialogController('confirm_xhrDialog', 'confirm_xhr', 'confirm_loadIndicator', 'confirm_button_save', 'confirm_button_cancelchange');
+    dialog_message = new dialogController('genericDialog', 'genericDialogxhr', 'genericDialogloadIndicator', 'genericDialogbutton_save', 'genericDialogbutton_cancelchange');
 });
 
-/* ]]> */
 </script>

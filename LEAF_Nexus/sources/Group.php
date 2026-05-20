@@ -17,6 +17,9 @@ use App\Leaf\Logger\LogItem;
 
 class Group extends Data
 {
+    private const RESERVED_TITLE_GROUP_ID_MIN = 2;
+    private const RESERVED_TITLE_GROUP_ID_MAX = 10;
+
     protected $dataTable = 'group_data';
 
     protected $dataHistoryTable = 'group_data_history';
@@ -295,6 +298,12 @@ class Group extends Data
         return isset($res[0]['groupTitle']) ? $res[0]['groupTitle'] : false;
     }
 
+    public function isReservedTitleGroup(int $groupID): bool
+    {
+        return $groupID >= self::RESERVED_TITLE_GROUP_ID_MIN
+            && $groupID <= self::RESERVED_TITLE_GROUP_ID_MAX;
+    }
+
     /**
      * Edit an existing group's title
      * @param int $groupID
@@ -307,10 +316,13 @@ class Group extends Data
         {
             throw new Exception('invalid group');
         }
+        $groupID = (int)$groupID;
+        if ($this->isReservedTitleGroup($groupID))
+        {
+            throw new Exception('Cannot edit reserved system groups.');
+        }
         $privs = $this->getUserPrivileges($groupID);
-        // Don't allow special reserved groups (1-10) to be edited
-        if ($privs[$groupID]['write'] == 0
-            && $groupID <= 3)
+        if ($privs[$groupID]['write'] == 0)
         {
             throw new Exception('Access denied');
         }

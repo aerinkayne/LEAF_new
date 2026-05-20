@@ -41,9 +41,12 @@
             </span>
             <!--{$indicator.htmlPrint}-->
             <script>
-                if(typeof enableUserContentLinks === 'function') {
+                {
                     const element = document.getElementById("data_<!--{$indicator.indicatorID}-->_<!--{$indicator.series}-->");
-                    enableUserContentLinks(element);
+                    element.innerHTML = element.innerHTML.replace(/(?:\<br\s?\/?>)+\r?\n?/g, '<br />');
+                    if(typeof enableUserContentLinks === 'function') {
+                        enableUserContentLinks(element);
+                    }
                 }
             </script>
         <!--{/if}-->

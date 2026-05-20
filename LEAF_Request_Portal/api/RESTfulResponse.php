@@ -142,6 +142,12 @@ abstract class RESTfulResponse
                 $return_value = "{$callBackName}(" . json_encode($out) . ')';
 
                 break;
+            case 'json-eav':
+                header('Content-type: application/json');
+                
+                $return_value = json_encode($this->convertToEAV($out));
+
+                break;
             case 'xml':
                 header('Content-type: text/xml; charset=utf-8');
                 header('X-Content-Type-Options: nosniff');
@@ -740,5 +746,96 @@ abstract class RESTfulResponse
         }
 
         return $data;
+    }
+
+    // convertToEAV simplifies integration with systems that expect:
+    // - a list containing entities (typically recordID), attributes, and values.
+    // - ISO8601 formatted timestamps instead of Unix time
+    // Note:
+    // - userMetadata content is merged with its parent. The attribute names are prefixed with userMetadata_*
+    // - The user-provided data schema under the "s1" property is merged into its parent structure, and the first letter 
+    //   of the keys are capitalized to avoid collision with standard keys
+    private function convertToEAV(array|string|null $data): array {
+        $out = array();
+
+        if(!is_array($data)) {
+            return $out;
+        }
+
+        // handle list of records
+        foreach($data as $recordID => $content) {
+            if(is_array($content)) {
+                // handle record properties
+                foreach($content as $prop => $val) {
+                    if($prop == 'date' || $prop == 'submitted') {
+                        $val = date('c', $val);
+                    }
+
+                    if($prop == 'userMetadata') {
+                        $out[] = array('id' => $recordID, 'column' => 'userMetadata_email', 'value' => $val['email']);
+                        $out[] = array('id' => $recordID, 'column' => 'userMetadata_lastName', 'value' => $val['lastName']);
+                        $out[] = array('id' => $recordID, 'column' => 'userMetadata_userName', 'value' => $val['userName']);
+                        $out[] = array('id' => $recordID, 'column' => 'userMetadata_firstName', 'value' => $val['firstName']);
+                        $out[] = array('id' => $recordID, 'column' => 'userMetadata_middleName', 'value' => $val['middleName']);
+                    }
+                    else if($prop == 's1') {
+                        // handle "s1" structure
+                        foreach($val as $nestedKey => $nestedContent) {
+                            if(strpos($nestedKey, '_timestamp') !== false) {
+                                $nestedContent = date('c', $nestedContent);
+                            }
+                            if(strpos($nestedKey, '_gridInput') !== false) {
+                                $tOut = [];
+                                foreach($nestedContent['cells'] as $gridIdx => $gridArray) {
+                                    foreach($gridArray as $gridColIdx => $gridVal) {
+                                        $tOut[] = array('id' => $gridIdx, 'column' => $nestedContent['names'][$gridColIdx], 'value' => $gridVal);
+                                    }
+                                }
+                                $nestedContent = $tOut;
+                            }
+                            $out[] = array('id' => $recordID, 'column' => ucfirst($nestedKey), 'value' => $nestedContent);
+                        }
+                    }
+                    else if(is_array($val) && !array_is_list($val)) {
+                        // handle non-list nested properties
+                        foreach($val as $nestedKey => $nestedContent) {
+                            if($nestedKey == 'time' || $nestedKey == 'fulfillmentTime') {
+                                $val[$nestedKey] = date('c', $nestedContent);
+                            }
+                            if(is_array($nestedContent)) {
+                                foreach($nestedContent as $nestedKey2 => $nestedContent2) {
+                                    if($nestedKey2 == 'time') {
+                                        $val[$nestedKey][$nestedKey2] = date('c', $nestedContent2);
+                                    }
+                                }
+                            }
+                        }
+                        $out[] = array('id' => $recordID, 'column' => $prop, 'value' => $val);
+                    }
+                    else if(is_array($val) && array_is_list($val)) {
+                        // handle nested properties in lists
+                        foreach($val as $nestedKey => $nestedContent) {
+                            if(isset($nestedContent['time'])) {
+                                $val[$nestedKey]['time'] = date('c', $nestedContent['time']);
+                            }
+                            if(isset($nestedContent['userMetadata'])) {
+                                $val[$nestedKey]['userMetadata_email'] = $nestedContent['userMetadata']['email'];
+                                $val[$nestedKey]['userMetadata_lastName'] = $nestedContent['userMetadata']['lastName'];
+                                $val[$nestedKey]['userMetadata_userName'] = $nestedContent['userMetadata']['userName'];
+                                $val[$nestedKey]['userMetadata_firstName'] = $nestedContent['userMetadata']['firstName'];
+                                $val[$nestedKey]['userMetadata_middleName'] = $nestedContent['userMetadata']['middleName'];
+                                unset($val[$nestedKey]['userMetadata']);
+                            }
+                        }
+                        $out[] = array('id' => $recordID, 'column' => $prop, 'value' => $val);
+                    }
+                    else {
+                        $out[] = array('id' => $recordID, 'column' => $prop, 'value' => $val);
+                    }
+                }
+            }
+        }
+
+        return $out;
     }
 }

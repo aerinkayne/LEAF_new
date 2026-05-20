@@ -40,24 +40,9 @@ jobs:
           php-version: '8.2'
           tools: phpstan, psalm
 
-      - name: Create PHPStan Config
+      - name: Validate PHPStan Config
         run: |
-          cat > phpstan.neon << 'EOF'
-          parameters:
-              level: 5
-              phpVersion: 80200
-              paths:
-                  - LEAF_Nexus
-                  - LEAF_Request_Portal
-                  - app
-                  - libs
-              excludePaths:
-                  - */TEMPLATE_*
-                  - */vendor/*
-                  - */node_modules/*
-                  - */.git/*
-              reportUnmatchedIgnoredErrors: false
-          EOF
+          test -f phpstan.neon
 
       - name: Run PHPStan
         continue-on-error: true
@@ -69,32 +54,9 @@ jobs:
             --no-progress \
             > reports/phpstan-report.json || true
 
-      - name: Create Psalm Config
+      - name: Validate Psalm Config
         run: |
-          cat > psalm.xml << 'EOF'
-          <?xml version="1.0"?>
-          <psalm
-              errorLevel="5"
-              resolveFromConfigFile="true"
-              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-              xmlns="https://getpsalm.org/schema/config"
-              xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
-              findUnusedBaselineEntry="false"
-              findUnusedCode="false"
-          >
-              <projectFiles>
-                  <directory name="LEAF_Nexus" />
-                  <directory name="LEAF_Request_Portal" />
-                  <directory name="app" />
-                  <directory name="libs" />
-                  <ignoreFiles>
-                      <file name="**/TEMPLATE_*" />
-                      <directory name="vendor" />
-                      <directory name="node_modules" />
-                  </ignoreFiles>
-              </projectFiles>
-          </psalm>
-          EOF
+          test -f psalm.xml
 
       - name: Run Psalm
         continue-on-error: true
