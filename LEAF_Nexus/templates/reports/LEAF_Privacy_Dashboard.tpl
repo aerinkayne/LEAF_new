@@ -91,7 +91,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Call API to fetch site certification data
-    fetch('./api/privacy/sites', {
+    fetch('./api/platform/portal', {
         method: 'GET',
         headers: {
             'Accept': 'application/json'
@@ -110,15 +110,19 @@ document.addEventListener('DOMContentLoaded', function() {
         var pendingTbody = document.getElementById('privacy-pending-sites-tbody');
         var certifiedTbody = document.getElementById('privacy-certified-sites-tbody');
 
-        if (data.error) {
-            errorDiv.textContent = data.error;
+        if (!Array.isArray(data)) {
+            errorDiv.textContent = typeof data === 'string' ? data : 'Unexpected API response format.';
             errorDiv.style.display = 'block';
             loadingDiv.style.display = 'none';
             return;
         }
 
-        var pendingSites = Array.isArray(data.pendingSites) ? data.pendingSites : [];
-        var certifiedSites = Array.isArray(data.certifiedSites) ? data.certifiedSites : [];
+        var pendingSites = data.filter(function(site) {
+            return site && site.certified !== true;
+        });
+        var certifiedSites = data.filter(function(site) {
+            return site && site.certified === true;
+        });
 
         renderPendingRows(pendingTbody, pendingSites);
         renderCertifiedRows(certifiedTbody, certifiedSites);

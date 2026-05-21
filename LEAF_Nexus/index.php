@@ -565,13 +565,16 @@ switch ($action) {
             APP_JS_PATH . '/dompurify/dompurify.min.js',
         ));
 
-        if ($oc_login->isPrivacyOfficer())
+        $memberships = $oc_login->getMembership();
+        $isAdmin = isset($memberships['groupID'][1]);
+
+        if ($oc_login->isPrivacyOfficer() || $isAdmin)
         {
             $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));
         }
         else
         {
-            $main->assign('body', 'You require Privacy Officer access to view this section.');
+            $main->assign('body', 'You require Privacy Officer or System Administrator access to view this section.');
         }
 
         $tabText = 'Privacy Dashboard';
