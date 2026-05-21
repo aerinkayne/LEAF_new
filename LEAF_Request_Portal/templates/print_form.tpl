@@ -117,13 +117,11 @@
     <div id="category_list">
         <h1>Internal Use</h1>
         <button class="IUbutton"
-            onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=printview&amp;recordID=<!--{$recordID|strip_tags}-->'); "
-            style="vertical-align: middle; background-image: url(dynicons/?img=text-x-generic.svg&amp;w=16); background-repeat: no-repeat; background-position: left; text-align: left; text-indent: 20px;">
+            onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=printview&amp;recordID=<!--{$recordID|strip_tags}-->');">
             Main Request</button>
         <!--{section name=i loop=$childforms}-->
             <button class="IUbutton"
-                onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=internalonlyview&amp;recordID=<!--{$recordID|strip_tags}-->&amp;childCategoryID=<!--{$childforms[i].childCategoryID|strip_tags}-->');"
-                style="vertical-align: middle; background-image: url(dynicons/?img=text-x-generic.svg&amp;w=16); background-repeat: no-repeat; background-position: left; text-align: center">
+                onclick="scrollPage('formcontent');openContent('ajaxIndex.php?a=internalonlyview&amp;recordID=<!--{$recordID|strip_tags}-->&amp;childCategoryID=<!--{$childforms[i].childCategoryID|strip_tags}-->');">
                 <!--{$childforms[i].childCategoryName|sanitize}-->
             </button>
         <!--{/section}-->
@@ -214,6 +212,7 @@ let currIndicatorID;
 let currSeries;
 var recordID = <!--{$recordID|strip_tags}-->;
 var serviceID = <!--{$serviceID|strip_tags}-->;
+const requestTitle = <!--{$title|json_encode}-->;
 let CSRFToken = '<!--{$CSRFToken}-->';
 let formPrintConditions = {};
 
@@ -1264,7 +1263,8 @@ function doSubmit(recordID) {
     }
 
     function changeTitle() {
-        dialog.setContent('<label for="title">Title:</label><br><input type="text" id="title" style="width: 300px" name="title" value="<!--{$title|escape:'quotes'}-->" /><input type="hidden" id="CSRFToken" name="CSRFToken" value="<!--{$CSRFToken}-->" />');
+        dialog.setContent('<label for="title">Title:</label><br><input type="text" id="title" style="width: 300px" name="title" /><input type="hidden" id="CSRFToken" name="CSRFToken" value="<!--{$CSRFToken}-->" />');
+        document.getElementById('title').value = requestTitle;
 
         dialog.show();
         dialog.setSaveHandler(function() {
@@ -1275,7 +1275,7 @@ function doSubmit(recordID) {
                 CSRFToken: '<!--{$CSRFToken}-->'},
                 success: function(res) {
                     if (res != null) {
-                        $('#requestTitle').empty().html(res);
+                        document.getElementById('requestTitle').textContent = res;
                     }
                     dialog.hide();
                 },
@@ -1327,7 +1327,7 @@ function doSubmit(recordID) {
             }
         });
 
-        dialog.setTitle('Copy Request <!--{$title|escape:'quotes'}-->');
+        dialog.setTitle('Copy Request ' + requestTitle);
         dialog.show();
 
         dialog.indicateBusy();
@@ -1412,7 +1412,7 @@ function doSubmit(recordID) {
             dialog.setContent('' +
                 '<div id="copy_request_error" style="display:none;margin:0.5rem 0;padding:0.5rem;background-color:#ffc;line-height:1.5"></div>' +
                 '<label for="title">Title:</label><br />'
-                + '<input id="title" name="title" type="text" value="<!--{$title|escape:'quotes'}-->" style="width:200px;"/><br /><br />'
+                + '<input id="title" name="title" type="text" style="width:200px;"/><br /><br />'
                 +
                 '<div id="serviceWrapper"><label for="service">Service:</label><br />' +
                 '<select class="chosen" id="service" name="service">' + serviceOptions + '</select><br /><br /></div>' +
@@ -1422,6 +1422,7 @@ function doSubmit(recordID) {
                 pickAndChooseOptions +
                 '</fieldset><br /><br />'
             );
+            document.getElementById('title').value = requestTitle;
 
             dialog.indicateIdle();
 

@@ -1,0 +1,32 @@
+{
+  "name": "department-of-veterans-affairs/leaf",
+  "description": "LEAF request portal and Nexus application",
+  "type": "project",
+  "license": "CC0-1.0",
+  "autoload": {
+    "psr-4": {
+      "App\\Leaf\\": "app/Leaf/",
+      "Portal\\": [
+        "LEAF_Request_Portal/",
+        "LEAF_Request_Portal/api/",
+        "LEAF_Request_Portal/api/controllers/",
+        "LEAF_Request_Portal/sources/",
+        "LEAF_Request_Portal/scripts/events/"
+      ],
+      "Orgchart\\": [
+        "LEAF_Nexus/",
+        "LEAF_Nexus/api/",
+        "LEAF_Nexus/api/controllers/",
+        "LEAF_Nexus/sources/"
+      ],
+      "Leaf\\": [
+        "libs/logger/",
+        "libs/logger/formatters/"
+      ]
+    }
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.1",
+    "vimeo/psalm": "^6.0"
+  }
+}

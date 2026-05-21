@@ -268,8 +268,9 @@ class FormEditor
 
     function setSensitive($indicatorID, $input)
     {
+        $isSensitive = (int) $input;
         $vars = array(':indicatorID' => $indicatorID,
-			':input' => (int) $input);
+			':input' => $isSensitive);
 
         $result = $this->db->prepared_query('UPDATE indicators
                 SET is_sensitive=:input
@@ -278,7 +279,7 @@ class FormEditor
         $this->dataActionLogger->logAction(DataActions::MODIFY,LoggableTypes::INDICATOR,[
             new LogItem("indicators", "indicatorID", $indicatorID),
             new LogItem("indicators","categoryID", $this->getCategoryID($indicatorID)),
-            new LogItem("indicators", "is_sensitive", $input)
+            new LogItem("indicators", "is_sensitive", $isSensitive)
         ]);
 
         return $result;

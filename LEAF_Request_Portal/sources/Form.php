@@ -2604,6 +2604,10 @@ class Form
 
         $indicators = array();
         $indicatorDefaults = array();
+
+        $jsoneavLabelsRequested = isset($_GET['format']) && $_GET['format'] == 'json-eav' && isset($_GET['useLabels']);
+        $indicatorShortLabelLookup = array();
+        $labelCountLookup = array();
         if ($indicatorID_list != '')
         {
             $res = $this->db->prepared_query("SELECT * FROM indicators
@@ -2621,6 +2625,48 @@ class Form
                     {
                         $indicatorIdStructure['id' . $item['indicatorID'] . '_htmlPrint'] = $item['htmlPrint'];
                     }
+                    if ($jsoneavLabelsRequested && isset($item['description']) && $item['description'] != '') {
+                        $shortLabel = trim(strip_tags(htmlspecialchars_decode($item['description'])));
+                        $indicatorShortLabelLookup[$item['indicatorID']] = $shortLabel;
+                        $countKey = strtolower($shortLabel);
+                        if (!isset($labelCountLookup[$countKey])) {
+                            $labelCountLookup[$countKey] = 1;
+                        } else {
+                            $labelCountLookup[$countKey] += 1;
+                        }
+                    }
+                }
+                //if json-eav and there are short labels, update the indicatorIdStructure and default values lookup.
+                //originalIndicatorStructureKeys includes the id# values and any id#_htmlPrint values added above.
+                if($jsoneavLabelsRequested && count($indicatorShortLabelLookup) > 0) {
+                    $originalIndicatorStructureKeys = array_keys($indicatorIdStructure);
+                    $rebuiltIndicatorIdStructure = array(); //rebuild structure to retain the original order
+                    foreach($originalIndicatorStructureKeys as $originalKey) {
+                        $indID = preg_replace('/[^0-9]/', '', $originalKey);
+                        if(isset($indicatorShortLabelLookup[$indID])) {
+                            $label = $indicatorShortLabelLookup[$indID];
+                            $countKey = strtolower($label);
+                            if($labelCountLookup[$countKey] > 1) { //if not unique, update to append (#id)
+                                $label = $label . ' (#' . $indID . ')';
+                                $indicatorShortLabelLookup[$indID] = $label;
+                            }
+                            $structureLabel = $indicatorShortLabelLookup[$indID];
+                            if (stripos($originalKey, '_htmlPrint') !== false) {
+                                $rebuiltIndicatorIdStructure[$structureLabel . '_htmlPrint'] = $indicatorIdStructure[$originalKey];
+                            } else {
+                                $rebuiltIndicatorIdStructure[$structureLabel] = $indicatorIdStructure[$originalKey];
+                            }
+                            //indicatorDefaults is used as a lookup - order does not matter here so if there is a label just add and unset original
+                            if(isset($indicatorDefaults['id' . $indID])) {
+                                $indicatorDefaults[$label] = $indicatorDefaults['id' . $indID];
+                                unset($indicatorDefaults['id' . $indID]);
+                            }
+
+                        } else {
+                            $rebuiltIndicatorIdStructure[$originalKey] = $indicatorIdStructure[$originalKey];
+                        }
+                    }
+                    $indicatorIdStructure = $rebuiltIndicatorIdStructure;
                 }
             }
         }
@@ -2791,23 +2837,31 @@ class Form
                     }
 
                     $isProtected = isset($indicatorMasks[$item['indicatorID']]) && $indicatorMasks[$item['indicatorID']] == 1;
-                    $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID']] = $isProtected ? '[protected data]' : $item['data'];
+                    $outData = $isProtected ? '[protected data]' : $item['data'];
+
+                    $outKey = 'id' . $item['indicatorID'];
+                    if($jsoneavLabelsRequested && isset($indicatorShortLabelLookup[$item['indicatorID']])) {
+                        $outKey = $indicatorShortLabelLookup[$item['indicatorID']];
+                    }
+                    $out[$item['recordID']]['s' . $item['series']][$outKey] = $outData;
+
+
                     if (isset($item['dataOrgchart']) && !$isProtected)
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_orgchart'] = $item['dataOrgchart'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_orgchart'] = $item['dataOrgchart'];
                     }
 
 
                     if (isset($item['dataHtmlPrint']))
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_htmlPrint'] = $item['dataHtmlPrint'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_htmlPrint'] = $item['dataHtmlPrint'];
                     }
                     if (isset($item['gridInput']))
                     {
-                        $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_gridInput'] = $item['gridInput'];
+                        $out[$item['recordID']]['s' . $item['series']][$outKey . '_gridInput'] = $item['gridInput'];
                     }
 
-                    $out[$item['recordID']]['s' . $item['series']]['id' . $item['indicatorID'] . '_timestamp'] = $item['timestamp'];
+                    $out[$item['recordID']]['s' . $item['series']][$outKey . '_timestamp'] = $item['timestamp'];
                 }
             }
         }
@@ -3863,6 +3917,14 @@ class Form
 									WHERE format = 'orgchart_employee') rj_OCEmployeeData ON (lj_data.indicatorID = rj_OCEmployeeData.indicatorID)"] = 1;
         }
 
+        // Force the use of a specific index in hotspots
+        // mysql selects a sub-optimal index on sites that primarily have minimal or no content in
+        // the services table or records_workflow_state, causing slower than normal performance
+        // on certain pages like the homepage
+        $forceIndex = '';
+        if($sort == 'ORDER BY date DESC ' && $limit == ' LIMIT 50') {
+            $forceIndex = 'FORCE INDEX (date) ';
+        }
 
         //joinInitiatorNames backwards compat - additional SQL for records.userMetadata replaces the previous join with orgchart.employee.
         //userMetadata properties are empty for accounts that were inactive when prior metadata values were updated.  Use lastName to check if empty
@@ -3879,8 +3941,9 @@ class Form
                     JSON_VALUE(`userMetadata`, "$.lastName"), `userID`
                 ) AS `lastName`';
         }
+
         $joinStr = implode("\n", array_keys($joins));
-        $resSQL = 'SELECT * ' . $initiatorNamesSQL . ', userId as userName FROM `records` ' . $joinStr . ' WHERE ' . $conditions . $sort . $limit;
+        $resSQL = 'SELECT * ' . $initiatorNamesSQL . ', userId as userName FROM `records` ' . $forceIndex . $joinStr . ' WHERE ' . $conditions . $sort . $limit;
 
         if(isset($_GET['debugQuery'])) {
             if($this->login->checkGroup(1)) {

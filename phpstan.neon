@@ -1,0 +1,43 @@
+parameters:
+    level: 5
+    phpVersion: 80200
+    paths:
+        - app
+        - libs
+        - LEAF_Nexus
+        - LEAF_Request_Portal
+    bootstrapFiles:
+        - .github/phpstan/bootstrap.php
+    scanDirectories:
+        - app/Leaf
+        - libs/logger
+        - LEAF_Nexus/api
+        - LEAF_Nexus/api/controllers
+        - LEAF_Nexus/sources
+        - LEAF_Request_Portal/api
+        - LEAF_Request_Portal/api/controllers
+        - LEAF_Request_Portal/sources
+        - LEAF_Request_Portal/scripts/events
+    excludePaths:
+        analyseAndScan:
+            - */vendor/*
+            - */node_modules/*
+            - */templates_c/*
+            - */TEMPLATE_*
+            - app/libs/smarty/*
+            - libs/smarty/*
+    reportUnmatchedIgnoredErrors: false
+    dynamicConstantNames:
+        - ABSOLUTE_ORG_PATH
+        - ABSOLUTE_PORT_PATH
+        - DIRECTORY_DB
+        - DIRECTORY_HOST
+        - DIRECTORY_PASS
+        - DIRECTORY_USER
+        - LEAF_NEXUS_URL
+        - OC_DB
+        - ORGCHART_DB
+        - PORTAL_CONFIG
+        - PORTAL_DB
+        - PORTAL_PATH
+        - S_LIB_PATH
