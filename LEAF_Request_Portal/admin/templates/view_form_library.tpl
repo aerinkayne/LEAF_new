@@ -15,8 +15,9 @@
     margin-bottom:1rem;
 }
 #menu .buttonNorm > img {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
+    margin-right: 2px;
 }
 #menu .buttonNorm:hover, #menu .buttonNorm:focus, #menu .buttonNorm:active, #menu .searchfilter.active {
     color: white;
@@ -104,17 +105,39 @@ async function getBusLineOptions() {
     return options;
 }
 function addBusLineFilters(options = []) {
+    const icons = [
+        'applications-office.svg',
+        'edit-paste.svg',
+        'x-office-spreadsheet.svg',
+        'x-office-presentation.svg',
+        'system-users.svg',
+        'network-idle.svg',
+        'package-x-generic.svg',
+        'application-x-executable.svg',
+    ];
+
     let menuEl = document.getElementById('menu');
     if(menuEl !== null) {
-        options.forEach(o => {
+        const iconSrcPath = `<!--{$libsPath}-->/dynicons/svg/`;
+        options.forEach((o, idx) => {
             if(o.toLowerCase().startsWith('clinic profile')) { //shorten this specific line name
                 o = 'Clinic Profile';
             }
+            const btnText = document.createTextNode(o);
+
+            let img = document.createElement('img');
+            img.src = iconSrcPath + (icons?.[idx] ?? 'document-open.svg');
+            img.alt = '';
+
             let btn = document.createElement('button');
             btn.classList.add('buttonNorm', 'searchfilter');
-            btn.setAttribute('title', o);
-            btn.textContent = o;
-            btn.addEventListener('click', ()=> applyFilter(o, btn))
+            btn.setAttribute('type', 'button');
+            btn.title = o;
+
+            btn.addEventListener('click', ()=> applyFilter(o, btn));
+            btn.appendChild(img);
+            btn.appendChild(btnText);
+
             menuEl.appendChild(btn);
         });
     }
@@ -253,38 +276,6 @@ $(function() {
             All Business Lines
         </button>
 
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Administrative', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/applications-office.svg" alt="" title="Administrative">
-            Administrative
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Clinic Profile', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/edit-paste.svg" alt="" title="Clinic Profile">
-            Clinic Profile
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Fiscal', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/x-office-spreadsheet.svg" alt="" title="Fiscal">
-            Fiscal
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Health Informatics', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/x-office-presentation.svg" alt="" title="Health Informatics">
-            Health Informatics
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Human Resources', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/system-users.svg" alt="" title="Human Resources">
-            Human Resources
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Information Technology', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/network-idle.svg" alt="" title="Information Technology">
-            Information Technology
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Logistics', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/package-x-generic.svg" alt="" title="Logistics">
-            Logistics
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Research', this)">
-            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/application-x-executable.svg" alt="" title="Research">
-            Research
-        </button>
     </div>
     <div id="formEditor_content" style="margin-left: 238px; padding-left: 8px">
 
