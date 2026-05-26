@@ -96,12 +96,18 @@ function announceFilter(id) {
 }
 async function getBusLineOptions() {
     const indID = 3;
-    const fetchURL = `<!--{$LEAF_DOMAIN}-->LEAF/library/api/formEditor/indicator/${indID}`
+    const fetchURL = `<!--{$LEAF_DOMAIN}-->LEAF/library/api/form/indicator/list`;
     const res = await fetch(fetchURL);
-    const busLineIndicator = await res.json();
+    const indicatorList = await res.json();
 
-    let options = busLineIndicator[indID]?.options ?? [];
-    options = options.filter(o => o.toLowerCase().trim() !== 'other').toSorted();
+    const busLineIndicator = indicatorList.find(ind => ind.indicatorID === indID);
+    const indFormat = busLineIndicator?.format ?? '';
+
+    let options = (indFormat.split('\n') ?? []).slice(1); //the first index is 'checkboxes'
+    options = options.filter(
+        o => o.toLowerCase().trim() !== 'other' &&
+        o.toLowerCase().trim() !== ''
+    ).toSorted();
     return options;
 }
 function addBusLineFilters(options = []) {
