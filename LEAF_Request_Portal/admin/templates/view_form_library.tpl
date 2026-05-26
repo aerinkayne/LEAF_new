@@ -93,16 +93,37 @@ function announceFilter(id) {
         'aria-label', 'Filtering results by ' + id
     );
 }
+async function getBusLineOptions() {
+    const indID = 3;
+    const fetchURL = `<!--{$LEAF_DOMAIN}-->LEAF/library/api/formEditor/indicator/${indID}`
+    const res = await fetch(fetchURL);
+    const busLineIndicator = await res.json();
 
-let filter_id = '';
-var query;
-var grid;
-var preview;
-var data;
-var dialog_simple;
-$(function() {
+    let options = busLineIndicator[indID]?.options ?? [];
+    options = options.filter(o => o.toLowerCase().trim() !== 'other').toSorted();
+    return options;
+}
+function addBusLineFilters(options = []) {
+    let menuEl = document.getElementById('menu');
+    if(menuEl !== null) {
+        options.forEach(o => {
+            if(o.toLowerCase().startsWith('clinic profile')) { //shorten this specific line name
+                o = 'Clinic Profile';
+            }
+            let btn = document.createElement('button');
+            btn.classList.add('buttonNorm', 'searchfilter');
+            btn.setAttribute('title', o);
+            btn.textContent = o;
+            btn.addEventListener('click', ()=> applyFilter(o, btn))
+            menuEl.appendChild(btn);
+        });
+    }
+}
+async function main() {
 	dialog_simple = new dialogController('simplexhrDialog', 'simplexhr', 'simpleloadIndicator', 'simplebutton_save', 'simplebutton_cancelchange');
     $('#simplexhrDialog').dialog({ minWidth: ($(window).width() * .78) + 30 });
+    const buslineIndicatorOptions = await getBusLineOptions();
+    addBusLineFilters(buslineIndicatorOptions);
 
     query = new LeafFormQuery();
     query.setRootURL('<!--{$LEAF_DOMAIN}-->LEAF/library/');
@@ -202,6 +223,16 @@ $(function() {
 
     leafSearch.init();
     $('#' + leafSearch.getPrefixID() + 'advancedSearchButton').css('display', 'none');
+}
+
+let filter_id = '';
+var query;
+var grid;
+var preview;
+var data;
+var dialog_simple;
+$(function() {
+    main();
 });
 
 </script>
