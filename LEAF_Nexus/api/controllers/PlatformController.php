@@ -5,6 +5,9 @@
 
 namespace Orgchart;
 
+use App\Leaf\Security;
+use App\Leaf\XSSHelpers;
+
 class PlatformController extends RESTfulResponse
 {
     public $index = array();
@@ -35,14 +38,29 @@ class PlatformController extends RESTfulResponse
         });
 
         $this->index['GET']->register('platform/portal', function ($args) use ($verified) {
-            $isAdmin = isset($verified['groupID'][1]);
-            $isPrivacyOfficer = $this->login->isPrivacyOfficer();
+            if (!isset($verified['groupID'][1])) {
+                $return_value = 'You do not have access to this resource, only Admin\'s can delete Tags.';
+            } else {
+                $portals = $this->platform->getLaunchpadSites();
+                $return_value = array();
 
-            if (!$isAdmin && !$isPrivacyOfficer) {
-                return 'You do not have access to this resource. Administrator or Privacy Officer access is required.';
+                foreach ($portals as $portal) {
+                    $safeDatabase = Security::isSafeSqlIdentifier($portal['portal_database']);
+
+                    if ($safeDatabase !== null) {
+                        $sql = 'USE `' . $safeDatabase . '`';
+                        $this->db->query($sql);
+
+                        $return_value[] = array(
+                            'launchpadID' => $portal['launchpadID'],
+                            'site_path' => $portal['site_path'],
+                            'orgchartImportTags' => $this->platform->getTags($this->db)
+                        );
+                    }
+                }
             }
 
-            return $this->platform->getPortalData();
+            return $return_value;
         });
 
 

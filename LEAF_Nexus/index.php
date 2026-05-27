@@ -561,15 +561,29 @@ switch ($action) {
         $t_form->left_delimiter = '<!--{';
         $t_form->right_delimiter = '}-->';
 
-        $main->assign('javascripts', array(
-            APP_JS_PATH . '/dompurify/dompurify.min.js',
-        ));
-
         $memberships = $oc_login->getMembership();
         $isAdmin = isset($memberships['groupID'][1]);
 
         if ($oc_login->isPrivacyOfficer() || $isAdmin)
         {
+            $launchpadDb = isset($file_paths_db) ? $file_paths_db : $oc_db;
+            $platform = new Orgchart\Platform($oc_db, $oc_login, $launchpadDb);
+            $portalData = $platform->getPortalData();
+
+            $pendingSites = array();
+            $certifiedSites = array();
+
+            foreach ($portalData as $site) {
+                if (isset($site['certified']) && $site['certified'] === true) {
+                    $certifiedSites[] = $site;
+                } else {
+                    $pendingSites[] = $site;
+                }
+            }
+
+            $t_form->assign('pendingSites', $pendingSites);
+            $t_form->assign('certifiedSites', $certifiedSites);
+
             $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));
         }
         else
