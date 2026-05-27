@@ -46,201 +46,94 @@
     <p>LEAF-S Site Certification Report</p>
     <p>This report separates pending sites from certified sites mapped to this Nexus orgchart.</p>
 
-    <div id="privacy-loading" style="text-align: center; padding: 2rem;">
-        <p>Loading site certification data...</p>
-    </div>
-    <div id="privacy-error" style="display: none; color: red;">
-        <!-- Error message will be inserted here -->
-    </div>
-    <div id="privacy-content" style="display: none;">
-        <h3>Pending Certification</h3>
-        <table class="agenda agenda-dashboard" id="privacy-pending-sites-table" style="width: 100%;">
-            <thead>
-                <tr>
-                    <th>Date Submitted</th>
-                    <th>Site URL</th>
-                    <th>Primary Admin</th>
-                    <th>Privacy Officer</th>
-                    <th>Take Action</th>
-                </tr>
-            </thead>
-            <tbody id="privacy-pending-sites-tbody">
-                <!-- Pending rows will be inserted here -->
-            </tbody>
-        </table>
+    <h3>Pending Certification</h3>
+    <table class="agenda agenda-dashboard" id="privacy-pending-sites-table" style="width: 100%;">
+        <thead>
+            <tr>
+                <th>Date Submitted</th>
+                <th>Site URL</th>
+                <th>Primary Admin</th>
+                <th>Privacy Officer</th>
+                <th>Take Action</th>
+            </tr>
+        </thead>
+        <tbody id="privacy-pending-sites-tbody">
+            <!--{if $pendingSites|@count == 0}-->
+                <tr><td>No pending sites found.</td><td></td><td></td><td></td><td></td></tr>
+            <!--{else}-->
+                <!--{foreach from=$pendingSites item=site}-->
+                    <tr>
+                        <td>
+                            <!--{if $site.dateSubmitted}-->
+                                <!--{$site.dateSubmitted|date_format:"%Y-%m-%d %H:%M:%S"|escape:'html'}-->
+                            <!--{else}-->
+                                No certification request created yet
+                            <!--{/if}-->
+                        </td>
+                        <td>
+                            <!--{if $site.site_url}-->
+                                <a href="<!--{$site.site_url|escape:'html'}-->" target="_blank" rel="noopener noreferrer"><!--{$site.site_url|escape:'html'}--></a>
+                            <!--{else}-->
+                                N/A
+                            <!--{/if}-->
+                        </td>
+                        <td><!--{$site.primary_admin|default:'N/A'|escape:'html'}--></td>
+                        <td><!--{$site.privacy_officer|default:'N/A'|escape:'html'}--></td>
+                        <td>
+                            <!--{if $site.leaf_secure_record_id}-->
+                                <!--{assign var=siteUrl value=$site.site_url|default:''}-->
+                                <!--{if $siteUrl != ''}-->
+                                    <a href="<!--{$siteUrl|escape:'html'}-->/index.php?a=printview&amp;recordID=<!--{$site.leaf_secure_record_id|escape:'url'}-->" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>
+                                <!--{else}-->
+                                    N/A
+                                <!--{/if}-->
+                            <!--{else}-->
+                                N/A
+                            <!--{/if}-->
+                        </td>
+                    </tr>
+                <!--{/foreach}-->
+            <!--{/if}-->
+        </tbody>
+    </table>
 
-        <br />
+    <br />
 
-        <h3>Certified Sites</h3>
-        <table class="agenda agenda-dashboard" id="privacy-certified-sites-table" style="width: 100%;">
-            <thead>
-                <tr>
-                    <th>Date Approved</th>
-                    <th>Site URL</th>
-                    <th>Primary Admin</th>
-                    <th>Privacy Officer</th>
-                </tr>
-            </thead>
-            <tbody id="privacy-certified-sites-tbody">
-                <!-- Certified rows will be inserted here -->
-            </tbody>
-        </table>
-    </div>
+    <h3>Certified Sites</h3>
+    <table class="agenda agenda-dashboard" id="privacy-certified-sites-table" style="width: 100%;">
+        <thead>
+            <tr>
+                <th>Date Approved</th>
+                <th>Site URL</th>
+                <th>Primary Admin</th>
+                <th>Privacy Officer</th>
+            </tr>
+        </thead>
+        <tbody id="privacy-certified-sites-tbody">
+            <!--{if $certifiedSites|@count == 0}-->
+                <tr><td>No certified sites found.</td><td></td><td></td><td></td></tr>
+            <!--{else}-->
+                <!--{foreach from=$certifiedSites item=site}-->
+                    <tr>
+                        <td>
+                            <!--{if $site.certifiedAt}-->
+                                <!--{$site.certifiedAt|date_format:"%Y-%m-%d %H:%M:%S"|escape:'html'}-->
+                            <!--{else}-->
+                                N/A
+                            <!--{/if}-->
+                        </td>
+                        <td>
+                            <!--{if $site.site_url}-->
+                                <a href="<!--{$site.site_url|escape:'html'}-->" target="_blank" rel="noopener noreferrer"><!--{$site.site_url|escape:'html'}--></a>
+                            <!--{else}-->
+                                N/A
+                            <!--{/if}-->
+                        </td>
+                        <td><!--{$site.primary_admin|default:'N/A'|escape:'html'}--></td>
+                        <td><!--{$site.privacy_officer|default:'N/A'|escape:'html'}--></td>
+                    </tr>
+                <!--{/foreach}-->
+            <!--{/if}-->
+        </tbody>
+    </table>
 </div> <!-- close main content -->
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Call API to fetch site certification data
-    fetch('./api/platform/portal', {
-        method: 'GET',
-        headers: {
-            'Accept': 'application/json'
-        }
-    })
-    .then(function(response) {
-        if (!response.ok) {
-            throw new Error('API request failed with status ' + response.status);
-        }
-        return response.json();
-    })
-    .then(function(data) {
-        var loadingDiv = document.getElementById('privacy-loading');
-        var errorDiv = document.getElementById('privacy-error');
-        var contentDiv = document.getElementById('privacy-content');
-        var pendingTbody = document.getElementById('privacy-pending-sites-tbody');
-        var certifiedTbody = document.getElementById('privacy-certified-sites-tbody');
-
-        if (!Array.isArray(data)) {
-            errorDiv.textContent = typeof data === 'string' ? data : 'Unexpected API response format.';
-            errorDiv.style.display = 'block';
-            loadingDiv.style.display = 'none';
-            return;
-        }
-
-        var pendingSites = data.filter(function(site) {
-            return site && site.certified !== true;
-        });
-        var certifiedSites = data.filter(function(site) {
-            return site && site.certified === true;
-        });
-
-        renderPendingRows(pendingTbody, pendingSites);
-        renderCertifiedRows(certifiedTbody, certifiedSites);
-
-        loadingDiv.style.display = 'none';
-        contentDiv.style.display = 'block';
-    })
-    .catch(function(error) {
-        var loadingDiv = document.getElementById('privacy-loading');
-        var errorDiv = document.getElementById('privacy-error');
-
-        errorDiv.textContent = 'Error loading site certification data: ' + error.message;
-        errorDiv.style.display = 'block';
-        loadingDiv.style.display = 'none';
-    });
-
-    function renderPendingRows(tbody, sites) {
-        if (sites.length === 0) {
-            tbody.innerHTML = '<tr><td>No pending sites found.</td><td></td><td></td><td></td><td></td></tr>';
-            return;
-        }
-
-        sites.forEach(function(site) {
-            var row = document.createElement('tr');
-
-            var dateSubmittedText = site.dateSubmitted
-                ? new Date(site.dateSubmitted * 1000).toLocaleString()
-                : 'No certification request created yet';
-            var siteUrlCellHtml = buildSiteUrlCellHtml(site.site_url);
-
-            var takeActionCellHtml = buildTakeActionCellHtml(site);
-
-            row.innerHTML =
-                '<td>' + DOMPurify.sanitize(dateSubmittedText) + '</td>' +
-                '<td>' + siteUrlCellHtml + '</td>' +
-                '<td>' + DOMPurify.sanitize(site.primary_admin || 'N/A') + '</td>' +
-                '<td>' + DOMPurify.sanitize(site.privacy_officer || 'N/A') + '</td>' +
-                '<td>' + takeActionCellHtml + '</td>';
-
-            tbody.appendChild(row);
-        });
-    }
-
-    function renderCertifiedRows(tbody, sites) {
-        if (sites.length === 0) {
-            tbody.innerHTML = '<tr><td>No certified sites found.</td><td></td><td></td><td></td></tr>';
-            return;
-        }
-
-        sites.forEach(function(site) {
-            var row = document.createElement('tr');
-
-            var dateApprovedText = site.certifiedAt ? new Date(site.certifiedAt * 1000).toLocaleString() : 'N/A';
-            var siteUrlCellHtml = buildSiteUrlCellHtml(site.site_url);
-
-            row.innerHTML =
-                '<td>' + DOMPurify.sanitize(dateApprovedText) + '</td>' +
-                '<td>' + siteUrlCellHtml + '</td>' +
-                '<td>' + DOMPurify.sanitize(site.primary_admin || 'N/A') + '</td>' +
-                '<td>' + DOMPurify.sanitize(site.privacy_officer || 'N/A') + '</td>';
-
-            tbody.appendChild(row);
-        });
-    }
-
-    function formatLaunchpadId(launchpadId) {
-        return launchpadId === null || typeof launchpadId === 'undefined' || launchpadId === ''
-            ? 'N/A'
-            : String(launchpadId);
-    }
-
-    function buildTakeActionCellHtml(site) {
-        if (!site.leaf_secure_record_id) {
-            return 'N/A';
-        }
-
-        var siteUrl = site.site_url;
-        if (!siteUrl) {
-            return 'N/A';
-        }
-
-        var trimmedUrl = String(siteUrl).trim();
-        if (trimmedUrl === '') {
-            return 'N/A';
-        }
-
-        var baseHref;
-        if (/^https?:\/\//i.test(trimmedUrl)) {
-            baseHref = trimmedUrl.replace(/\/?$/, '/');
-        } else {
-            var path = trimmedUrl.replace(/^\/\//, '/').replace(/^(?!\/)/, '/');
-            baseHref = window.location.origin + path.replace(/\/?$/, '/');
-        }
-
-        var href = baseHref + 'index.php?a=printview&recordID=' + encodeURIComponent(site.leaf_secure_record_id);
-        return '<a href="' + DOMPurify.sanitize(href) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>';
-    }
-
-    function buildSiteUrlCellHtml(siteUrl) {
-        if (!siteUrl) {
-            return 'N/A';
-        }
-
-        var trimmedUrl = String(siteUrl).trim();
-        if (trimmedUrl === '') {
-            return 'N/A';
-        }
-
-        var href;
-        if (/^https?:\/\//i.test(trimmedUrl)) {
-            href = trimmedUrl;
-        } else {
-            var path = trimmedUrl.replace(/^\/\//, '/').replace(/^(?!\/)/, '/');
-            href = window.location.origin + path;
-        }
-
-        return '<a href="' + DOMPurify.sanitize(href) + '" target="_blank" rel="noopener noreferrer">' + DOMPurify.sanitize(trimmedUrl) + '</a>';
-    }
-
-});
-</script>
