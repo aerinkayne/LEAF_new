@@ -66,21 +66,8 @@ function showPreview(recordID) {
         });
     });
 }
-
 function applyFilter(search, btnEl) {
-    const filters = [
-        '',
-        'Administrative',
-        'Clinic Profile',
-        'Fiscal',
-        'Health Informatics',
-        'Human Resources',
-        'Information Technology',
-        'Logistics',
-        'Research',
-    ];
-    const isFilter = filters.some(f => f === search);
-    if(isFilter === true && filter_id !== search) {
+    if(filter_id !== search) {
         filter_id = search;
         document.querySelectorAll('.searchfilter').forEach(el => el.classList.remove('active'));
         btnEl.classList.add('active');
