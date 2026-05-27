@@ -55,14 +55,16 @@
     {if $qrcodeURL != ''}
     <script type="text/javascript">
         $(document).ready(function() {
-            new QRCode(document.getElementById("qrcode-js"), {
-                text: "{$qrcodeURL}",
-                width: 72,
-                height: 72,
-                colorDark: "#000000",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-            });
+            if(typeof QRCode !== 'undefined') {
+                new QRCode(document.getElementById("qrcode-js"), {
+                    text: "{$qrcodeURL}",
+                    width: 72,
+                    height: 72,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
         });
     </script>
     {/if}
