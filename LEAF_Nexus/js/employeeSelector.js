@@ -208,7 +208,7 @@ employeeSelector.prototype.search = function () {
           var buffer = "";
           if (t.outputStyle == "micro") {
             buffer =
-              '<table class="employeeSelectorTable"><tr><th>Name</th><th>Contact</th></tr><tbody id="' +
+              '<table class="employeeSelectorTable employeeSelectorTableMicro"><tr><th>Name</th><th>Contact</th></tr><tbody id="' +
               t.prefixID +
               'result_table"></tbody></table>';
           } else {
