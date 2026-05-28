@@ -914,7 +914,7 @@ var LeafFormSearch = function (containerID) {
                         prefixID +
                         "widgetEmp_" +
                         widgetID +
-                        '" style="width: 280px"></div><input type="hidden" id="' +
+                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                         prefixID +
                         "widgetMat_" +
                         widgetID +
@@ -1024,8 +1024,9 @@ var LeafFormSearch = function (containerID) {
                                     <option value="deleted">Cancelled</option>
                                     <option value="resolved" selected>Resolved</option>
                                     <option value="actionable">Actionable by me</option>
-                                    <option value="holding">On Hold</option>`;
+                                    <option value="holding">On Hold &amp; Actionable by me</option>`;
                 //categories += '<option value="destruction">Scheduled for Destruction</option>';
+
                 for (let i in allStepsData) {
                     categories += `<option value="${allStepsData[i].stepID}">${scrubHTML(allStepsData[i].description)}: ${scrubHTML(allStepsData[i].stepTitle)}</option>`;
                 }
@@ -1179,7 +1180,7 @@ var LeafFormSearch = function (containerID) {
                                             prefixID +
                                             "widgetEmp_" +
                                             widgetID +
-                                            '" style="width: 280px"></div><input type="hidden" id="' +
+                                            '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                                             prefixID +
                                             "widgetMat_" +
                                             widgetID +
@@ -1302,7 +1303,7 @@ var LeafFormSearch = function (containerID) {
                                                         prefixID +
                                                         "widgetEmp_" +
                                                         widgetID +
-                                                        '" style="width: 280px"></div><input type="hidden" id="' +
+                                                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
                                                         prefixID +
                                                         "widgetMat_" +
                                                         widgetID +

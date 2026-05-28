@@ -14,6 +14,11 @@
     text-align:left;
     margin-bottom:1rem;
 }
+#menu .buttonNorm > img {
+    width: 28px;
+    height: 28px;
+    margin-right: 2px;
+}
 #menu .buttonNorm:hover, #menu .buttonNorm:focus, #menu .buttonNorm:active, #menu .searchfilter.active {
     color: white;
     background-color: #2372b0;
@@ -61,11 +66,8 @@ function showPreview(recordID) {
         });
     });
 }
-
 function applyFilter(search, btnEl) {
-    const filters = [ '', 'Administrative', 'Human Resources', 'Information Technology', 'Logistics', 'Fiscal' ];
-    const isFilter = filters.some(f => f === search);
-    if(isFilter === true && filter_id !== search) {
+    if(filter_id !== search) {
         filter_id = search;
         document.querySelectorAll('.searchfilter').forEach(el => el.classList.remove('active'));
         btnEl.classList.add('active');
@@ -79,16 +81,65 @@ function announceFilter(id) {
         'aria-label', 'Filtering results by ' + id
     );
 }
+async function getBusLineOptions() {
+    const indID = 3;
+    const fetchURL = `<!--{$LEAF_DOMAIN}-->LEAF/library/api/form/indicator/list`;
+    const res = await fetch(fetchURL);
+    const indicatorList = await res.json();
 
-let filter_id = '';
-var query;
-var grid;
-var preview;
-var data;
-var dialog_simple;
-$(function() {
+    const busLineIndicator = indicatorList.find(ind => ind.indicatorID === indID);
+    const indFormat = busLineIndicator?.format ?? '';
+
+    let options = (indFormat.split('\n') ?? []).slice(1); //the first index is 'checkboxes'
+    options = options.filter(
+        o => o.toLowerCase().trim() !== 'other' &&
+        o.toLowerCase().trim() !== ''
+    ).toSorted();
+    return options;
+}
+function addBusLineFilters(options = []) {
+    const icons = [
+        'applications-office.svg',
+        'edit-paste.svg',
+        'x-office-spreadsheet.svg',
+        'x-office-presentation.svg',
+        'system-users.svg',
+        'network-idle.svg',
+        'package-x-generic.svg',
+        'application-x-executable.svg',
+    ];
+
+    let menuEl = document.getElementById('menu');
+    if(menuEl !== null) {
+        const iconSrcPath = `<!--{$libsPath}-->/dynicons/svg/`;
+        options.forEach((o, idx) => {
+            if(o.toLowerCase().startsWith('clinic profile')) { //shorten this specific line name
+                o = 'Clinic Profile';
+            }
+            const btnText = document.createTextNode(o);
+
+            let img = document.createElement('img');
+            img.src = iconSrcPath + (icons?.[idx] ?? 'document-open.svg');
+            img.alt = '';
+
+            let btn = document.createElement('button');
+            btn.classList.add('buttonNorm', 'searchfilter');
+            btn.setAttribute('type', 'button');
+            btn.title = o;
+
+            btn.addEventListener('click', ()=> applyFilter(o, btn));
+            btn.appendChild(img);
+            btn.appendChild(btnText);
+
+            menuEl.appendChild(btn);
+        });
+    }
+}
+async function main() {
 	dialog_simple = new dialogController('simplexhrDialog', 'simplexhr', 'simpleloadIndicator', 'simplebutton_save', 'simplebutton_cancelchange');
     $('#simplexhrDialog').dialog({ minWidth: ($(window).width() * .78) + 30 });
+    const buslineIndicatorOptions = await getBusLineOptions();
+    addBusLineFilters(buslineIndicatorOptions);
 
     query = new LeafFormQuery();
     query.setRootURL('<!--{$LEAF_DOMAIN}-->LEAF/library/');
@@ -188,6 +239,16 @@ $(function() {
 
     leafSearch.init();
     $('#' + leafSearch.getPrefixID() + 'advancedSearchButton').css('display', 'none');
+}
+
+let filter_id = '';
+var query;
+var grid;
+var preview;
+var data;
+var dialog_simple;
+$(function() {
+    main();
 });
 
 </script>
@@ -199,35 +260,15 @@ $(function() {
     </h2>
     <div id="menu" style="float: left; width: 230px">
         <span style="position: absolute; color: transparent" aria-atomic="true" aria-live="assertive" id="filterStatus" role="status"></span>
-        <a class="buttonNorm" href="?a=form_vue" style="display: inherit;text-decoration: none" id="backToForm"><img aria-hidden="true" src="../dynicons/?img=system-file-manager.svg&amp;w=32" alt="" title="My Forms"> My Forms</a>
-        <a class="buttonNorm" href="<!--{$LEAF_DOMAIN}-->LEAF/library/?a=newform" style="display: inherit;text-decoration: none"><img aria-hidden="true" src="../dynicons/?img=list-add.svg&amp;w=32" alt="" title="Contribute my Form"> Contribute my Form</a>
+        <a class="buttonNorm" href="?a=form_vue" style="display: inherit;text-decoration: none" id="backToForm"><img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/system-file-manager.svg" alt="" title="My Forms"> My Forms</a>
+        <a class="buttonNorm" href="<!--{$LEAF_DOMAIN}-->LEAF/library/?a=newform" style="display: inherit;text-decoration: none"><img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/list-add.svg" alt="" title="Contribute my Form"> Contribute my Form</a>
 
         <div class="leaf-marginBot-halfRem">Filter by Business Lines:</div>
         <button type="button" class="buttonNorm searchfilter active" onclick="applyFilter('', this)">
-            <img aria-hidden="true" src="../dynicons/?img=Accessories-dictionary.svg&amp;w=32" alt="" title="All Business Lines">
+            <img aria-hidden="true" src="<!--{$libsPath}-->/dynicons/svg/Accessories-dictionary.svg" alt="" title="All Business Lines">
             All Business Lines
         </button>
 
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Administrative', this)">
-            <img aria-hidden="true" src="../dynicons/?img=applications-office.svg&amp;w=32" alt="" title="Administrative">
-            Administrative
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Human Resources', this)">
-            <img aria-hidden="true" src="../dynicons/?img=system-users.svg&amp;w=32" alt="" title="Human Resources">
-            Human Resources
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Information Technology', this)">
-            <img aria-hidden="true" src="../dynicons/?img=network-idle.svg&amp;w=32" alt="" title="Information Technology">
-            Information Technology
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Logistics', this)">
-            <img aria-hidden="true" src="../dynicons/?img=package-x-generic.svg&amp;w=32" alt="" title="Logistics">
-            Logistics
-        </button>
-        <button type="button" class="buttonNorm searchfilter" onclick="applyFilter('Fiscal', this)">
-            <img aria-hidden="true" src="../dynicons/?img=x-office-spreadsheet.svg&amp;w=32" alt="" title="Fiscal">
-            Fiscal
-        </button>
     </div>
     <div id="formEditor_content" style="margin-left: 238px; padding-left: 8px">
 
