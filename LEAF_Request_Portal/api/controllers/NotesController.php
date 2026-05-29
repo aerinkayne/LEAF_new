@@ -83,7 +83,7 @@ class NotesController extends RESTfulResponse
 
     public function post($act)
     {
-        if (is_numeric($act['args'][0])) {
+        if (isset($act['args'][0]) && is_numeric($act['args'][0])) {
             $query[$act['args'][0]]['recordID'] = $act['args'][0];
 
             $form = new Form($this->db, $this->login);
@@ -91,25 +91,26 @@ class NotesController extends RESTfulResponse
 
             if (isset($resRead[$act['args'][0]])) {
                 $note = $this->note;
+                $userID = $this->login->getUserID();
+                $userMetadata = $form->employee->getInfoForUserMetadata($userID, false);
 
                 $this->index['POST'] = new ControllerMap();
 
-                $this->index['POST']->register('note/[digit]', function ($args) use ($note, $form) {
-                    $params = array();
-                    parse_str($_POST['form'], $params);
-
-                    if (!empty($params['note'])) {
-                        $params['note'] = XSSHelpers::sanitizeHTML($params['note']);
-                        $params['recordID'] = $args[0];
-                        $params['timestamp'] = time();
-                        $params['userMetadata'] = $form->employee->getInfoForUserMetadata($params['userID'], false);
-                        $posted_note_id = $note->postNote($params);
+                $this->index['POST']->register('note/[digit]', function ($args) use ($note, $userMetadata) {
+                    if (isset($_POST['note']) && trim($_POST['note']) !== '') {
+                        $postedNote = XSSHelpers::sanitizeHTML($_POST['note']);
+                        $posted_note_id = $note->postNote((int)$args[0], $postedNote, $userMetadata);
                         $posted_note = $note->getNotesById($posted_note_id);
-                        $posted_note['note'] = $params['note'];
+
+                        if (!isset($posted_note['timestamp'])) {
+                            return $this->errorResponse(500, 'Unable to retrieve posted note.');
+                        }
+
+                        $posted_note['note'] = $postedNote;
                         $posted_note['user_name'] = $_SESSION['name'];
                         $posted_note['date'] = date('M j', $posted_note['timestamp']);
                     } else {
-                        $posted_note = array('error' => 'Missing data, note cannot be blank.');
+                        $posted_note = $this->errorResponse(400, 'Missing data, note cannot be blank.');
                     }
 
                     return $posted_note;
@@ -117,10 +118,10 @@ class NotesController extends RESTfulResponse
 
                 return $this->index['POST']->runControl($act['key'], $act['args']);
             } else {
-                return 'Access denied';
+                return $this->errorResponse(403, 'Access denied');
             }
         } else {
-            return 'Invalid data passed';
+            return $this->errorResponse(400, 'Invalid data passed');
         }
     }
 

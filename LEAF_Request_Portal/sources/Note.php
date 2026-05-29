@@ -90,33 +90,35 @@ class Note
 
         $return_value = $this->db->prepared_query($sql, $sql_vars);
 
-        return (array) $return_value[0];
+        return (array) ($return_value[0] ?? array());
     }
 
     /**
      * Posting notes to db.
-     * Required fields to post a note are: recordID, note, userID, timestamp
+     * Required fields to post a note are: recordID, note
      *
-     * @param array $db_fields - sanitized array of key value pairs that will be parsed here for entry into the db.
+     * @param int $recordID
+     * @param string $note
+     * @param string|null $userMetadata
      *
      * @return int|array
      *
      * Created at: 10/4/2022, 7:49:50 AM (America/New_York)
      */
-    public function postNote(array $db_fields): int|array
+    public function postNote(int $recordID, string $note, ?string $userMetadata = null): int|array
     {
-        if (!empty($db_fields['note'])) {
-            $sql_vars = array();
-            $field_list = array();
-            $value_list = array();
-
-            foreach ($db_fields as $key => $field) {
-                $sql_vars[':'.$key] = $field;
-                $field_list[] = $key;
-                $value_list[] = ':'.$key;
-            }
-
-            $sql = 'INSERT INTO notes (' . implode(',', $field_list) . ') VALUES (' . implode(',', $value_list) . ')';
+        if (!empty($note)) {
+            $userID = $this->login->getUserID();
+            $sql_vars = array(
+                ':recordID' => $recordID,
+                ':note' => $note,
+                ':timestamp' => time(),
+                ':userID' => $userID,
+                ':userMetadata' => $userMetadata
+            );
+            $sql = 'INSERT INTO `notes` (`recordID`, `note`, `timestamp`,
+                        `userID`, `userMetadata`)
+                    VALUES (:recordID, :note, :timestamp, :userID, :userMetadata)';
 
             $this->db->prepared_query($sql, $sql_vars);
 
