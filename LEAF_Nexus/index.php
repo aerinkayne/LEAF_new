@@ -566,23 +566,14 @@ switch ($action) {
 
         if ($oc_login->isPrivacyOfficer() || $isAdmin)
         {
-            $launchpadDb = isset($file_paths_db) ? $file_paths_db : $oc_db;
-            $platform = new Orgchart\Platform($oc_db, $oc_login, $launchpadDb);
-            $portalData = $platform->getPortalData();
+            $facilityRootDirectory = strpos(LEAF_NEXUS_URL, HTTP_HOST) !== false
+                ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/'))
+                : trim(PORTAL_PATH, '/');
 
-            $pendingSites = array();
-            $certifiedSites = array();
-
-            foreach ($portalData as $site) {
-                if (isset($site['certified']) && $site['certified'] === true) {
-                    $certifiedSites[] = $site;
-                } else {
-                    $pendingSites[] = $site;
-                }
-            }
-
-            $t_form->assign('pendingSites', $pendingSites);
-            $t_form->assign('certifiedSites', $certifiedSites);
+            // Client-side Launchpad report builder flow hydrates site rows.
+            $t_form->assign('pendingSites', array());
+            $t_form->assign('certifiedSites', array());
+            $t_form->assign('facilityRootDirectory', $facilityRootDirectory);
 
             $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));
         }
