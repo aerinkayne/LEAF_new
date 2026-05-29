@@ -74,7 +74,6 @@ export default {
             selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
             selectedPrivacyTypeText: '',
             newDataElementTypeTextInput: '',
-            loadingPhiTypeRequest: false,
             existingNewDataElementRequest: null,
 
             parentID: this.dialogData?.parentID || null,
@@ -114,18 +113,16 @@ export default {
         'orgchartFormats',
         'indicatorsInWorkflow',
         'sortedPrivacyElementRequests',
+        'portalNewDataElementRequests'
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
         this.checkRequiredData(this.requiredDataProperties);
+        this.existingNewDataElementRequest = this.portalNewDataElementRequests?.[this.indicatorID] ?? null;
 
         const portalURL = window.location.href;
         const portalAdminIdx = portalURL.indexOf('/admin/');
         this.portalPath = portalURL.slice(0, portalAdminIdx);
-        if(this.savedPrivacyRequestID === 1) {
-            this.loadingPhiTypeRequest = true;
-            this.getNewPhiTypeRequests();
-        }
     },
     provide() {
         return {
@@ -135,7 +132,6 @@ export default {
             updatePrivacyRequestID: this.updatePrivacyRequestID,
             updateNewDataElementTypeTextInput: this.updateNewDataElementTypeTextInput,
             platformPrivacyBaseURL: this.platformPrivacyBaseURL,
-            loadingPhiTypeRequest: computed(() => this.loadingPhiTypeRequest),
             markedForArchiveOrDelete: computed(() => this.markedForArchiveOrDelete),
         }
     },
@@ -658,14 +654,8 @@ export default {
                     this.getFormByCategoryID(this.formID);
                     this.showLastUpdate('form_properties_last_update');
                 }
+                this.closeFormDialog();
 
-                if(!createDataElementRequest) {
-                    this.closeFormDialog();
-                } else {
-                    if(saveEl !== null) {
-                        saveEl.textContent = 'Close';
-                    }
-                }
             }).catch(err => console.log('an error has occurred', err));
 
         },
@@ -843,45 +833,13 @@ export default {
         updateNewDataElementTypeTextInput(dataElementDescription = '') {
             this.newDataElementTypeTextInput = this.decodeAndStripHTML(dataElementDescription ?? '').trim();
         },
-        /**
-         * @returns {Object} platform data element requests associated with this portal and indicator.
-         */
-        getNewPhiTypeRequests() {
-            const requestedTypeIndID = "42";
-            const requestedPortalIndID = "45";
-            const requestedIndicatorIndID = "47";
-            const xFilter = 'x-filterData=recordID,stepID,stepTitle,lastStatus,submitted';
-            const portalMatch = this.portalPath.replace(/^https:\/\//i, "");
-            const platformUrl = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
-                `{"id":"categoryID","operator":"=","match":"form_3ae23","gate":"AND"},` +
-                `{"id":"data","indicatorID":${requestedIndicatorIndID},"operator":"=","match":${this.indicatorID},"gate":"AND"},` +
-                `{"id":"data","indicatorID":${requestedPortalIndID},"operator":"MATCH ALL","match":"${portalMatch}","gate":"AND"},` +
-                '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
-                `"joins":["status"],"sort":{},"getData":[${requestedTypeIndID}]}&${xFilter}`;
 
-            try {
-                fetch(platformUrl)
-                .then(res => res.json())
-                .then(data => {
-                    this.loadingPhiTypeRequest = false;
-                    const recIDs = Object.keys(data);
-                    const recID = recIDs.length > 0 ? recIDs[0] : null;
-                    if(recID !== null) {
-                        this.existingNewDataElementRequest = data[recID];
-                    }
-                });
-
-            } catch(error) {
-                console.error('error getting privacy requests', error);
-            }
-        },
         /**
          * Used to create and submit a privacy type request to platform/privacy
          * after saving an existing or new form question
          * @param {number} newIndicatorID return value of newIndicator endpoint (for new questions)
          */
         submitDataElementRequest(newIndicatorID = null) {
-            this.loadingPhiTypeRequest = true;
             try {
                 const newTypeName = this.newDataElementTypeTextInput;
                 fetch(`${this.platformPrivacyBaseURL}api/form/new`, {
@@ -900,28 +858,13 @@ export default {
                     if(response.ok) {
                         response.json().then(newRequestID => {
                             if(+newRequestID > 0) {
-                                this.savedPrivacyRequestID = 1;
-                                this.existingNewDataElementRequest = {
-                                    recordID: newRequestID,
-                                    stepID: null,
-                                    lastStatus: null,
-                                    submitted: 0,
-                                    s1: { id42: newTypeName }
-                                };
                                 fetch(`${this.platformPrivacyBaseURL}api/form/${newRequestID}/submit`, {
                                     method: 'POST',
                                     body: new URLSearchParams({
                                         CSRFToken: this.CSRFToken,
                                     }),
                                 }).then(res => {
-                                    if(res.ok) {
-                                        res.json().then(data => {
-                                            //submitted status template
-                                            this.existingNewDataElementRequest.stepID = 1;
-                                            this.existingNewDataElementRequest.submitted = 1;
-                                            this.loadingPhiTypeRequest = false;
-                                        });
-                                    } else {
+                                    if(res.ok !== true) {
                                         throw new Error('error submitting new request');
                                     }
                                 }).catch(err => console.error(err));

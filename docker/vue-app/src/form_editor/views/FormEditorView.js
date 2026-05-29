@@ -39,6 +39,7 @@ export default {
             indicatorsInWorkflow: {},
             indicatorList: [],
             sortedPrivacyElementRequests: [],
+            portalNewDataElementRequests: {},
         }
     },
     components: {
@@ -112,6 +113,7 @@ export default {
             mainFormID: computed(() => this.mainFormID),
             indicatorsInWorkflow: computed(() => this.indicatorsInWorkflow),
             sortedPrivacyElementRequests: computed(() => this.sortedPrivacyElementRequests),
+            portalNewDataElementRequests: computed(() => this.portalNewDataElementRequests),
 
             getFormByCategoryID: this.getFormByCategoryID,
             editAdvancedOptions: this.editAdvancedOptions,
@@ -169,6 +171,32 @@ export default {
                 }
             });
             return isSensitive;
+        },
+        /**
+         *
+         * @returns string of indicatorIDs that have 'Other' type
+         */
+        focusedFormIndicatorsWithPrivacyRequest() {
+            let inds = [];
+            const updatePrivacyRequestLookup = (tree) => {
+                tree.forEach(node => {
+                    if (node.indicatorID && node.privacyRequestID === 1) {
+                        inds.push(node.indicatorID);
+                    }
+
+                    // Recursively check children
+                    if (node.child && Array.isArray(node.child)) {
+                        updatePrivacyRequestLookup(node.child);
+                    } else if (node.child && typeof node.child === 'object') {
+                        // Handle object-style children
+                        const childArray = Object.values(node.child);
+                        updatePrivacyRequestLookup(childArray);
+                    }
+                });
+            };
+            updatePrivacyRequestLookup(this.focusedFormTree);
+
+            return inds.join(); //returns a primitive to prevent watcher from updating multiple times
         },
         /**
          * @returns {array} of categories records for queried form and any staples
@@ -293,6 +321,42 @@ export default {
 
             } catch(error) {
                 console.error('error getting platform report', error);
+            }
+        },
+        /**
+         * @returns {Object} platform data element requests associated with this portal and indicator.
+         */
+        getNewPhiTypeRequests() {
+            const typeCategoryID = "form_3ae23";
+            const requestedTypeIndID = "42";
+            const requestedPortalIndID = "45";
+            const requestedIndicatorIndID = "47";
+
+            const portalURL = window.location.href;
+            const portalAdminIdx = portalURL.indexOf('/admin/');
+            const portalMatch = portalURL.slice(0, portalAdminIdx).replace(/^https:\/\//i, "");
+
+            const xFilter = 'x-filterData=recordID,stepID,stepTitle,lastStatus,submitted';
+            const platformUrl = `/platform/privacy/api/form/query/?q={"terms":[` +
+                `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
+                `{"id":"data","indicatorID":${requestedPortalIndID},"operator":"MATCH ALL","match":"${portalMatch}","gate":"AND"},` +
+                '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
+                `"joins":["status"],"sort":{},"getData":[${requestedTypeIndID},${requestedIndicatorIndID}]}&${xFilter}`;
+
+            try {
+                fetch(platformUrl)
+                .then(res => res.json())
+                .then(data => {
+                    let recs = {};
+                    for (const recID in data) {
+                        const indicator = data[recID]?.s1?.[`id${requestedIndicatorIndID}`];
+                        recs[indicator] = data[recID];
+                    }
+                    this.portalNewDataElementRequests = recs;
+                });
+
+            } catch(error) {
+                console.error('error getting privacy requests', error);
             }
         },
         /*
@@ -912,32 +976,6 @@ export default {
             return `${node.format}${node?.options?.join() || ''}_${node?.default || ''}`;
         },
         /**
-         * Recursively extract all indicator IDs from form tree
-         * @param {Array} tree - form tree structure
-         * @returns {Array} array of indicator IDs
-         */
-        getAllIndicatorIDs(tree) {
-            let indicatorIDs = [];
-
-            tree.forEach(node => {
-                if (node.indicatorID) {
-                    indicatorIDs.push(node.indicatorID);
-                }
-
-                // Recursively check children
-                if (node.child && Array.isArray(node.child)) {
-                    indicatorIDs = indicatorIDs.concat(this.getAllIndicatorIDs(node.child));
-                } else if (node.child && typeof node.child === 'object') {
-                    // Handle object-style children
-                    const childArray = Object.values(node.child);
-                    indicatorIDs = indicatorIDs.concat(this.getAllIndicatorIDs(childArray));
-                }
-            });
-
-            return indicatorIDs;
-        },
-
-        /**
          * Check if a specific indicator is in workflow
          * @param {number} indicatorID
          * @returns {Object} workflow status object or default values
@@ -977,7 +1015,7 @@ export default {
          */
         async processWorkflowSteps(workflowSteps) {
             const indicatorsInWorkflow = {};
-            let indicatorNames = {}
+            let indicatorNames = {};
             this.indicatorList.forEach(ind => {
                 if(+ind?.indicatorID > 0) {
                     indicatorNames[ind.indicatorID] = ind?.name ?? '';
@@ -1130,6 +1168,12 @@ export default {
                 });
             }
         },
+        focusedFormIndicatorsWithPrivacyRequest(newVal, oldVal) {
+            if(newVal.length > 0) {
+                const indicatorsWithOther = newVal.split(',');
+                this.getNewPhiTypeRequests();
+            }
+        }
     },
     template:`<section id="formEditor_content">
         <div v-if="appIsLoadingForm || appIsLoadingCategories" class="page_loading">

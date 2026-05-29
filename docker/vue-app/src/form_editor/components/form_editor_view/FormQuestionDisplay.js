@@ -26,6 +26,7 @@ export default {
         'listTracker',
         'previewMode',
         'makePreviewKey',
+        'portalNewDataElementRequests'
     ],
     computed: {
         indicatorID() {
@@ -85,6 +86,9 @@ export default {
                 title = "Pending new PHI/PII type request.";
             }
             return title;
+        },
+        hasPrivacyTypeRequest() {
+            return (this.portalNewDataElementRequests?.[this.indicatorID] ?? null) !== null;
         }
     },
     template:`<div class="form_editing_area">

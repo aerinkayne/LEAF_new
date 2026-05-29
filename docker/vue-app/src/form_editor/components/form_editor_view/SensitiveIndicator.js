@@ -31,7 +31,6 @@ export default {
         'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
-        'loadingPhiTypeRequest',
         'markedForArchiveOrDelete'
     ],
     mounted() {
@@ -63,19 +62,23 @@ export default {
                 //not submitted or pending resubmission
                 if(this.existingNewDataElementRequest?.stepID === null && this.existingNewDataElementRequest?.submitted === 0) {
                     const recID = this.existingNewDataElementRequest.recordID;
-                    const baseURL = this.platformPrivacyBaseURL;
                     const statusText = this.existingNewDataElementRequest?.lastStatus === null ?
                         'Not Submitted' : 'Pending Re-submission';
-                    status = `A <a href="${baseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> `;
+                    status = `A <a href="${this.platformPrivacyBaseURL}index.php?a=view&recordID=${recID}" target="_blank">PHI/PII Data Element Request</a> `;
                     status += `for <b>${requestedType}</b> is <span style="color:#c00;font-weight:bold;">${statusText}</span>`;
                 } else {
-                    status = `A PHI/PII Type Request for <b>${requestedType}</b> `;
                     //submitted but not at a step / resolved - show pending VA Office
-                    if(this.existingNewDataElementRequest?.stepID === null) {
-                        status += "is pending VA Privacy Office Approval.<br>";
-                    //submitted and at a specific step
-                    } else {
-                        status += "has been submitted.<br>";
+                    const wfStepID = this.existingNewDataElementRequest?.stepID ?? null;
+                    switch(wfStepID) {
+                        case 25:
+                            break;
+                            status = `A new PHI/PII Type option for <b>${requestedType}</b> is active.<br>`;
+                        case null:
+                            status = `<b>TEMP/FEEDBACK ${requestedType}</b> denied<br>`;
+                            break;
+                        default:
+                            status = `A PHI/PII Type Request for <b>${requestedType}</b> has been submitted.<br>`;
+                            break;
                     }
                 }
             }
@@ -133,18 +136,17 @@ export default {
                 <option :value="null" disabled>Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1?.['id' + approvedTypeIndicatorID] }}</option>
             </select>
-            <div v-if="loadingPhiTypeRequest" :style="sectionStyles"><b>Processing ... </b></div>
-            <template v-else>
+
             <div v-show="this.selectedTypeID===1" :style="sectionStyles">
                 <div class="entry_info bg-blue-5v">
                     <span role="img" aria-hidden="true" alt="">ℹ️</span>
                     <div v-if="existingNewDataElementRequest===null">
-                        To request a new PHI/PII type, enter a brief description below.<br>
-                        A request to have it added will be submitted for you.<br>
+                        Don't see your PHI/PII type? Enter it below
+                        and a request to add it will be submitted for you.
                         Leave blank to submit later.<br><br>
-                        The <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
+                        Need privacy guidance? Use the <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
                         VA Privacy Officer Locator</a>
-                        can be used for assistance with privacy-related questions.
+                        to find your local Privacy Officer for assistance.
                     </div>
                     <template v-else>
                         <div v-html="existingRequestStatusHTML"></div>
@@ -155,7 +157,7 @@ export default {
                     <input :id="newDataElementInputID" type="text" style="width:100%;" maxlength="100" v-model="newDataElementTypeTextInput">
                 </div>
             </div>
-            </template>
+
         </div>
     </div>`
 }
