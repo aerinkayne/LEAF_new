@@ -97,8 +97,10 @@ class NotesController extends RESTfulResponse
                 $this->index['POST'] = new ControllerMap();
 
                 $this->index['POST']->register('note/[digit]', function ($args) use ($note, $userMetadata) {
-                    if (isset($_POST['note']) && trim($_POST['note']) !== '') {
-                        $postedNote = XSSHelpers::sanitizeHTML($_POST['note']);
+                    $postedNote = $this->getPostedNote();
+
+                    if (trim($postedNote) !== '') {
+                        $postedNote = XSSHelpers::sanitizeHTML($postedNote);
                         $posted_note_id = $note->postNote((int)$args[0], $postedNote, $userMetadata);
                         $posted_note = $note->getNotesById($posted_note_id);
 
@@ -129,5 +131,23 @@ class NotesController extends RESTfulResponse
     {
         // This method is unused in this class
         // This is required because of extending RESTfulResponse
+    }
+
+    private function getPostedNote(): string
+    {
+        if (isset($_POST['note']) && is_string($_POST['note'])) {
+            return $_POST['note'];
+        }
+
+        if (isset($_POST['form']) && is_string($_POST['form'])) {
+            $legacyPost = array();
+            parse_str($_POST['form'], $legacyPost);
+
+            if (isset($legacyPost['note']) && is_string($legacyPost['note'])) {
+                return $legacyPost['note'];
+            }
+        }
+
+        return '';
     }
 }
