@@ -29,9 +29,9 @@ class NotesController extends RESTfulResponse
 
     /**
      *
-     * @var DataActionLogger
+     * @var Note
      */
-    private $dataActionLogger;
+    private $note;
 
     /**
      *
@@ -45,7 +45,7 @@ class NotesController extends RESTfulResponse
     {
         $this->db = $db;
         $this->login = $login;
-        $this->dataActionLogger = $dataActionLogger;
+        $this->note = new Note($db, $login, $dataActionLogger);
     }
 
     public function get($act)
@@ -90,7 +90,7 @@ class NotesController extends RESTfulResponse
             $resRead = $form->checkReadAccess($query);
 
             if (isset($resRead[$act['args'][0]])) {
-                $note = new Note($this->db, $this->login, $this->dataActionLogger);
+                $note = $this->note;
 
                 $this->index['POST'] = new ControllerMap();
 
