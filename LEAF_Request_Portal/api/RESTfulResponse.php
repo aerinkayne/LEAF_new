@@ -7,8 +7,6 @@ namespace Portal;
 
 abstract class RESTfulResponse
 {
-    private ?array $responseOverride = null;
-
     /**
      * Returns result for HTTP GET requests
      * @param array $actionList
@@ -103,17 +101,6 @@ abstract class RESTfulResponse
      */
     public function output(array|string|null $out = ''): string
     {
-        if ($this->responseOverride !== null) {
-            http_response_code($this->responseOverride['statusCode']);
-            header('Content-type: text/plain; charset=utf-8');
-            header('X-Content-Type-Options: nosniff');
-
-            $return_value = $this->responseOverride['body'];
-            $this->responseOverride = null;
-
-            return $return_value;
-        }
-
         $out = $this->filterData($out);
 
         //header('Access-Control-Allow-Origin: *');
@@ -320,16 +307,6 @@ abstract class RESTfulResponse
         }
 
         return $return_value;
-    }
-
-    protected function errorResponse(int $statusCode, string $message): string
-    {
-        $this->responseOverride = array(
-            'statusCode' => $statusCode,
-            'body' => $message
-        );
-
-        return $message;
     }
 
     /**

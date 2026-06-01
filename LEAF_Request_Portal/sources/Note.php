@@ -99,16 +99,20 @@ class Note
      *
      * @param int $recordID
      * @param string $note
-     * @param string|null $userMetadata
      *
      * @return int|array
      *
      * Created at: 10/4/2022, 7:49:50 AM (America/New_York)
      */
-    public function postNote(int $recordID, string $note, ?string $userMetadata = null): int|array
+    public function postNote(int $recordID, string $note): int|array
     {
         if (!empty($note)) {
             $userID = $this->login->getUserID();
+            $oc_db = OC_DB;
+            $oc_login = new \Orgchart\Login($oc_db, $oc_db);
+            $oc_login->loginUser();
+            $employee = new \Orgchart\Employee($oc_db, $oc_login);
+            $userMetadata = $employee->getInfoForUserMetadata($userID, false);
             $sql_vars = array(
                 ':recordID' => $recordID,
                 ':note' => $note,
