@@ -64,6 +64,7 @@ export default {
         'CSRFToken',
         'getSiteSettings',
         'setDefaultAjaxResponseMessage',
+        'privacyOfficerUsername',
         'appIsLoadingCategories',
         'categories',
         'showLastUpdate',
@@ -132,6 +133,7 @@ export default {
             shortIndicatorNameStripped: this.shortIndicatorNameStripped,
             makePreviewKey: this.makePreviewKey,
             getWorkflowIndicators: this.getWorkflowIndicators,
+            platformPrivacyBaseURL: this.platformPrivacyBaseURL,
         }
     },
     computed: {
@@ -173,8 +175,7 @@ export default {
             return isSensitive;
         },
         /**
-         *
-         * @returns string of indicatorIDs that have 'Other' type
+         * @returns string of indicatorIDs that have 'Other' type, for watch
          */
         focusedFormIndicatorsWithPrivacyRequest() {
             let inds = [];
@@ -196,7 +197,7 @@ export default {
             };
             updatePrivacyRequestLookup(this.focusedFormTree);
 
-            return inds.join(); //returns a primitive to prevent watcher from updating multiple times
+            return inds.join();
         },
         /**
          * @returns {array} of categories records for queried form and any staples
@@ -283,17 +284,22 @@ export default {
             }
             return indsToUpdate;
         },
+        platformPrivacyBaseURL() {
+            return '/platform/privacy/';
+        }
     },
     methods: {
         /**
          * @returns {Object} of records from platform report.
+         * Keeping this separate from getNewPhiTypeRequests, since requests at this
+         * step are always needed, but new type requests are rare and per portal.
          */
         getPrivacyRequests() {
             const typeCategoryID = "form_3ae23";
             const typeIndicatorID = 44;
             const activeStepID = 25;
             const otherRequestID = 1;
-            const url = '/platform/privacy/api/form/query/?q={"terms":[' +
+            const url = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
                 `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
                 `{"id":"stepID","operator":"=","match":${activeStepID},"gate":"AND"},` +
                 '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
@@ -337,7 +343,7 @@ export default {
             const portalMatch = portalURL.slice(0, portalAdminIdx).replace(/^https:\/\//i, "");
 
             const xFilter = 'x-filterData=recordID,stepID,stepTitle,lastStatus,submitted';
-            const platformUrl = `/platform/privacy/api/form/query/?q={"terms":[` +
+            const platformUrl = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
                 `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
                 `{"id":"data","indicatorID":${requestedPortalIndID},"operator":"MATCH ALL","match":"${portalMatch}","gate":"AND"},` +
                 '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
@@ -1170,7 +1176,6 @@ export default {
         },
         focusedFormIndicatorsWithPrivacyRequest(newVal, oldVal) {
             if(newVal.length > 0) {
-                const indicatorsWithOther = newVal.split(',');
                 this.getNewPhiTypeRequests();
             }
         }

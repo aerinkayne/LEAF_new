@@ -31,6 +31,8 @@ export default {
         'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
+        'platformPO_EmpUID',
+        'processPlatformPrivacyPO',
         'markedForArchiveOrDelete'
     ],
     mounted() {
@@ -108,6 +110,9 @@ export default {
                             inline: "nearest",
                         });
                         inputEl.focus();
+                    }
+                    if(this.platformPO_EmpUID === null) {
+                        this.processPlatformPrivacyPO();
                     }
                 });
             }

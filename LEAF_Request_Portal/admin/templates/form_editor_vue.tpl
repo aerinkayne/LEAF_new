@@ -11,6 +11,7 @@
     const CSRFToken = '<!--{$CSRFToken}-->';
     const APIroot = '<!--{$APIroot}-->';
     const libsPath = '<!--{$libsPath}-->';
+    const abs_portal_path = '<!--{$abs_portal_path}-->';
     const orgchartPath = '<!--{$orgchartPath}-->';
 
     const hasDevConsoleAccess = Number('<!--{$hasDevConsoleAccess}-->') > 0 ? true : false;

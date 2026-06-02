@@ -63,13 +63,11 @@ export default {
             name: this.removeScriptTags(this.decodeHTMLEntities(this.dialogData?.indicator?.name || '')),
             options: this.dialogData?.indicator?.options || [],//array of choices for radio, dropdown, etc.  1 ele w JSON for grids
             format: this.dialogData?.indicator?.format || '',  //base format (eg 'radio')
-            description: this.dialogData?.indicator?.description || '',
+            description: this.decodeAndStripHTML(this.dialogData?.indicator?.description || ''),
             defaultValue: this.decodeAndStripHTML(this.dialogData?.indicator?.default || ''),
             required: parseInt(this.dialogData?.indicator?.required) === 1 || false,
             is_sensitive: parseInt(this.dialogData?.indicator?.is_sensitive) === 1 || false,
 
-            portalPath: '',
-            platformPrivacyBaseURL: '/platform/privacy/',
             savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
             selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
             selectedPrivacyTypeText: '',
@@ -96,6 +94,7 @@ export default {
     },
     inject: [
         'APIroot',
+        'abs_portal_path',
         'CSRFToken',
         'dialogData',
         'checkRequiredData',
@@ -113,16 +112,14 @@ export default {
         'orgchartFormats',
         'indicatorsInWorkflow',
         'sortedPrivacyElementRequests',
-        'portalNewDataElementRequests'
+        'portalNewDataElementRequests',
+        'platformPrivacyBaseURL',
+        'privacyOfficerUsername',
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
         this.checkRequiredData(this.requiredDataProperties);
         this.existingNewDataElementRequest = this.portalNewDataElementRequests?.[this.indicatorID] ?? null;
-
-        const portalURL = window.location.href;
-        const portalAdminIdx = portalURL.indexOf('/admin/');
-        this.portalPath = portalURL.slice(0, portalAdminIdx);
     },
     provide() {
         return {
@@ -131,7 +128,6 @@ export default {
 
             updatePrivacyRequestID: this.updatePrivacyRequestID,
             updateNewDataElementTypeTextInput: this.updateNewDataElementTypeTextInput,
-            platformPrivacyBaseURL: this.platformPrivacyBaseURL,
             markedForArchiveOrDelete: computed(() => this.markedForArchiveOrDelete),
         }
     },
@@ -406,7 +402,7 @@ export default {
             let newIndicatorID = null;
             if (this.isEditingModal) { /* CALLS FOR EDITTING AN EXISTING QUESTION */
                 const nameChanged = this.name !== this.dialogData?.indicator.name;
-                const descriptionChanged = this.description !== this.dialogData?.indicator.description;
+                const descriptionChanged = this.description !== this.decodeAndStripHTML(this.dialogData?.indicator.description);
 
                 const options = this.dialogData?.indicator?.options ?
                                 '\n' + this.dialogData?.indicator?.options?.join('\n') : '';
@@ -849,7 +845,7 @@ export default {
                         numform_3ae23: 1,
                         title: 'Privacy PHI/PII Data Request',
                         42: newTypeName,
-                        45: this.portalPath,
+                        45: this.abs_portal_path,
                         46: this.formID,
                         47: this.indicatorID ?? newIndicatorID,
                         48: this.newTypeFormData,
@@ -878,7 +874,7 @@ export default {
             } catch(e) {
                 console.error(e)
             }
-        }
+        },
     },
     watch: {
         format(newVal, oldVal) {

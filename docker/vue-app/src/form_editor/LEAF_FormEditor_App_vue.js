@@ -9,10 +9,13 @@ export default {
         return {
             APIroot: APIroot,
             libsPath: libsPath,
+            abs_portal_path: abs_portal_path,
             orgchartPath: orgchartPath,
             CSRFToken: CSRFToken,
             hasDevConsoleAccess: hasDevConsoleAccess,
             ajaxResponseMessage: '',
+            privacyOfficerUsername: '',
+            platformPO_EmpUID: null,
 
             siteSettings: {},
             secureStatusText: 'LEAF-Secure Certified',
@@ -47,9 +50,12 @@ export default {
             secureBtnText: computed(() => this.secureBtnText),
             secureBtnLink: computed(() => this.secureBtnLink),
             advancedMode: computed(() => this.advancedMode),
+            privacyOfficerUsername: computed(() => this.privacyOfficerUsername),
+            platformPO_EmpUID: computed(() => this.platformPO_EmpUID),
 
             //static values
             APIroot: this.APIroot,
+            abs_portal_path: this.abs_portal_path,
             libsPath: this.libsPath,
             getEnabledCategories: this.getEnabledCategories,
             hasDevConsoleAccess: this.hasDevConsoleAccess,
@@ -78,6 +84,7 @@ export default {
             truncateText: this.truncateText,
             decodeAndStripHTML: this.decodeAndStripHTML,
             showLastUpdate: this.showLastUpdate,
+            processPlatformPrivacyPO: this.processPlatformPrivacyPO,
 
             /** dialog related */
             closeFormDialog: this.closeFormDialog,
@@ -98,6 +105,7 @@ export default {
     },
     created() {
         this.getEnabledCategories();
+        this.getPrivacyOfficer();
         document.addEventListener('keydown', (event)=> {
             if((event?.key || "").toLowerCase() === "escape" && this.showFormDialog === true) {
                 //escape is needed to tab out of codemirror editors - don't close the modal if the target is one of those textareas
@@ -339,6 +347,42 @@ export default {
                 });
             } catch(error) {
                 console.log('error getting site settings', error);
+            }
+        },
+        getPrivacyOfficer() {
+            const portalURL = `${this.APIroot}group/4/members`;
+            const nexusURL = `${this.orgchartPath}/api/group/4/employees`;
+
+            fetch(portalURL)
+            .then(res => res.json())
+            .then(data => {
+                const nonBackupMembers = data.filter(m => m.backupID === '');
+                this.privacyOfficerUsername = nonBackupMembers?.[0]?.userName ?? '';
+                if(this.privacyOfficerUsername === '') {
+                    fetch(nexusURL)
+                    .then(res => res.json())
+                    .then(data => {
+                        this.privacyOfficerUsername = data?.[0]?.userName ?? '';
+                    }).catch(err => console.log(err));
+                }
+            }).catch(err => console.error(err));
+        },
+        processPlatformPrivacyPO() {
+            const po = this.privacyOfficerUsername;
+            if(po !== '' && this.platformPO_EmpUID === null) {
+                let platformOrgchartURL = this.abs_portal_path.includes('host.docker.internal') ?
+                    `/Test_Nexus/` : `/platform/orgchart/`;
+                platformOrgchartURL += `api/employee/import/_${po}`;
+                fetch(platformOrgchartURL, {
+                    method: 'POST',
+                    body: new URLSearchParams({
+                        CSRFToken: this.CSRFToken
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    this.platformPO_EmpUID = data ?? '';
+                }).catch(err => console.error(err));
             }
         },
         /**
