@@ -308,6 +308,117 @@
         return '<a href="' + escapeHtml(siteUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(siteUrl) + '</a>';
     }
 
+    function ensureLeadingSlash(path) {
+        var normalized = String(path || '').trim();
+        if (!normalized) {
+            return '';
+        }
+        if (normalized.charAt(0) !== '/') {
+            normalized = '/' + normalized;
+        }
+        return normalized.replace(/\/+$/, '');
+    }
+
+    function buildPortalBaseCandidates(sitePath) {
+        var normalized = ensureLeadingSlash(sitePath);
+        if (!normalized) {
+            return [];
+        }
+
+        var pathParts = String(window.location.pathname || '')
+            .split('/')
+            .filter(function(part) {
+                return !!part;
+            });
+        var currentTopLevelPrefix = pathParts.length > 0 ? '/' + pathParts[0] : '';
+
+        var candidates = [
+            normalized,
+            normalized + '/LEAF_Request_Portal'
+        ];
+
+        // In some deployments the portal lives under an environment prefix (e.g. /Academy/Demo2).
+        if (currentTopLevelPrefix && normalized.indexOf(currentTopLevelPrefix + '/') !== 0) {
+            var prefixed = currentTopLevelPrefix + normalized;
+            candidates.push(prefixed);
+            candidates.push(prefixed + '/LEAF_Request_Portal');
+        }
+
+        // Some environments use sibling *_Request_Portal path naming.
+        if (!/_Request_Portal$/i.test(normalized) && !/\/LEAF_Request_Portal$/i.test(normalized)) {
+            candidates.push(normalized + '_Request_Portal');
+            if (currentTopLevelPrefix && normalized.indexOf(currentTopLevelPrefix + '/') !== 0) {
+                candidates.push(currentTopLevelPrefix + normalized + '_Request_Portal');
+            }
+        }
+
+        var deduped = [];
+        var seen = {};
+        for (var i = 0; i < candidates.length; i += 1) {
+            var item = candidates[i].replace(/\/+$/, '');
+            if (!item || seen[item]) {
+                continue;
+            }
+            seen[item] = true;
+            deduped.push(item);
+        }
+
+        return deduped;
+    }
+
+    var portalBaseCache = {};
+
+    async function resolvePortalBasePath(sitePath) {
+        var key = String(sitePath || '');
+        if (portalBaseCache[key]) {
+            return portalBaseCache[key];
+        }
+
+        var candidates = buildPortalBaseCandidates(sitePath);
+        if (candidates.length === 0) {
+            throw new Error('Unable to resolve portal base path: empty site path.');
+        }
+
+        for (var i = 0; i < candidates.length; i += 1) {
+            var candidate = candidates[i];
+            var probeUrl = 'https://' + window.location.host + candidate + '/api/?a=form/leaf_secure/records';
+
+            try {
+                var response = await fetch(probeUrl, {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+
+                // 404 usually indicates wrong app root; continue probing.
+                if (response.status === 404) {
+                    privacyDebugLog('Portal probe 404', {
+                        site_path: sitePath,
+                        candidate: candidate,
+                        probeUrl: probeUrl
+                    });
+                    continue;
+                }
+
+                // If we get a non-404 response, prefer this candidate even if auth blocks.
+                portalBaseCache[key] = candidate;
+                privacyDebugLog('Portal base path resolved', {
+                    site_path: sitePath,
+                    resolved: candidate,
+                    status: response.status
+                });
+                return candidate;
+            } catch (err) {
+                privacyDebugLog('Portal probe failed', {
+                    site_path: sitePath,
+                    candidate: candidate,
+                    error: err && err.message ? err.message : String(err)
+                });
+            }
+        }
+
+        throw new Error('Unable to resolve working portal API path for site: ' + sitePath);
+    }
+
     async function fetchJson(url) {
         var response = await fetch(url, {
             credentials: 'include',
@@ -322,13 +433,17 @@
     }
 
     async function fetchLeafSecureRecords(sitePath) {
-        var url = 'https://' + window.location.host + sitePath + '/api/?a=form/leaf_secure/records';
+        var portalBasePath = await resolvePortalBasePath(sitePath);
+        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/leaf_secure/records';
         var payload = await fetchJson(url);
-        return Array.isArray(payload) ? payload : [];
+        return {
+            records: Array.isArray(payload) ? payload : [],
+            portalBasePath: portalBasePath
+        };
     }
 
-    async function fetchRecordInfo(sitePath, recordID) {
-        var url = 'https://' + window.location.host + sitePath + '/api/?a=form/' + encodeURIComponent(recordID) + '/recordinfo';
+    async function fetchRecordInfo(portalBasePath, recordID) {
+        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/' + encodeURIComponent(recordID) + '/recordinfo';
         var payload = await fetchJson(url);
 
         if (Array.isArray(payload) && payload.length > 0) {
@@ -388,8 +503,8 @@
         return null;
     }
 
-    async function fetchLeafSecureCustomData(sitePath, recordID) {
-        var url = 'https://' + window.location.host + sitePath + '/api/?a=form/customData/' + encodeURIComponent(recordID) + '/-1,-4';
+    async function fetchLeafSecureCustomData(portalBasePath, recordID) {
+        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/customData/' + encodeURIComponent(recordID) + '/-1,-4';
         var payload = await fetchJson(url);
 
         return {
@@ -398,7 +513,7 @@
         };
     }
 
-    async function fetchApprovalTimestamp(sitePath, recordID) {
+    async function fetchApprovalTimestamp(portalBasePath, recordID) {
         var query = {
             terms: [
                 { id: 'recordID', operator: '=', match: String(recordID), gate: 'AND' },
@@ -409,7 +524,7 @@
             getData: []
         };
 
-        var url = 'https://' + window.location.host + sitePath + '/api/form/query?q=' + encodeURIComponent(JSON.stringify(query));
+        var url = 'https://' + window.location.host + portalBasePath + '/api/form/query?q=' + encodeURIComponent(JSON.stringify(query));
         var payload = await fetchJson(url);
         var rows = Object.values(payload || {});
         if (!Array.isArray(rows) || rows.length === 0) {
@@ -472,13 +587,16 @@
             launchpad_record_id: site.recordID || null
         });
 
-        var records = await fetchLeafSecureRecords(sitePath);
+        var recordsResult = await fetchLeafSecureRecords(sitePath);
+        var records = recordsResult.records;
+        var portalBasePath = recordsResult.portalBasePath;
         if (records.length === 0) {
             privacyDebugLog('No LEAF-Secure records found for site', {
-                site_path: sitePath
+                site_path: sitePath,
+                resolved_portal_base_path: portalBasePath
             });
             return {
-                site_path: sitePath,
+                site_path: portalBasePath,
                 primary_admin: 'N/A',
                 privacy_officer: 'N/A',
                 dateSubmitted: null,
@@ -491,7 +609,7 @@
         var latestRecord = getLatestRecord(records);
         if (!latestRecord || !latestRecord.recordID) {
             return {
-                site_path: sitePath,
+                site_path: portalBasePath,
                 primary_admin: 'N/A',
                 privacy_officer: 'N/A',
                 dateSubmitted: null,
@@ -502,15 +620,16 @@
         }
 
         var recordID = latestRecord.recordID;
-        var recordInfo = await fetchRecordInfo(sitePath, recordID);
-        var customData = await fetchLeafSecureCustomData(sitePath, recordID);
+        var recordInfo = await fetchRecordInfo(portalBasePath, recordID);
+        var customData = await fetchLeafSecureCustomData(portalBasePath, recordID);
 
         var lastStatus = recordInfo.lastStatus || latestRecord.lastStatus || '';
         var certified = isApprovedStatus(lastStatus);
-        var dateApproved = certified ? await fetchApprovalTimestamp(sitePath, recordID) : null;
+        var dateApproved = certified ? await fetchApprovalTimestamp(portalBasePath, recordID) : null;
 
         privacyDebugLog('Hydrated site details', {
             site_path: sitePath,
+            resolved_portal_base_path: portalBasePath,
             recordID: recordID,
             lastStatus: lastStatus,
             certified: certified,
@@ -519,7 +638,7 @@
         });
 
         return {
-            site_path: sitePath,
+            site_path: portalBasePath,
             primary_admin: customData.primaryAdmin || 'N/A',
             privacy_officer: customData.privacyOfficer || 'N/A',
             dateSubmitted: Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null,
