@@ -134,6 +134,7 @@ export default {
             makePreviewKey: this.makePreviewKey,
             getWorkflowIndicators: this.getWorkflowIndicators,
             platformPrivacyBaseURL: this.platformPrivacyBaseURL,
+            getNewPhiTypeRequests: this.getNewPhiTypeRequests,
         }
     },
     computed: {
@@ -175,29 +176,31 @@ export default {
             return isSensitive;
         },
         /**
-         * @returns string of indicatorIDs that have 'Other' type, for watch
+         * @returns boolean, whether form contains 'Other/1' as a PHI type
          */
-        focusedFormIndicatorsWithPrivacyRequest() {
-            let inds = [];
-            const updatePrivacyRequestLookup = (tree) => {
-                tree.forEach(node => {
+        focusedFormHasOtherPhiType() {
+            let returnVal = false;
+            const checkOtherPhiType = (tree) => {
+                for (let i = 0; i < tree.length; i++) {
+                    const node = tree[i];
                     if (node.indicatorID && node.privacyRequestID === 1) {
-                        inds.push(node.indicatorID);
+                        returnVal = true;
+                        break
                     }
 
                     // Recursively check children
                     if (node.child && Array.isArray(node.child)) {
-                        updatePrivacyRequestLookup(node.child);
+                        checkOtherPhiType(node.child);
                     } else if (node.child && typeof node.child === 'object') {
                         // Handle object-style children
                         const childArray = Object.values(node.child);
-                        updatePrivacyRequestLookup(childArray);
+                        checkOtherPhiType(childArray);
                     }
-                });
+                };
             };
-            updatePrivacyRequestLookup(this.focusedFormTree);
+            checkOtherPhiType(this.focusedFormTree);
 
-            return inds.join();
+            return returnVal;
         },
         /**
          * @returns {array} of categories records for queried form and any staples
@@ -365,6 +368,7 @@ export default {
                 console.error('error getting privacy requests', error);
             }
         },
+        addNewPhiTypRequest() {},
         /*
          * Backward compatibility: certain properties are pre-sanitized server-side, and must be decoded before rendering
          * TODO: Migrate to markdown
@@ -1174,10 +1178,8 @@ export default {
                 });
             }
         },
-        focusedFormIndicatorsWithPrivacyRequest(newVal, oldVal) {
-            if(newVal.length > 0) {
-                this.getNewPhiTypeRequests();
-            }
+        focusedFormHasOtherPhiType(newVal, oldVal) {
+            this.getNewPhiTypeRequests();
         }
     },
     template:`<section id="formEditor_content">

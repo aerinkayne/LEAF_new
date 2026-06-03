@@ -113,13 +113,19 @@ export default {
         'indicatorsInWorkflow',
         'sortedPrivacyElementRequests',
         'portalNewDataElementRequests',
+        'getNewPhiTypeRequests',
         'platformPrivacyBaseURL',
+        'processPlatformPrivacyPO',
         'privacyOfficerUsername',
+        'platformPO_EmpUID',
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
         this.checkRequiredData(this.requiredDataProperties);
         this.existingNewDataElementRequest = this.portalNewDataElementRequests?.[this.indicatorID] ?? null;
+        if(this.selectedPrivacyRequestID === 1) {
+            this.processPlatformPrivacyPO();
+        }
     },
     provide() {
         return {
@@ -846,6 +852,7 @@ export default {
                         title: 'Privacy PHI/PII Data Request',
                         42: newTypeName,
                         45: this.abs_portal_path,
+                        32: this.platformPO_EmpUID ?? '',
                         46: this.formID,
                         47: this.indicatorID ?? newIndicatorID,
                         48: this.newTypeFormData,
@@ -862,6 +869,8 @@ export default {
                                 }).then(res => {
                                     if(res.ok !== true) {
                                         throw new Error('error submitting new request');
+                                    } else {
+                                        this.getNewPhiTypeRequests();
                                     }
                                 }).catch(err => console.error(err));
                             }

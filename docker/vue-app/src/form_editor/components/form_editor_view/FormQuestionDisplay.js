@@ -26,7 +26,8 @@ export default {
         'listTracker',
         'previewMode',
         'makePreviewKey',
-        'portalNewDataElementRequests'
+        'portalNewDataElementRequests',
+        'decodeAndStripHTML',
     ],
     computed: {
         indicatorID() {
@@ -61,7 +62,15 @@ export default {
                     <span role="img" alt="warning">⚠️</span>
                 </div>`
             }
-            const name = indSSN_warn + '<span class="name">' + indName + '</span>';
+
+            let phiTypeInfo = '';
+            if(this.showSensitiveTypeConfigInfo === true) {
+                const icon = this.hasPrivacyTypeRequest === true ? 'ℹ️ ' : '⚠️ ';
+                const title = this.privacyTypeConfigTitle;
+                const request = this.portalNewDataElementRequests[this.indicatorID];
+                phiTypeInfo = `<span role="img" alt="${title}" title="${title}">${icon}</span>`;
+            }
+            const name = phiTypeInfo + indSSN_warn + '<span class="name">' + indName + '</span>';
 
             return `${page}${staple}${name}${shortLabel}${contentRequired}`;
         },
@@ -74,16 +83,22 @@ export default {
         sensitive() {
             return parseInt(this.formNode.is_sensitive) === 1;
         },
-        showSensitiveTypeConfigWarning() {
+        showSensitiveTypeConfigInfo() {
             return parseInt(this.formNode.is_sensitive) === 1 && this.formNode.privacyRequestID < 2;
         },
-        privacyTypeConfigWarningTitle() {
+        privacyTypeConfigTitle() {
             let title = '';
             if(this.formNode.privacyRequestID === null) {
-                title = "Please review PHI/PII settings.";
+                title = "Please review PHI/PII settings and set a PHI/PII type.";
             }
             if(this.formNode.privacyRequestID === 1) {
-                title = "Pending new PHI/PII type request.";
+                if(!this.hasPrivacyTypeRequest) {
+                    title = "Please update the PHI/PII type or finish creating a PHI Type request.";
+                } else {
+                    const req = this.portalNewDataElementRequests[this.indicatorID];
+                    const typeName = this.decodeAndStripHTML(req?.s1?.id42 ?? '');
+                    title = `You have requested a new PHI/PII type (${typeName}).`;
+                }
             }
             return title;
         },
@@ -124,8 +139,6 @@ export default {
                             + Sub-question
                         </button>
                         <div style="margin-left: auto; grid-area: 1 / 3 / 2 / 4">
-                            <span v-if="showSensitiveTypeConfigWarning" role="img"
-                                :alt="privacyTypeConfigWarningTitle" :title="privacyTypeConfigWarningTitle">⚠️</span>
                             <span v-if="sensitive">
                                 <img :src="libsPath + 'dynicons/svg/eye_invisible.svg'" style="width: 16px; vertical-align: middle; margin: 0 4px 2px 0" alt="" class="sensitive-icon" title="This field is sensitive" />
                             </span>

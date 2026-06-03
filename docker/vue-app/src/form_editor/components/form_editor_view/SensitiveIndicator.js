@@ -31,7 +31,6 @@ export default {
         'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
-        'platformPO_EmpUID',
         'processPlatformPrivacyPO',
         'markedForArchiveOrDelete'
     ],
@@ -75,11 +74,8 @@ export default {
                         case 25:
                             break;
                             status = `A new PHI/PII Type option for <b>${requestedType}</b> is active.<br>`;
-                        case null:
-                            status = `<b>TEMP/FEEDBACK ${requestedType}</b> denied<br>`;
-                            break;
                         default:
-                            status = `A PHI/PII Type Request for <b>${requestedType}</b> has been submitted.<br>`;
+                            status = `You have requested a new PHI/PII type (${requestedType}).<br>`;
                             break;
                     }
                 }
@@ -111,9 +107,7 @@ export default {
                         });
                         inputEl.focus();
                     }
-                    if(this.platformPO_EmpUID === null) {
-                        this.processPlatformPrivacyPO();
-                    }
+                    this.processPlatformPrivacyPO();
                 });
             }
         },
