@@ -366,6 +366,19 @@
         return deduped;
     }
 
+    function buildLeafSecureQuery(sitePath, limit) {
+        var query = new LeafFormQuery();
+        query.setRootURL('https://' + window.location.host + ensureLeadingSlash(sitePath) + '/');
+        query.addTerm('categoryID', '=', 'leaf_secure');
+        query.addTerm('deleted', '=', 0);
+        query.join('action_history');
+        query.sort('recordID', 'DESC');
+        query.getData([-1, -4]);
+        query.setLimit(limit || 25);
+        query.setExtraParams('&x-filterData=recordID,submitted,lastStatus,title,action_history.time,action_history.actionTextPasttense,action_history.actionType');
+        return query;
+    }
+
     var portalBaseCache = {};
 
     async function resolvePortalBasePath(sitePath) {
@@ -381,30 +394,15 @@
 
         for (var i = 0; i < candidates.length; i += 1) {
             var candidate = candidates[i];
-            var probeUrl = 'https://' + window.location.host + candidate + '/api/?a=form/leaf_secure/records';
 
             try {
-                var response = await fetch(probeUrl, {
-                    credentials: 'include',
-                    cache: 'no-store'
-                });
-
-                // 404 usually indicates wrong app root; continue probing.
-                if (response.status === 404) {
-                    privacyDebugLog('Portal probe 404', {
-                        site_path: sitePath,
-                        candidate: candidate,
-                        probeUrl: probeUrl
-                    });
-                    continue;
-                }
-
-                // If we get a non-404 response, prefer this candidate even if auth blocks.
+                var probeQuery = buildLeafSecureQuery(candidate, 1);
+                await probeQuery.execute();
                 portalBaseCache[key] = candidate;
                 privacyDebugLog('Portal base path resolved', {
                     site_path: sitePath,
                     resolved: candidate,
-                    status: response.status
+                    probe: 'api/form/query'
                 });
                 return candidate;
             } catch (err) {
@@ -419,124 +417,43 @@
         throw new Error('Unable to resolve working portal API path for site: ' + sitePath);
     }
 
-    async function fetchJson(url) {
-        var response = await fetch(url, {
-            credentials: 'include',
-            cache: 'no-store'
-        });
-
-        if (!response.ok) {
-            throw new Error('Request failed: ' + response.status + ' ' + response.statusText);
-        }
-
-        return response.json();
-    }
-
     async function fetchLeafSecureRecords(sitePath) {
         var portalBasePath = await resolvePortalBasePath(sitePath);
-        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/leaf_secure/records';
-        var payload = await fetchJson(url);
+        var query = buildLeafSecureQuery(portalBasePath, 25);
+        var payload = await query.execute();
         return {
-            records: Array.isArray(payload) ? payload : [],
+            records: Object.values(payload || {}),
             portalBasePath: portalBasePath
         };
     }
 
-    async function fetchRecordInfo(portalBasePath, recordID) {
-        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/' + encodeURIComponent(recordID) + '/recordinfo';
-        var payload = await fetchJson(url);
-
-        if (Array.isArray(payload) && payload.length > 0) {
-            return payload[0];
-        }
-        if (payload && typeof payload === 'object') {
-            return payload;
-        }
-        return {};
-    }
-
-    function readCustomDataValue(payload, recordID, indicatorID) {
-        var recordKey = String(recordID);
+    function readQueryValue(row, indicatorID) {
         var indicatorKey = String(indicatorID);
+        var sources = [row, row && row.s1, row && row.data];
+        var lookupKeys = [indicatorKey, 'id' + indicatorKey];
 
-        function tryRead(node) {
-            if (!node || typeof node !== 'object') {
-                return null;
+        for (var i = 0; i < sources.length; i += 1) {
+            var source = sources[i];
+            if (!source || typeof source !== 'object') {
+                continue;
             }
-            if (node[indicatorKey] != null) {
-                return node[indicatorKey];
-            }
-            if (node['id' + indicatorKey] != null) {
-                return node['id' + indicatorKey];
-            }
-            if (node.data != null && typeof node.data !== 'object') {
-                return node.data;
-            }
-            return null;
-        }
 
-        if (Array.isArray(payload)) {
-            for (var i = 0; i < payload.length; i += 1) {
-                var row = payload[i] || {};
-                if (String(row.recordID || '') === recordKey && String(row.indicatorID || '') === indicatorKey) {
-                    return row.data || null;
-                }
-                if (String(row.indicatorID || '') === indicatorKey && row.data != null) {
-                    return row.data;
+            for (var j = 0; j < lookupKeys.length; j += 1) {
+                var key = lookupKeys[j];
+                if (source[key] != null) {
+                    return source[key];
                 }
             }
-        }
-
-        if (payload && payload[recordKey] != null) {
-            var recordBucket = payload[recordKey];
-            var fromRecord = tryRead(recordBucket);
-            if (fromRecord != null) {
-                return fromRecord;
-            }
-        }
-
-        var fromTop = tryRead(payload);
-        if (fromTop != null) {
-            return fromTop;
         }
 
         return null;
     }
 
-    async function fetchLeafSecureCustomData(portalBasePath, recordID) {
-        var url = 'https://' + window.location.host + portalBasePath + '/api/?a=form/customData/' + encodeURIComponent(recordID) + '/-1,-4';
-        var payload = await fetchJson(url);
-
-        return {
-            privacyOfficer: readCustomDataValue(payload, recordID, -1),
-            primaryAdmin: readCustomDataValue(payload, recordID, -4)
-        };
-    }
-
-    async function fetchApprovalTimestamp(portalBasePath, recordID) {
-        var query = {
-            terms: [
-                { id: 'recordID', operator: '=', match: String(recordID), gate: 'AND' },
-                { id: 'deleted', operator: '=', match: 0, gate: 'AND' }
-            ],
-            joins: ['action_history'],
-            sort: { column: 'recordID', direction: 'DESC' },
-            getData: []
-        };
-
-        var url = 'https://' + window.location.host + portalBasePath + '/api/form/query?q=' + encodeURIComponent(JSON.stringify(query));
-        var payload = await fetchJson(url);
-        var rows = Object.values(payload || {});
-        if (!Array.isArray(rows) || rows.length === 0) {
+    function getApprovalTimestampFromHistory(history) {
+        if (!Array.isArray(history) || history.length === 0) {
             return null;
         }
 
-        var history = rows[0] && Array.isArray(rows[0].action_history) ? rows[0].action_history : [];
-        if (history.length === 0) {
-            return null;
-        }
-
-        // Prefer explicit approved history row; fallback to approve/concur action types.
         var approval = history.find(function(item) {
             return String(item && item.actionTextPasttense ? item.actionTextPasttense : '').trim().toLowerCase() === 'approved';
         });
@@ -620,12 +537,12 @@
         }
 
         var recordID = latestRecord.recordID;
-        var recordInfo = await fetchRecordInfo(portalBasePath, recordID);
-        var customData = await fetchLeafSecureCustomData(portalBasePath, recordID);
-
-        var lastStatus = recordInfo.lastStatus || latestRecord.lastStatus || '';
+        var lastStatus = String(latestRecord.lastStatus || latestRecord.status || '').trim();
         var certified = isApprovedStatus(lastStatus);
-        var dateApproved = certified ? await fetchApprovalTimestamp(portalBasePath, recordID) : null;
+        var dateApproved = certified ? getApprovalTimestampFromHistory(latestRecord.action_history) : null;
+        var privacyOfficer = readQueryValue(latestRecord, -1);
+        var primaryAdmin = readQueryValue(latestRecord, -4);
+        var submitted = Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null;
 
         privacyDebugLog('Hydrated site details', {
             site_path: sitePath,
@@ -633,15 +550,17 @@
             recordID: recordID,
             lastStatus: lastStatus,
             certified: certified,
-            submitted: latestRecord.submitted || null,
-            dateApproved: dateApproved
+            submitted: submitted,
+            dateApproved: dateApproved,
+            privacyOfficer: privacyOfficer,
+            primaryAdmin: primaryAdmin
         });
 
         return {
             site_path: portalBasePath,
-            primary_admin: customData.primaryAdmin || 'N/A',
-            privacy_officer: customData.privacyOfficer || 'N/A',
-            dateSubmitted: Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null,
+            primary_admin: primaryAdmin || 'N/A',
+            privacy_officer: privacyOfficer || 'N/A',
+            dateSubmitted: submitted,
             leaf_secure_record_id: recordID,
             certified: certified,
             dateApproved: dateApproved
