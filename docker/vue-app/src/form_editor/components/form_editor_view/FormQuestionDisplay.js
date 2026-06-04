@@ -89,15 +89,15 @@ export default {
         privacyTypeConfigTitle() {
             let title = '';
             if(this.formNode.privacyRequestID === null) {
-                title = "Please review PHI/PII settings and set a PHI/PII type.";
+                title = "Missing PHI/PII type, Edit and select one from the dropdown menu.";
             }
             if(this.formNode.privacyRequestID === 1) {
                 if(!this.hasPrivacyTypeRequest) {
-                    title = "Please update the PHI/PII type or finish creating a PHI Type request.";
+                    title = "'Other' PHI/PII type is selected but the field is empty.";
                 } else {
                     const req = this.portalNewDataElementRequests[this.indicatorID];
                     const typeName = this.decodeAndStripHTML(req?.s1?.id42 ?? '');
-                    title = `You have requested a new PHI/PII type (${typeName}).`;
+                    title = `Your PHI/PII type request for '${typeName}' is processing.`;
                 }
             }
             return title;

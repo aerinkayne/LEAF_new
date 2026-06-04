@@ -32,7 +32,8 @@ export default {
         'decodeAndStripHTML',
         'platformPrivacyBaseURL',
         'processPlatformPrivacyPO',
-        'markedForArchiveOrDelete'
+        'markedForArchiveOrDelete',
+        'privacyOfficerUsername',
     ],
     mounted() {
         let saveEl = document.getElementById(this.btnSaveID);
@@ -75,7 +76,7 @@ export default {
                             break;
                             status = `A new PHI/PII Type option for <b>${requestedType}</b> is active.<br>`;
                         default:
-                            status = `You have requested a new PHI/PII type (${requestedType}).<br>`;
+                            status = `Your data element request for '${requestedType}' has been submitted and is under review.<br>Approval may take up to 3 months.`;
                             break;
                     }
                 }
@@ -88,6 +89,9 @@ export default {
             );
             const text = this.decodeAndStripHTML(request?.s1?.['id' + this.approvedTypeIndicatorID] ?? '');
             return text;
+        },
+        noPrivacyOfficerFound() {
+            return this.privacyOfficerUsername === '';
         }
     },
     watch: {
@@ -137,11 +141,15 @@ export default {
             </select>
 
             <div v-show="this.selectedTypeID===1" :style="sectionStyles">
+                <div v-if="noPrivacyOfficerFound" class="entry_warning bg-yellow-5">
+                    <span role="img" aria-hidden="true" alt="">⚠️</span>
+                    <div>Please set a Privacy Officer System Role in the <a href="./?a=mod_groups" target="_blank">User Access Groups</a> area to help us process your request faster.</div>
+                </div>
                 <div class="entry_info bg-blue-5v">
                     <span role="img" aria-hidden="true" alt="">ℹ️</span>
                     <div v-if="existingNewDataElementRequest===null">
                         Don't see your PHI/PII type? Enter it below
-                        and a request to add it will be submitted for you.
+                        and a request to add it will be submitted for you.  Approval may take up to 3 months.
                         Leave blank to submit later.<br><br>
                         Need privacy guidance? Use the <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
                         VA Privacy Officer Locator</a>
