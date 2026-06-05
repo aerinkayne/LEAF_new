@@ -188,7 +188,7 @@
     /**
      * Pulls site rows from the Launchpad report-builder source.
      */
-    async function fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory, launchpadSites) {
+    async function fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory) {
         // Preprod Launchpad report-builder root URL.
         var launchpadRoot = 'https://' + window.location.host + '/launchpad/';
 
@@ -238,25 +238,9 @@
             return null;
         }
 
-        var launchpadLookup = {};
-        if (Array.isArray(launchpadSites)) {
-            launchpadSites.forEach(function(site) {
-                if (!site || !site.site_path) {
-                    return;
-                }
-                var key = normalizeSiteKey(site.site_path);
-                launchpadLookup[key] = {
-                    site_path: site.site_path,
-                    portal_database: site.portal_database || null,
-                    orgchart_path: site.orgchart_path || null
-                };
-            });
-        }
-
         var sites = rows.map(function(row) {
             var siteName = readIndicator(row, siteNameIndicator);
             var normalizedKey = normalizeSiteKey(siteName);
-            var mappedSite = launchpadLookup[normalizedKey] || null;
             var inferredSitePath = '/' + String(siteName || '').replace(/^\/+/, '').replace(/__/g, '/');
 
             return {
@@ -265,9 +249,9 @@
                 site_name: siteName,
                 facility_root_directory: readIndicator(row, facilityRootDirectoryIndicator),
                 normalized_site_key: normalizedKey,
-                site_path: mappedSite ? mappedSite.site_path : inferredSitePath,
-                portal_database: mappedSite ? mappedSite.portal_database : null,
-                orgchart_path: mappedSite ? mappedSite.orgchart_path : null
+                site_path: inferredSitePath,
+                portal_database: null,
+                orgchart_path: null
             };
         }).filter(function(site) {
             return !!site.site_name;
@@ -640,6 +624,7 @@
                 } else {
                     loadingState.classList.remove('active');
                 }
+                loadingState.setAttribute('aria-busy', isLoading ? 'true' : 'false');
             }
 
             if (loadingText && statusText) {
@@ -663,7 +648,7 @@
                 // Render incrementally so users see rows as soon as site results arrive.
                 var hydrated = await hydrateSitesWithConcurrency(sites, 4, function(progress) {
                     renderPrivacyTables(progress.rows);
-                    setLoadingState(true, 'Loading site data...');
+                    setLoadingState(true, 'Loading site data (' + progress.rows.length + ' sites found)...');
                 });
 
                 renderPrivacyTables(hydrated);
