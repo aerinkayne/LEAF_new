@@ -41,10 +41,54 @@
     #privacy-certified-sites-table td:nth-child(4) {
         width: 24%;
     }
+
+    #privacy-loading-state {
+        display: none;
+        margin: 12px 0 18px;
+        padding: 10px 14px;
+        border: 1px solid #d4d9e2;
+        border-radius: 6px;
+        background: #f5f8fc;
+        color: #263548;
+        font-weight: 600;
+    }
+
+    #privacy-loading-state.active {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    #privacy-loading-spinner {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #c4cfde;
+        border-top-color: #356eb0;
+        animation: privacy-spin 0.8s linear infinite;
+        flex: 0 0 auto;
+    }
+
+    #privacy-dashboard-results.is-loading {
+        opacity: 0.55;
+    }
+
+    @keyframes privacy-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
 </style>
 
     <p>LEAF-S Site Certification Report</p>
     <p>This report separates pending sites from certified sites mapped to this Nexus orgchart.</p>
+
+    <div id="privacy-loading-state" role="status" aria-live="polite" aria-busy="true">
+        <span id="privacy-loading-spinner" aria-hidden="true"></span>
+        <span id="privacy-loading-text">Loading site data...</span>
+    </div>
+
+    <div id="privacy-dashboard-results">
 
     <h3>Pending Certification</h3>
     <table class="agenda agenda-dashboard" id="privacy-pending-sites-table" style="width: 100%;">
@@ -136,38 +180,13 @@
             <!--{/if}-->
         </tbody>
     </table>
+    </div>
 </div> <!-- close main content -->
 
 <script src="/app/libs/js/LEAF/formQuery.js"></script>
 <script>
-    var privacyDebugEnabled = (function() {
-        try {
-            var search = new URLSearchParams(window.location.search || '');
-            if (search.get('privacyDebug') === '1') {
-                return true;
-            }
-            return window.localStorage && window.localStorage.getItem('privacyDebug') === '1';
-        } catch (err) {
-            return false;
-        }
-    })();
-
-    function privacyDebugLog(message, payload) {
-        if (!privacyDebugEnabled) {
-            return;
-        }
-        if (typeof payload === 'undefined') {
-            console.log('[PrivacyDebug] ' + message);
-            return;
-        }
-        console.log('[PrivacyDebug] ' + message, payload);
-    }
-
     /**
-     * Starter helper for pulling site rows from the Launchpad report-builder site.
-     *
-     * This function is intentionally not called yet. It is a safe scaffold to wire
-     * in once preprod report field IDs are confirmed.
+     * Pulls site rows from the Launchpad report-builder source.
      */
     async function fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory, launchpadSites) {
         // Preprod Launchpad report-builder root URL.
@@ -194,15 +213,6 @@
         query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
         query.setLimit(50);
         query.setExtraParams('&x-filterData=recordID,title');
-
-        privacyDebugLog('Launchpad query config', {
-            launchpadRoot: launchpadRoot,
-            launchpadCategoryID: launchpadCategoryID,
-            concurStepActionIndicator: concurStepActionIndicator,
-            facilityRootDirectoryIndicator: facilityRootDirectoryIndicator,
-            siteNameIndicator: siteNameIndicator,
-            facilityRootDirectory: facilityRootDirectory
-        });
 
         var response = await query.execute();
         var rows = Object.values(response || {});
@@ -261,19 +271,6 @@
             };
         }).filter(function(site) {
             return !!site.site_name;
-        });
-
-        // Preprod diagnostics to verify response shape quickly.
-        console.log('Launchpad report rows:', rows.length);
-        if (rows.length > 0) {
-            console.log('Launchpad sample row keys:', Object.keys(rows[0]));
-            console.log('Launchpad sample row:', rows[0]);
-        }
-        privacyDebugLog('Launchpad mapped sites', {
-            mappedCount: sites.length,
-            siteNames: sites.map(function(site) {
-                return site.site_name;
-            })
         });
 
         return sites;
@@ -399,18 +396,9 @@
                 var probeQuery = buildLeafSecureQuery(candidate, 1);
                 await probeQuery.execute();
                 portalBaseCache[key] = candidate;
-                privacyDebugLog('Portal base path resolved', {
-                    site_path: sitePath,
-                    resolved: candidate,
-                    probe: 'api/form/query'
-                });
                 return candidate;
             } catch (err) {
-                privacyDebugLog('Portal probe failed', {
-                    site_path: sitePath,
-                    candidate: candidate,
-                    error: err && err.message ? err.message : String(err)
-                });
+                // Continue trying other candidate paths.
             }
         }
 
@@ -494,24 +482,13 @@
     async function hydrateSiteDetails(site) {
         var sitePath = site.site_path;
         if (!sitePath) {
-            privacyDebugLog('Skipping site with empty site_path', site);
             return null;
         }
-
-        privacyDebugLog('Hydrating site', {
-            site_path: sitePath,
-            site_name: site.site_name || null,
-            launchpad_record_id: site.recordID || null
-        });
 
         var recordsResult = await fetchLeafSecureRecords(sitePath);
         var records = recordsResult.records;
         var portalBasePath = recordsResult.portalBasePath;
         if (records.length === 0) {
-            privacyDebugLog('No LEAF-Secure records found for site', {
-                site_path: sitePath,
-                resolved_portal_base_path: portalBasePath
-            });
             return {
                 site_path: portalBasePath,
                 primary_admin: 'N/A',
@@ -543,18 +520,6 @@
         var privacyOfficer = readQueryValue(latestRecord, -1);
         var primaryAdmin = readQueryValue(latestRecord, -4);
         var submitted = Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null;
-
-        privacyDebugLog('Hydrated site details', {
-            site_path: sitePath,
-            resolved_portal_base_path: portalBasePath,
-            recordID: recordID,
-            lastStatus: lastStatus,
-            certified: certified,
-            submitted: submitted,
-            dateApproved: dateApproved,
-            privacyOfficer: privacyOfficer,
-            primaryAdmin: primaryAdmin
-        });
 
         return {
             site_path: portalBasePath,
@@ -616,52 +581,96 @@
         }
     }
 
+    async function hydrateSitesWithConcurrency(sites, concurrency, onProgress) {
+        var hydrated = [];
+        var nextIndex = 0;
+        var processedCount = 0;
+        var workerCount = Math.max(1, Math.min(Number(concurrency || 1), sites.length || 1));
+
+        async function worker() {
+            while (true) {
+                var index = nextIndex;
+                nextIndex += 1;
+
+                if (index >= sites.length) {
+                    return;
+                }
+
+                var site = sites[index];
+                try {
+                    var siteData = await hydrateSiteDetails(site);
+                    if (siteData !== null) {
+                        hydrated.push(siteData);
+                    }
+                } catch (err) {
+                    console.warn('Site hydration failed:', site, err);
+                }
+
+                processedCount += 1;
+
+                if (typeof onProgress === 'function') {
+                    onProgress({
+                        rows: hydrated.slice(),
+                        processed: processedCount,
+                        total: sites.length
+                    });
+                }
+            }
+        }
+
+        var workers = [];
+        for (var i = 0; i < workerCount; i += 1) {
+            workers.push(worker());
+        }
+
+        await Promise.all(workers);
+        return hydrated;
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         var facilityRootDirectory = '<!--{$facilityRootDirectory|default:""|escape:"javascript"}-->';
+        var loadingState = document.getElementById('privacy-loading-state');
+        var loadingText = document.getElementById('privacy-loading-text');
+        var dashboardResults = document.getElementById('privacy-dashboard-results');
 
-        privacyDebugLog('Privacy dashboard bootstrap', {
-            host: window.location.host,
-            pathname: window.location.pathname,
-            facilityRootDirectory: facilityRootDirectory,
-            debugEnabled: privacyDebugEnabled
-        });
+        function setLoadingState(isLoading, statusText) {
+            if (loadingState) {
+                if (isLoading) {
+                    loadingState.classList.add('active');
+                } else {
+                    loadingState.classList.remove('active');
+                }
+            }
+
+            if (loadingText && statusText) {
+                loadingText.textContent = statusText;
+            }
+
+            if (dashboardResults) {
+                dashboardResults.classList.toggle('is-loading', !!isLoading);
+            }
+        }
 
         if (typeof LeafFormQuery === 'undefined') {
             console.error('LeafFormQuery is not available.');
             return;
         }
 
+        setLoadingState(true, 'Loading site data...');
+
         fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory)
             .then(async function(sites) {
-                var hydrated = [];
-                for (var i = 0; i < sites.length; i += 1) {
-                    try {
-                        var siteData = await hydrateSiteDetails(sites[i]);
-                        if (siteData !== null) {
-                            hydrated.push(siteData);
-                        }
-                    } catch (err) {
-                        console.warn('Site hydration failed:', sites[i], err);
-                    }
-                }
-
-                var pendingCount = hydrated.filter(function(row) {
-                    return row && row.certified !== true;
-                }).length;
-                var certifiedCount = hydrated.filter(function(row) {
-                    return row && row.certified === true;
-                }).length;
-
-                privacyDebugLog('Hydration complete', {
-                    launchpadSites: sites.length,
-                    hydratedSites: hydrated.length,
-                    pendingCount: pendingCount,
-                    certifiedCount: certifiedCount
+                // Render incrementally so users see rows as soon as site results arrive.
+                var hydrated = await hydrateSitesWithConcurrency(sites, 4, function(progress) {
+                    renderPrivacyTables(progress.rows);
+                    setLoadingState(true, 'Loading site data...');
                 });
 
                 renderPrivacyTables(hydrated);
+                setLoadingState(false);
             })
             .catch(function(error) {
+                setLoadingState(false);
                 console.error('Failed to load Launchpad report builder sites:', error);
             });
     });
