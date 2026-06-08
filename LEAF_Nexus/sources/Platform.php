@@ -12,8 +12,6 @@
 namespace Orgchart;
 
 use \App\Leaf\Db;
-use App\Leaf\Setting;
-use App\Leaf\Security;
 
 class Platform
 {
@@ -64,77 +62,5 @@ class Platform
         $decodedTags = json_decode($tags[0]['data'], true);
 
         return is_array($decodedTags) ? $decodedTags : array();
-    }
-
-    public function getPortalData(): array
-    {
-        $portals = $this->getLaunchpadSites();
-        $returnValue = array();
-
-        foreach ($portals as $portal) {
-            $portalData = $this->buildPortalData($portal);
-            if ($portalData !== null) {
-                $returnValue[] = $portalData;
-            }
-        }
-        return $returnValue;
-    }
-
-    private function buildPortalData(array $portal): ?array
-    {
-        $safeDatabase = Security::isSafeSqlIdentifier($portal['portal_database']);
-        if ($safeDatabase === null) {
-            return null;
-        }
-
-        $sql = 'USE `' . $safeDatabase . '`';
-        $this->db->query($sql);
-
-        $setting = new Setting($this->db);
-        $settings = $setting->getSettings();
-
-        $certifiedAt = $this->extractCertifiedTimestamp($settings['leafSecure'] ?? null);
-        $certified = $certifiedAt !== null && $certifiedAt > 0;
-
-        return array(
-            'launchpadID' => $portal['launchpadID'],
-            'site_path' => $portal['site_path'],
-            'site_url' => $portal['site_path'],
-            'orgchartImportTags' => $this->getTags($this->db),
-            'primary_admin' => $this->getPrimaryAdminDisplay(),
-            'privacy_officer' => 'N/A',
-            'dateSubmitted' => null,
-            'certified' => $certified,
-            'certifiedAt' => $certifiedAt,
-            'leaf_secure_record_id' => null
-        );
-    }
-
-    private function getPrimaryAdminDisplay(): string
-    {
-        $system = new System($this->db, $this->login);
-        $primaryAdmin = $system->getPrimaryAdmin();
-
-        if (isset($primaryAdmin['firstName']) || isset($primaryAdmin['lastName'])) {
-            $first = trim((string)($primaryAdmin['firstName'] ?? ''));
-            $last = trim((string)($primaryAdmin['lastName'] ?? ''));
-            $name = trim($first . ' ' . $last);
-
-            if ($name !== '') {
-                return $name;
-            }
-        }
-
-        return 'N/A';
-    }
-
-    private function extractCertifiedTimestamp($leafSecureSetting): ?int
-    {
-        if (is_numeric($leafSecureSetting)) {
-            $timestamp = intval($leafSecureSetting);
-            return $timestamp > 0 ? $timestamp : null;
-        }
-
-        return null;
     }
 }
