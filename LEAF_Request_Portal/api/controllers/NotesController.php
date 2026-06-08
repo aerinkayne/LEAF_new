@@ -135,6 +135,13 @@ class NotesController extends RESTfulResponse
         // This is required because of extending RESTfulResponse
     }
 
+    /**
+     * Returns the posted note text from the current request.
+     *
+     * New callers should post the note directly in the `note` parameter. The
+     * serialized `form` payload is still parsed for backward compatibility with
+     * older clients that submit note data through the legacy form parameter.
+     */
     private function getPostedNote(): string
     {
         if (isset($_POST['note']) && is_string($_POST['note'])) {
