@@ -42,50 +42,25 @@
         width: 24%;
     }
 
-    #privacy-loading-state {
+    #pageloadIndicator {
+        visibility: hidden;
         display: none;
         margin: 12px 0 18px;
-        padding: 10px 14px;
-        border: 1px solid #d4d9e2;
-        border-radius: 6px;
-        background: #f5f8fc;
-        color: #263548;
-        font-weight: 600;
-    }
-
-    #privacy-loading-state.active {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    #privacy-loading-spinner {
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        border: 2px solid #c4cfde;
-        border-top-color: #356eb0;
-        animation: privacy-spin 0.8s linear infinite;
-        flex: 0 0 auto;
     }
 
     #privacy-dashboard-results.is-loading {
         opacity: 0.55;
-    }
-
-    @keyframes privacy-spin {
-        to {
-            transform: rotate(360deg);
-        }
     }
 </style>
 
     <p>LEAF-S Site Certification Report</p>
     <p>This report separates pending sites from certified sites mapped to this Nexus orgchart.</p>
 
-    <div id="privacy-loading-state" role="status" aria-live="polite" aria-busy="true">
-        <span id="privacy-loading-spinner" aria-hidden="true"></span>
-        <span id="privacy-loading-text">Loading site data...</span>
+    <div id="pageloadIndicator" role="status" aria-live="polite" aria-busy="true">
+        <div style="text-align: center; font-size: 24px; font-weight: bold; background-color: white; padding: 16px;">
+            Loading... <img src="images/largespinner.gif" alt="" />
+            <div id="pageloadStatusText" style="font-size: 16px; font-weight: normal; margin-top: 8px;"></div>
+        </div>
     </div>
 
     <div id="privacy-dashboard-results">
@@ -613,16 +588,18 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         var facilityRootDirectory = '<!--{$facilityRootDirectory|default:""|escape:"javascript"}-->';
-        var loadingState = document.getElementById('privacy-loading-state');
-        var loadingText = document.getElementById('privacy-loading-text');
+        var loadingState = document.getElementById('pageloadIndicator');
+        var loadingText = document.getElementById('pageloadStatusText');
         var dashboardResults = document.getElementById('privacy-dashboard-results');
 
         function setLoadingState(isLoading, statusText) {
             if (loadingState) {
                 if (isLoading) {
-                    loadingState.classList.add('active');
+                    loadingState.style.visibility = 'visible';
+                    loadingState.style.display = 'block';
                 } else {
-                    loadingState.classList.remove('active');
+                    loadingState.style.visibility = 'hidden';
+                    loadingState.style.display = 'none';
                 }
                 loadingState.setAttribute('aria-busy', isLoading ? 'true' : 'false');
             }
