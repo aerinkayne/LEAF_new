@@ -167,14 +167,129 @@
         // Preprod Launchpad report-builder root URL.
         var launchpadRoot = 'https://' + window.location.host + '/launchpad/';
 
-        // Launchpad report details from preprod query capture.
-        var launchpadCategoryID = 'form_68e7f';
+        // Launchpad query constraints.
         var concurStepActionIndicator = '4';
-        var facilityRootDirectoryIndicator = '22';
-        var siteNameIndicator = '21';
+        var currentStatusMatch = 'Launchpad:Site is Online';
 
         if (!facilityRootDirectory) {
             console.warn('fetchLaunchpadSitesFromReportBuilder: facilityRootDirectory is required.');
+            return [];
+        }
+
+        // Resolve category + required indicators dynamically so this works across envs/orgs.
+        var launchpadCategoryID = null;
+        var facilityRootDirectoryIndicator = null;
+        var siteNameIndicator = null;
+
+        try {
+            var indicatorsResp = await fetch(launchpadRoot + 'api/form/indicator/list?x-filterData=categoryID,categoryName,indicatorID,name');
+            var indicatorCatalog = await indicatorsResp.json();
+
+            if (Array.isArray(indicatorCatalog) && indicatorCatalog.length > 0) {
+                function normalizeName(value) {
+                    return String(value || '').trim().toLowerCase();
+                }
+
+                function hasTokens(name, tokens) {
+                    var n = normalizeName(name);
+                    return tokens.every(function(t) {
+                        return n.indexOf(String(t).toLowerCase()) !== -1;
+                    });
+                }
+
+                var byCategory = {};
+                indicatorCatalog.forEach(function(ind) {
+                    var catID = String(ind && ind.categoryID || '');
+                    if (!catID) {
+                        return;
+                    }
+                    if (!byCategory[catID]) {
+                        byCategory[catID] = {
+                            categoryID: catID,
+                            categoryName: String(ind && ind.categoryName || ''),
+                            indicators: []
+                        };
+                    }
+                    byCategory[catID].indicators.push(ind);
+                });
+
+                function findIndicator(indicators, matcher) {
+                    for (var i = 0; i < indicators.length; i += 1) {
+                        if (matcher(indicators[i])) {
+                            return indicators[i];
+                        }
+                    }
+                    return null;
+                }
+
+                var candidateSets = Object.keys(byCategory).map(function(catID) {
+                    var cat = byCategory[catID];
+                    var indicators = cat.indicators || [];
+
+                    var facilityInd = findIndicator(indicators, function(ind) {
+                        var n = normalizeName(ind && ind.name);
+                        return hasTokens(n, ['facility', 'root']) || n.indexOf('facilityroot') !== -1;
+                    });
+
+                    var siteNameInd = findIndicator(indicators, function(ind) {
+                        var n = normalizeName(ind && ind.name);
+                        return hasTokens(n, ['site', 'name']) || n === 'site';
+                    });
+
+                    if (!facilityInd || !siteNameInd) {
+                        return null;
+                    }
+
+                    return {
+                        categoryID: cat.categoryID,
+                        categoryName: cat.categoryName,
+                        facilityIndicator: String(facilityInd.indicatorID),
+                        siteNameIndicator: String(siteNameInd.indicatorID)
+                    };
+                }).filter(Boolean);
+
+                // Prefer categories with launchpad-like naming first, then probe all candidates.
+                candidateSets.sort(function(a, b) {
+                    var aName = normalizeName(a.categoryName);
+                    var bName = normalizeName(b.categoryName);
+                    var aScore = (aName.indexOf('launchpad') !== -1 ? 1 : 0) + (aName.indexOf('site') !== -1 ? 1 : 0);
+                    var bScore = (bName.indexOf('launchpad') !== -1 ? 1 : 0) + (bName.indexOf('site') !== -1 ? 1 : 0);
+                    return bScore - aScore;
+                });
+
+                for (var c = 0; c < candidateSets.length; c += 1) {
+                    var candidate = candidateSets[c];
+
+                    try {
+                        var probe = new LeafFormQuery();
+                        probe.setRootURL(launchpadRoot);
+                        probe.addTerm('categoryID', '=', candidate.categoryID);
+                        probe.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+                        probe.addDataTerm('data', candidate.facilityIndicator, '=', facilityRootDirectory);
+                        probe.join('status');
+                        probe.addTerm('stepTitle', '=', currentStatusMatch);
+                        probe.addTerm('deleted', '=', 0);
+                        probe.setLimit(1);
+                        probe.setExtraParams('&x-filterData=recordID');
+
+                        var probeRows = await probe.execute();
+                        if (probeRows && Object.keys(probeRows).length > 0) {
+                            launchpadCategoryID = candidate.categoryID;
+                            facilityRootDirectoryIndicator = candidate.facilityIndicator;
+                            siteNameIndicator = candidate.siteNameIndicator;
+                            break;
+                        }
+                    } catch (probeErr) {
+                        // Keep trying candidates.
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn('Unable to dynamically resolve Launchpad category/indicators:', err);
+        }
+
+        if (!launchpadCategoryID || !facilityRootDirectoryIndicator || !siteNameIndicator) {
+            console.error('Unable to resolve Launchpad category and required indicators for Privacy Dashboard query.');
             return [];
         }
 
@@ -183,8 +298,9 @@
         query.addTerm('categoryID', '=', launchpadCategoryID);
         query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
         query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
+        query.join('status');
+        query.addTerm('stepTitle', '=', currentStatusMatch);
         query.addTerm('deleted', '=', 0);
-        query.sort('recordID', 'DESC');
         query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
         query.setLimit(50);
         query.setExtraParams('&x-filterData=recordID,title');
@@ -328,7 +444,6 @@
         query.addTerm('categoryID', '=', 'leaf_secure');
         query.addTerm('deleted', '=', 0);
         query.join('action_history');
-        query.sort('recordID', 'DESC');
         query.getData([-1, -4]);
         query.setLimit(limit || 25);
         query.setExtraParams('&x-filterData=recordID,submitted,lastStatus,title,action_history.time,action_history.actionTextPasttense,action_history.actionType');
