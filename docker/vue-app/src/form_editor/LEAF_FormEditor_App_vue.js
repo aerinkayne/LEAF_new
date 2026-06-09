@@ -356,7 +356,7 @@ export default {
             fetch(portalURL)
             .then(res => res.json())
             .then(data => {
-                const nonBackupMembers = data.filter(m => m.backupID === '');
+                const nonBackupMembers = data.filter(m => m.backupID === '' && m.active === 1);
                 this.privacyOfficerUsername = nonBackupMembers?.[0]?.userName ?? '';
                 if(this.privacyOfficerUsername === '') {
                     fetch(nexusURL)

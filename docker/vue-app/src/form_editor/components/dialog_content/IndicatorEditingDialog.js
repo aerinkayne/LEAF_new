@@ -392,9 +392,6 @@ export default {
             }
         },
         onSave() {
-            if(this.is_sensitive && this.selectedPrivacyRequestID === null && !this.markedForArchiveOrDelete) {
-                return;
-            }
             let saveEl = document.getElementById('button_save');
             saveEl?.setAttribute('disabled', true);
             //check for advanced text formatting for name field

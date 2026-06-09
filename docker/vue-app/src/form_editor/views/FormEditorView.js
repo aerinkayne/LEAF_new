@@ -130,7 +130,6 @@ export default {
             onDragLeave: this.onDragLeave,
             onDrop: this.onDrop,
             clickToMoveListItem: this.clickToMoveListItem,
-            shortIndicatorNameStripped: this.shortIndicatorNameStripped,
             makePreviewKey: this.makePreviewKey,
             getWorkflowIndicators: this.getWorkflowIndicators,
             platformPrivacyBaseURL: this.platformPrivacyBaseURL,
@@ -175,32 +174,33 @@ export default {
             });
             return isSensitive;
         },
-        /**
-         * @returns boolean, whether form contains 'Other/1' as a PHI type
-         */
-        focusedFormHasOtherPhiType() {
-            let returnVal = false;
-            const checkOtherPhiType = (tree) => {
+        focusedFormIndicatorsPhiTypeMissing() {
+            let inds = [];
+            const checkPhiType = (tree) => {
                 for (let i = 0; i < tree.length; i++) {
                     const node = tree[i];
-                    if (node.indicatorID && node.privacyRequestID === 1) {
-                        returnVal = true;
-                        break
+                    if (node.indicatorID && +node.is_sensitive > 0 && +node.privacyRequestID < 2) {
+                        inds.push(node);
                     }
 
                     // Recursively check children
                     if (node.child && Array.isArray(node.child)) {
-                        checkOtherPhiType(node.child);
+                        checkPhiType(node.child);
                     } else if (node.child && typeof node.child === 'object') {
                         // Handle object-style children
                         const childArray = Object.values(node.child);
-                        checkOtherPhiType(childArray);
+                        checkPhiType(childArray);
                     }
                 };
             };
-            checkOtherPhiType(this.focusedFormTree);
-
-            return returnVal;
+            checkPhiType(this.focusedFormTree);
+            return inds;
+        },
+        /**
+         * @returns boolean, whether form contains an indicator with 'Other/1' as a PHI type
+         */
+        focusedFormHasOtherPhiType() {
+            return this.focusedFormIndicatorsPhiTypeMissing.some(ind => ind.privacyRequestID === 1);
         },
         /**
          * @returns {array} of categories records for queried form and any staples
@@ -368,7 +368,6 @@ export default {
                 console.error('error getting privacy requests', error);
             }
         },
-        addNewPhiTypRequest() {},
         /*
          * Backward compatibility: certain properties are pre-sanitized server-side, and must be decoded before rendering
          * TODO: Migrate to markdown
@@ -829,7 +828,7 @@ export default {
                     if(elReplacementImg !== null) {
                         event.dataTransfer.setDragImage(elReplacementImg, 0, 0);
                         let text = document.querySelector(`#${event.target.id} .name`)?.textContent;
-                        text = this.shortIndicatorNameStripped(text);
+                        text = this.shorterTextStripped(text);
                         const targetHasSublist = event.target.querySelector('ul > li') !== null;
                         if (targetHasSublist) {
                             text += ' (includes sub-questions)';
@@ -974,7 +973,7 @@ export default {
             const name = this.decodeAndStripHTML(form?.categoryName || 'Untitled');
             return this.truncateText(name, len).trim();
         },
-        shortIndicatorNameStripped(text = '', len = 35) {
+        shorterTextStripped(text = '', len = 35) {
             const name = this.decodeAndStripHTML(text);
             return this.truncateText(name, len).trim() || '[ blank ]';
         },
@@ -1268,7 +1267,7 @@ export default {
                             class="form_menu_preview">
                             {{ i + 1}}.
                             <span v-if="page.categoryID !== focusedFormID" role="img" aria-hidden="true" alt="">📌</span>
-                            {{ shortIndicatorNameStripped(page.description || page.name) }}
+                            {{ shorterTextStripped(page.description || page.name) }}
                         </li>
                     </ul>
                 </div>
@@ -1280,7 +1279,16 @@ export default {
                     <div id="drag_drop_custom_display" ref="drag_drop_custom_display" aria-hidden="true"></div>
 
                     <div class="printformblock" :data-update-key="updateKey">
-
+                        <div v-if="focusedFormIndicatorsPhiTypeMissing.length > 0 && !previewMode" class="entry_info bg-blue-5v">
+                            <div>
+                                <b>Please review PHI/PII settings for the question(s) below.</b>
+                                <ul>
+                                    <li v-for="i in focusedFormIndicatorsPhiTypeMissing">
+                                    id#{{ i.indicatorID }}) {{ shorterTextStripped(i.name, 60) }}
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                         <!-- FORM DISPLAY WITH DRAG-DROP ZONE -->
                         <ul v-if="focusedFormTree.length > 0"
                             :id="'base_drop_area_' + focusedFormRecord.categoryID"

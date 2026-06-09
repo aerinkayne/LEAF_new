@@ -4,8 +4,6 @@ export default {
         return {
             dropdownElID: 'sensitiveTypeSelect',
             newDataElementInputID:'new_data_element_input',
-            btnSaveID: 'button_save',
-            btnSave: null,
             selectedTypeID: this.savedPrivacyRequestID,
             newDataElementTypeTextInput: '',
             approvedTypeIndicatorID: 44,
@@ -35,18 +33,6 @@ export default {
         'markedForArchiveOrDelete',
         'privacyOfficerUsername',
     ],
-    mounted() {
-        let saveEl = document.getElementById(this.btnSaveID);
-        if(saveEl !== null) {
-            this.saveEl = saveEl;
-            if(this.selectedTypeID === null) {
-                this.saveEl.setAttribute("disabled", true)
-            }
-        }
-    },
-    beforeUnmount() {
-        this.saveEl?.removeAttribute("disabled");
-    },
     computed: {
         sectionStyles() {
             return {
@@ -76,7 +62,7 @@ export default {
                             break;
                             status = `A new PHI/PII Type option for <b>${requestedType}</b> is active.<br>`;
                         default:
-                            status = `Your data element request for '${requestedType}' has been submitted and is under review.<br>Approval may take up to 3 months.`;
+                            status = `Your data element request for '${requestedType}' has been submitted and is under review.<br>New data types are reviewed quarterly.`;
                             break;
                     }
                 }
@@ -97,9 +83,6 @@ export default {
     watch: {
         selectedTypeID(newVal, oldVal) {
             this.updatePrivacyRequestID(newVal, this.selectedTypeText);
-            if(newVal > 0) {
-                this.saveEl?.removeAttribute("disabled");
-            }
             if(newVal === 1) {
                 this.$nextTick(() => {
                     const inputEl = document.getElementById(this.newDataElementInputID);
@@ -118,15 +101,6 @@ export default {
         newDataElementTypeTextInput(newVal, oldVal) {
             this.updateNewDataElementTypeTextInput(newVal);
         },
-        markedForArchiveOrDelete(newVal, oldVal) {
-            if(newVal === true) {
-                this.saveEl?.removeAttribute("disabled");
-            } else {
-                if (this.selectedTypeID === null) {
-                    this.saveEl.setAttribute("disabled", true);
-                }
-            }
-        }
     },
     template: `<div id="specify_sensitivity_types" :style="sectionStyles" style="margin-bottom:2rem;">
         <div>
@@ -143,13 +117,13 @@ export default {
             <div v-show="this.selectedTypeID===1" :style="sectionStyles">
                 <div v-if="noPrivacyOfficerFound" class="entry_warning bg-yellow-5">
                     <span role="img" aria-hidden="true" alt="">⚠️</span>
-                    <div>Please set a Privacy Officer System Role in the <a href="./?a=mod_groups" target="_blank">User Access Groups</a> area to help us process your request faster.</div>
+                    <div>Please contact your primary administrator to assist with Privacy Officer assignment in the Nexus.</div>
                 </div>
                 <div class="entry_info bg-blue-5v">
                     <span role="img" aria-hidden="true" alt="">ℹ️</span>
                     <div v-if="existingNewDataElementRequest===null">
                         Don't see your PHI/PII type? Enter it below
-                        and a request to add it will be submitted for you.  Approval may take up to 3 months.
+                        and a request to add it will be submitted for you.  New data types are reviewed quarterly.
                         Leave blank to submit later.<br><br>
                         Need privacy guidance? Use the <a href="https://leaf.va.gov/#privacy=find_officer" target="_blank">
                         VA Privacy Officer Locator</a>
