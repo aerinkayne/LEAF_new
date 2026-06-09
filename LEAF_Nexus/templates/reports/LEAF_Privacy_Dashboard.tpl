@@ -176,10 +176,44 @@
             return [];
         }
 
-        // Resolve category + required indicators dynamically so this works across envs/orgs.
-        var launchpadCategoryID = null;
+        // Keep category static, but resolve indicator IDs dynamically per environment.
+        var launchpadCategoryID = 'form_68e7f';
         var facilityRootDirectoryIndicator = null;
         var siteNameIndicator = null;
+        var resolvedFacilityRootDirectoryValue = null;
+
+        function buildFacilityRootCandidates(inputValue) {
+            var raw = String(inputValue || '').trim();
+            if (!raw) {
+                return [];
+            }
+
+            var withoutLeadingSlash = raw.replace(/^\/+/, '');
+            var withoutTrailingSlash = withoutLeadingSlash.replace(/\/+$/, '');
+
+            var candidates = [
+                raw,
+                withoutLeadingSlash,
+                withoutTrailingSlash,
+                '/' + withoutLeadingSlash,
+                '/' + withoutTrailingSlash,
+                withoutLeadingSlash + '/',
+                withoutTrailingSlash + '/'
+            ];
+
+            var deduped = [];
+            var seen = {};
+            for (var i = 0; i < candidates.length; i += 1) {
+                var candidate = String(candidates[i] || '').trim();
+                if (!candidate || seen[candidate]) {
+                    continue;
+                }
+                seen[candidate] = true;
+                deduped.push(candidate);
+            }
+
+            return deduped;
+        }
 
         try {
             var indicatorsResp = await fetch(launchpadRoot + 'api/form/indicator/list?x-filterData=categoryID,categoryName,indicatorID,name');
@@ -197,22 +231,6 @@
                     });
                 }
 
-                var byCategory = {};
-                indicatorCatalog.forEach(function(ind) {
-                    var catID = String(ind && ind.categoryID || '');
-                    if (!catID) {
-                        return;
-                    }
-                    if (!byCategory[catID]) {
-                        byCategory[catID] = {
-                            categoryID: catID,
-                            categoryName: String(ind && ind.categoryName || ''),
-                            indicators: []
-                        };
-                    }
-                    byCategory[catID].indicators.push(ind);
-                });
-
                 function findIndicator(indicators, matcher) {
                     for (var i = 0; i < indicators.length; i += 1) {
                         if (matcher(indicators[i])) {
@@ -222,50 +240,33 @@
                     return null;
                 }
 
-                var candidateSets = Object.keys(byCategory).map(function(catID) {
-                    var cat = byCategory[catID];
-                    var indicators = cat.indicators || [];
-
-                    var facilityInd = findIndicator(indicators, function(ind) {
-                        var n = normalizeName(ind && ind.name);
-                        return hasTokens(n, ['facility', 'root']) || n.indexOf('facilityroot') !== -1;
-                    });
-
-                    var siteNameInd = findIndicator(indicators, function(ind) {
-                        var n = normalizeName(ind && ind.name);
-                        return hasTokens(n, ['site', 'name']) || n === 'site';
-                    });
-
-                    if (!facilityInd || !siteNameInd) {
-                        return null;
-                    }
-
-                    return {
-                        categoryID: cat.categoryID,
-                        categoryName: cat.categoryName,
-                        facilityIndicator: String(facilityInd.indicatorID),
-                        siteNameIndicator: String(siteNameInd.indicatorID)
-                    };
-                }).filter(Boolean);
-
-                // Prefer categories with launchpad-like naming first, then probe all candidates.
-                candidateSets.sort(function(a, b) {
-                    var aName = normalizeName(a.categoryName);
-                    var bName = normalizeName(b.categoryName);
-                    var aScore = (aName.indexOf('launchpad') !== -1 ? 1 : 0) + (aName.indexOf('site') !== -1 ? 1 : 0);
-                    var bScore = (bName.indexOf('launchpad') !== -1 ? 1 : 0) + (bName.indexOf('site') !== -1 ? 1 : 0);
-                    return bScore - aScore;
+                var scopedIndicators = indicatorCatalog.filter(function(ind) {
+                    return String(ind && ind.categoryID || '') === String(launchpadCategoryID);
                 });
 
-                for (var c = 0; c < candidateSets.length; c += 1) {
-                    var candidate = candidateSets[c];
+                var facilityInd = findIndicator(scopedIndicators, function(ind) {
+                    var n = normalizeName(ind && ind.name);
+                    return hasTokens(n, ['facility', 'root']) || n.indexOf('facilityroot') !== -1;
+                });
 
-                    try {
+                var siteNameInd = findIndicator(scopedIndicators, function(ind) {
+                    var n = normalizeName(ind && ind.name);
+                    return hasTokens(n, ['site', 'name']) || n === 'site';
+                });
+
+                if (facilityInd && siteNameInd) {
+                    facilityRootDirectoryIndicator = String(facilityInd.indicatorID);
+                    siteNameIndicator = String(siteNameInd.indicatorID);
+
+                    var facilityRootCandidates = buildFacilityRootCandidates(facilityRootDirectory);
+                    for (var f = 0; f < facilityRootCandidates.length; f += 1) {
+                        var probeFacilityRoot = facilityRootCandidates[f];
+
                         var probe = new LeafFormQuery();
                         probe.setRootURL(launchpadRoot);
-                        probe.addTerm('categoryID', '=', candidate.categoryID);
+                        probe.addTerm('categoryID', '=', launchpadCategoryID);
                         probe.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
-                        probe.addDataTerm('data', candidate.facilityIndicator, '=', facilityRootDirectory);
+                        probe.addDataTerm('data', facilityRootDirectoryIndicator, '=', probeFacilityRoot);
                         probe.join('status');
                         probe.addTerm('stepTitle', '=', currentStatusMatch);
                         probe.addTerm('deleted', '=', 0);
@@ -274,18 +275,14 @@
 
                         var probeRows = await probe.execute();
                         if (probeRows && Object.keys(probeRows).length > 0) {
-                            launchpadCategoryID = candidate.categoryID;
-                            facilityRootDirectoryIndicator = candidate.facilityIndicator;
-                            siteNameIndicator = candidate.siteNameIndicator;
+                            resolvedFacilityRootDirectoryValue = probeFacilityRoot;
                             break;
                         }
-                    } catch (probeErr) {
-                        // Keep trying candidates.
                     }
                 }
             }
         } catch (err) {
-            console.warn('Unable to dynamically resolve Launchpad category/indicators:', err);
+            console.warn('Unable to dynamically resolve Launchpad indicators:', err);
         }
 
         if (!launchpadCategoryID || !facilityRootDirectoryIndicator || !siteNameIndicator) {
@@ -293,11 +290,15 @@
             return [];
         }
 
+        if (resolvedFacilityRootDirectoryValue && resolvedFacilityRootDirectoryValue !== facilityRootDirectory) {
+            console.info('Privacy Dashboard: using normalized facility root directory filter value:', resolvedFacilityRootDirectoryValue);
+        }
+
         var query = new LeafFormQuery();
         query.setRootURL(launchpadRoot);
         query.addTerm('categoryID', '=', launchpadCategoryID);
         query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
-        query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
+        query.addDataTerm('data', facilityRootDirectoryIndicator, '=', resolvedFacilityRootDirectoryValue || facilityRootDirectory);
         query.join('status');
         query.addTerm('stepTitle', '=', currentStatusMatch);
         query.addTerm('deleted', '=', 0);

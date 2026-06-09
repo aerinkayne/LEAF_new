@@ -35,7 +35,7 @@
 </a>
 
 <!--{if $is_privacy_officer}-->
-<a href="index.php?a=privacy">
+<a href="report.php?a=privacy">
     <span class="menuButtonSmall" style="background-color: #1f4b99">
         <img class="menuIconSmall" src="dynicons/?img=system-lock-screen.svg&amp;w=76" style="position: relative" alt="" />
         <span class="menuTextSmall" style="color: white">Privacy</span><br />

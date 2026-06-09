@@ -557,34 +557,8 @@ switch ($action) {
 
         break;
     case 'privacy':
-        $t_form = new \Smarty;
-        $t_form->left_delimiter = '<!--{';
-        $t_form->right_delimiter = '}-->';
-
-        $memberships = $oc_login->getMembership();
-        $isAdmin = isset($memberships['groupID'][1]);
-
-        if ($oc_login->isPrivacyOfficer() || $isAdmin)
-        {
-            $facilityRootDirectory = strpos(LEAF_NEXUS_URL, HTTP_HOST) !== false
-                ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/'))
-                : trim(PORTAL_PATH, '/');
-
-            // Client-side Launchpad report builder flow hydrates site rows.
-            $t_form->assign('pendingSites', array());
-            $t_form->assign('certifiedSites', array());
-            $t_form->assign('facilityRootDirectory', $facilityRootDirectory);
-
-            $main->assign('body', $t_form->fetch(customTemplate('reports/LEAF_Privacy_Dashboard.tpl')));
-        }
-        else
-        {
-            $main->assign('body', 'You require Privacy Officer or System Administrator access to view this section.');
-        }
-
-        $tabText = 'Privacy Dashboard';
-
-        break;
+        header('Location: report.php?a=privacy');
+        exit();
     case 'about':
         $t_form = new \Smarty;
         $t_form->left_delimiter = '<!--{';
