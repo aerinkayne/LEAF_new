@@ -67,6 +67,7 @@ export default {
             addNewCategory: this.addNewCategory,
             removeCategory: this.removeCategory,
             updateChosenAttributes: this.updateChosenAttributes,
+            scrollToElement: this.scrollToElement,
 
             openAdvancedOptionsDialog: this.openAdvancedOptionsDialog,
             openNewFormDialog: this.openNewFormDialog,
@@ -517,7 +518,19 @@ export default {
         removeCategory(catID = '') {
             delete this.categories[catID];
         },
-
+        scrollToElement(elementID = '', focusAfter = false) {
+            const inputEl = document.getElementById(elementID);
+            if(inputEl !== null) {
+                inputEl.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                    inline: "nearest",
+                });
+                if(focusAfter === true) {
+                    inputEl.focus();
+                }
+            }
+        },
         /** DIALOG MODAL RELATED */
         /**
          * close dialog and reset dialog properties

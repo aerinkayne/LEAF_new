@@ -28,6 +28,7 @@ export default {
         'updatePrivacyRequestID',
         'updateNewDataElementTypeTextInput',
         'decodeAndStripHTML',
+        'scrollToElement',
         'platformPrivacyBaseURL',
         'processPlatformPrivacyPO',
         'markedForArchiveOrDelete',
@@ -85,15 +86,7 @@ export default {
             this.updatePrivacyRequestID(newVal, this.selectedTypeText);
             if(newVal === 1) {
                 this.$nextTick(() => {
-                    const inputEl = document.getElementById(this.newDataElementInputID);
-                    if(inputEl !== null) {
-                        inputEl.scrollIntoView({
-                            behavior: "smooth",
-                            block: "center",
-                            inline: "nearest",
-                        });
-                        inputEl.focus();
-                    }
+                    this.scrollToElement(this.newDataElementInputID, true);
                     this.processPlatformPrivacyPO();
                 });
             }
@@ -107,9 +100,9 @@ export default {
             <label :for="dropdownElID">Type of PHI/PII</label>
             <div v-show="selectedTypeID===null && !markedForArchiveOrDelete" class="entry_warning bg-yellow-5" style="margin-bottom:0.5rem;">
                 <span role="img" aria-hidden="true" alt="">⚠️</span>
-                Selection of PHI/PII Type is required.
+                Please select PHI/PII Type.
             </div>
-            <select :id="dropdownElID" v-model.number="selectedTypeID" style="width:100%;" required>
+            <select :id="dropdownElID" v-model.number="selectedTypeID" style="width:100%;">
                 <option :value="null" disabled>Select Type of PHI/PII</option>
                 <option v-for="(rec, idx) in sortedPrivacyElementRequests" :key="'privacy_request_' + rec.recordID" :value="rec.recordID">{{ rec.s1?.['id' + approvedTypeIndicatorID] }}</option>
             </select>

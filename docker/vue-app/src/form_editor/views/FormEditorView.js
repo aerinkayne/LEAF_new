@@ -75,6 +75,7 @@ export default {
         'allStapledFormCatIDs',
         'decodeAndStripHTML',
         'truncateText',
+        'scrollToElement',
 
         'showFormDialog',
         'dialogFormContent'
@@ -289,6 +290,14 @@ export default {
         },
         platformPrivacyBaseURL() {
             return '/platform/privacy/';
+        },
+        phiReviewStyles() {
+            return {
+                listStyleType: 'disc',
+                paddingInlineStart: '1.5rem',
+                marginTop: '0.5rem',
+                lineHeight: '1.5',
+            }
         }
     },
     methods: {
@@ -319,12 +328,12 @@ export default {
                         }
                     }
                     arrRequests.sort((a, b) => a.s1['id' + typeIndicatorID].localeCompare(b.s1['id' + typeIndicatorID]));
-                    arrRequests.push({
+                    /* arrRequests.push({
                         recordID: 1,
                         s1: {
                             id44: "Other (not listed)",
                         },
-                    });
+                    }); */
                     this.sortedPrivacyElementRequests = arrRequests;
                 });
 
@@ -1281,10 +1290,13 @@ export default {
                     <div class="printformblock" :data-update-key="updateKey">
                         <div v-if="focusedFormIndicatorsPhiTypeMissing.length > 0 && !previewMode" class="entry_info bg-blue-5v">
                             <div>
-                                <b>Please review PHI/PII settings for the question(s) below.</b>
-                                <ul>
+                                <b>Please identify the PHI/PII data element for the following sensitive question(s).</b>
+                                <ul :style="phiReviewStyles">
                                     <li v-for="i in focusedFormIndicatorsPhiTypeMissing">
-                                    id#{{ i.indicatorID }}) {{ shorterTextStripped(i.name, 60) }}
+                                    <a :href="'#' + dragLI_Prefix + i.indicatorID"
+                                    @click.prevent="scrollToElement(dragLI_Prefix + i.indicatorID)">
+                                        {{ shorterTextStripped(i.name, 60) }}
+                                    </a>
                                     </li>
                                 </ul>
                             </div>
