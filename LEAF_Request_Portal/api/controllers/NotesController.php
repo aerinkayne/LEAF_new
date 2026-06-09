@@ -83,7 +83,7 @@ class NotesController extends RESTfulResponse
 
     public function post($act)
     {
-        if (is_numeric($act['args'][0])) {
+        if (isset($act['args'][0]) && is_numeric($act['args'][0])) {
             $query[$act['args'][0]]['recordID'] = $act['args'][0];
 
             $form = new Form($this->db, $this->login);
@@ -94,22 +94,25 @@ class NotesController extends RESTfulResponse
 
                 $this->index['POST'] = new ControllerMap();
 
-                $this->index['POST']->register('note/[digit]', function ($args) use ($note, $form) {
-                    $params = array();
-                    parse_str($_POST['form'], $params);
+                $this->index['POST']->register('note/[digit]', function ($args) use ($note) {
+                    $postedNote = $this->getPostedNote();
 
-                    if (!empty($params['note'])) {
-                        $params['note'] = XSSHelpers::sanitizeHTML($params['note']);
-                        $params['recordID'] = $args[0];
-                        $params['timestamp'] = time();
-                        $params['userMetadata'] = $form->employee->getInfoForUserMetadata($params['userID'], false);
-                        $posted_note_id = $note->postNote($params);
+                    if (trim($postedNote) !== '') {
+                        $postedNote = XSSHelpers::sanitizeHTML($postedNote);
+                        $posted_note_id = $note->postNote((int)$args[0], $postedNote);
                         $posted_note = $note->getNotesById($posted_note_id);
-                        $posted_note['note'] = $params['note'];
+
+                        if (!isset($posted_note['timestamp'])) {
+                            http_response_code(500);
+                            return 'Unable to retrieve posted note.';
+                        }
+
+                        $posted_note['note'] = $postedNote;
                         $posted_note['user_name'] = $_SESSION['name'];
                         $posted_note['date'] = date('M j', $posted_note['timestamp']);
                     } else {
-                        $posted_note = array('error' => 'Missing data, note cannot be blank.');
+                        http_response_code(400);
+                        $posted_note = 'Missing data, note cannot be blank.';
                     }
 
                     return $posted_note;
@@ -117,9 +120,11 @@ class NotesController extends RESTfulResponse
 
                 return $this->index['POST']->runControl($act['key'], $act['args']);
             } else {
+                http_response_code(403);
                 return 'Access denied';
             }
         } else {
+            http_response_code(400);
             return 'Invalid data passed';
         }
     }
@@ -128,5 +133,30 @@ class NotesController extends RESTfulResponse
     {
         // This method is unused in this class
         // This is required because of extending RESTfulResponse
+    }
+
+    /**
+     * Returns the posted note text from the current request.
+     *
+     * New callers should post the note directly in the `note` parameter. The
+     * serialized `form` payload is still parsed for backward compatibility with
+     * older clients that submit note data through the legacy form parameter.
+     */
+    private function getPostedNote(): string
+    {
+        if (isset($_POST['note']) && is_string($_POST['note'])) {
+            return $_POST['note'];
+        }
+
+        if (isset($_POST['form']) && is_string($_POST['form'])) {
+            $legacyPost = array();
+            parse_str($_POST['form'], $legacyPost);
+
+            if (isset($legacyPost['note']) && is_string($legacyPost['note'])) {
+                return $legacyPost['note'];
+            }
+        }
+
+        return '';
     }
 }
