@@ -909,10 +909,13 @@ function doSubmit(recordID) {
         let hour = date.getHours();
         const minute = String(date.getMinutes()).padStart(2, '0');
         const meridiem = hour >= 12 ? 'PM' : 'AM';
+        const tz = Intl.DateTimeFormat(undefined, {timeZoneName: 'short'})
+            .formatToParts(new Date())
+            .find(part => part.type === 'timeZoneName').value;;
 
         hour = hour % 12 || 12;
 
-        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
+        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem} ${tz}`;
     }
 
     function renderHistoryComment(item) {
