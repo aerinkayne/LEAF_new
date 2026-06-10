@@ -254,6 +254,13 @@
                     return hasTokens(n, ['site', 'name']) || n === 'site';
                 });
 
+                if (!facilityInd || !siteNameInd) {
+                    console.warn('Privacy Dashboard: indicator name matching failed. Available indicators in category', launchpadCategoryID, ':', scopedIndicators.map(function(ind) { return { id: ind.indicatorID, name: ind.name }; }));
+                    if (scopedIndicators.length === 0) {
+                        console.warn('Privacy Dashboard: no indicators found for category', launchpadCategoryID, '— full catalog sample:', indicatorCatalog.slice(0, 10).map(function(ind) { return { id: ind.indicatorID, categoryID: ind.categoryID, name: ind.name }; }));
+                    }
+                }
+
                 if (facilityInd && siteNameInd) {
                     facilityRootDirectoryIndicator = String(facilityInd.indicatorID);
                     siteNameIndicator = String(siteNameInd.indicatorID);
