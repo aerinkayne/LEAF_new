@@ -930,8 +930,8 @@ function doSubmit(recordID) {
             return '';
         }
 
-        const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
-
+        //const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
+        const escapedComment = item.comment;
         if (item.historyType === 'email') {
             return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
         }
