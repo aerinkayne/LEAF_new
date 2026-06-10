@@ -1941,46 +1941,74 @@
                 }
                 formList = formList.replace(/,$/, '');
                 $.ajax({
-                        type: 'GET',
-                        url: '../api/form/indicator/list?includeHeadings=1&forms=' + formList,
-                        cache: false
-                    })
-                    .then(function(indicatorList) {
-                        var stapledInternalIndicators;
-                        for (let i in associatedCategories) {
-                            for (let j in indicatorList) {
-                                if ((associatedCategories[i].categoryID == indicatorList[j].categoryID ||
-                                        associatedCategories[i].categoryID == indicatorList[j].parentCategoryID
-                                    ) &&
-                                    indicatorList[j].parentIndicatorID == null) {
-                                    let name = XSSHelpers.stripAllTags(indicatorList[j].name);
-                                    name = name.length <= 50 ? name : name.slice(0, 50) + '...';
-                                    $('#workflowIndicator_' + stepID).append('<option value="' + indicatorList[
-                                            j].indicatorID + '">' + indicatorList[j].categoryName + ': ' +
-                                            name + ' (id: ' + indicatorList[j].indicatorID +
-                                        ')</option>');
-                                } else if (indicatorList[j].parentStaples != null) {
-                                    for (let k in indicatorList[j].parentStaples) {
-                                        if (indicatorList[j].parentStaples[k] == associatedCategories[i]
-                                            .categoryID) {
-                                            $('#workflowIndicator_' + stepID).append('<option value="' +
-                                                indicatorList[j].indicatorID + '">' + indicatorList[j]
-                                                .categoryName + ': ' + indicatorList[j].name + ' (id: ' +
-                                                indicatorList[j].indicatorID + ')</option>');
-                                        }
+                    type: 'GET',
+                    url: '../api/form/indicator/list?includeHeadings=1&forms=' + formList,
+                    cache: false
+                }).then(function(indicatorList) {
+                    let formFieldIndicators = {};
+                    let formNameLookup = {};
+                    //used to organize the indicators by the form they are directly on
+                    const updateFieldInfo = (catID, indID, catName, indName) => {
+                        if (typeof formFieldIndicators?.[catID] === 'undefined') {
+                            formFieldIndicators[catID] = [];
+                        }
+                        formFieldIndicators[catID].push({ indicatorID: indID, indicatorName: indName });
+                        formNameLookup[catID] = catName;
+                    }
+
+                    let processedIndicators = {}; //helper to avoid indicator duplicates from staples
+                    for (let i in associatedCategories) {
+                        for (let j in indicatorList) {
+                            const associatedCatID = associatedCategories[i].categoryID;
+                            const listCatID = indicatorList[j].categoryID;
+                            const listCatName = XSSHelpers.stripAllTags(indicatorList[j].categoryName);
+                            const listIndID = indicatorList[j].indicatorID;
+
+                            let name = XSSHelpers.stripAllTags(indicatorList[j].name);
+                            name = name.length <= 50 ? name : name.slice(0, 50) + '...';
+                            name = name + ` (id: ${listIndID})`;
+
+                            //if indicator is directly on the associated form, or the form's parent (internal form), and it's section level (header)
+                            if ((associatedCatID == listCatID || associatedCatID == indicatorList[j].parentCategoryID) &&
+                                indicatorList[j].parentIndicatorID == null) {
+                                updateFieldInfo(listCatID, listIndID, listCatName, name);
+
+                            //parentStaples is an array of main forms associated with a stapled form.  If the list indicator
+                            //is on a staple, add it if the associated form is a main form here and it has not yet been added
+                            } else if (indicatorList[j].parentStaples != null) {
+                                for (let k in indicatorList[j].parentStaples) {
+                                    if (indicatorList[j].parentStaples[k] == associatedCatID && processedIndicators?.[listIndID] !== 1) {
+                                        updateFieldInfo(listCatID, listIndID, listCatName, name);
+                                        processedIndicators[listIndID] = 1;
                                     }
                                 }
                             }
                         }
-                        if (steps[stepID].stepModules != undefined) {
-                            for (let i in steps[stepID].stepModules) {
-                                if (steps[stepID].stepModules[i].moduleName == 'LEAF_workflow_indicator') {
-                                    var config = JSON.parse(steps[stepID].stepModules[i].moduleConfig);
-                                    $('#workflowIndicator_' + stepID).val(config.indicatorID);
-                                }
+                    }
+                    const sortedFormArray = Object.entries(formNameLookup)
+                        .sort((a, b) => a[1].localeCompare(b[1]));
+
+                    for (let i = 0; i < sortedFormArray.length; i++) {
+                        const formIDKey = sortedFormArray[i][0];
+                        const formName = sortedFormArray[i][1];
+                        const formIndicators = formFieldIndicators?.[formIDKey] ?? [];
+                        let buffer = `<optgroup label="${formName}">`;
+                        formIndicators.forEach(i => {
+                            buffer += `<option value="${i.indicatorID}">${i.indicatorName}</option>`
+                        });
+                        buffer += '</optgroup>';
+                        $('#workflowIndicator_' + stepID).append(buffer);
+                    }
+
+                    if (steps[stepID].stepModules != undefined) {
+                        for (let i in steps[stepID].stepModules) {
+                            if (steps[stepID].stepModules[i].moduleName == 'LEAF_workflow_indicator') {
+                                var config = JSON.parse(steps[stepID].stepModules[i].moduleConfig);
+                                $('#workflowIndicator_' + stepID).val(config.indicatorID);
                             }
                         }
-                    });
+                    }
+                });
             });
 
         $('#workflowIndicator_' + stepID).on('change', function() {
@@ -1997,8 +2025,6 @@
             let stepType = document.querySelector('#stepType').value;
             steps[stepID].stepType = stepType;
 
-            $('.workflowStepInfo').css('display', 'none');
-
             let formData = new FormData();
             formData.append('stepType', stepType);
             formData.append('CSRFToken', CSRFToken);
@@ -2007,7 +2033,11 @@
                 method: 'POST',
                 body: formData
             }).then(res => {
-                showStepInfo(stepID);
+                let bannerEl = document.querySelector(`#stepInfo_${stepID} #statusOnHold`);
+                if (bannerEl !== null) {
+                    const newVal = stepType === 'holding' ? 'flex' : 'none';
+                    bannerEl.style.display = newVal;
+                }
             });
         });
     }
@@ -2245,18 +2275,22 @@
                             <legend>Options</legend>
                             <div style="display:flex;flex-direction:column;gap:1rem;">
                                 <div>
-                                    <label for="workflowIndicator_${stepID}">Inlined Form Field:</label>
-                                    <select id="workflowIndicator_${stepID}" style="width:300px;">
+                                    <b><label for="workflowIndicator_${stepID}">Link Form Fields:</label></b>
+                                    <select id="workflowIndicator_${stepID}" style="width:300px;padding:0.5rem;">
                                         <option value="">None</option>
                                     </select>
+                                    <div id="formFieldInfo" class="entry_info bg-blue-5v" style="margin: 0.5rem 0;padding-left:0.5rem;max-width:300px;display:none">
+                                        <span role="img" aria-hidden="true" alt="">ℹ️</span>
+                                        <span>This form section and any related sub-questions will be visible to the reviewer at this step.</span>
+                                    </div>
                                 </div>
                                 <div>
-                                    <label for="stepType">Type of Step:</label>
-                                    <select id="stepType" style="width:300px;">
+                                    <b><label for="stepType">Type of Step:</label></b>
+                                    <select id="stepType" style="width:300px;padding:0.5rem;">
                                         <option value="progress">Progress</option>
                                         <option value="holding">On Hold</option>
                                     </select>
-                                    <div id="statusOnHold" class="entry_info bg-blue-5v" style="margin-top: 0.5rem; margin-bottom: 0.5rem; display: none">
+                                    <div id="statusOnHold" class="entry_info bg-blue-5v" style="margin: 0.5rem 0;padding-left:0.5rem;max-width:300px;display: none">
                                         <span role="img" aria-hidden="true" alt="">ℹ️</span>
                                         <span>Records On Hold are excluded from the Inbox, and do not count against Resolution Time.</span>
                                     </div>
@@ -2307,7 +2341,19 @@
                         // setup step type
                         document.querySelector('#stepType').value = steps[stepID].stepType;
                         if(steps[stepID].stepType == 'holding') {
-                            document.querySelector('#statusOnHold').style.display = 'block';
+                            document.querySelector('#statusOnHold').style.display = 'flex';
+                        }
+                        const stepMod = steps[stepID]?.stepModules?.[0];
+                        if(stepMod?.moduleName === "LEAF_workflow_indicator") {
+                            try {
+                                const config = JSON.parse(stepMod.moduleConfig);
+                                let bannerEl = document.querySelector(`#stepInfo_${stepID} #formFieldInfo`);
+                                if (bannerEl !== null && config?.indicatorID > 0) {
+                                    bannerEl.style.display = 'flex';
+                                }
+                            } catch(e) {
+                                console.error(e);
+                            }
                         }
 
                         let counter = 0;
@@ -3416,6 +3462,10 @@
                             moduleName: 'LEAF_workflow_indicator',
                             moduleConfig: JSON.stringify({ indicatorID, }),
                         }];
+                    }
+                    const bannerEl = document.querySelector(`#stepInfo_${stepID} #formFieldInfo`);
+                    if(bannerEl !== null){
+                        bannerEl.style.display = +indicatorID > 0 ? 'flex' : 'none';
                     }
                 }
             },

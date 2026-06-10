@@ -3490,6 +3490,8 @@ class Form
                                 $conditions .= "{$gate}(lj_status.stepID IS NOT NULL AND lj_steps.stepType = 'holding' AND submitted > 0 AND deleted = 0)";
                                 $joins['LEFT JOIN (SELECT recordID, stepID, blockingStepID FROM records_workflow_state) lj_status USING (recordID)'] = 1;
                                 $joins['LEFT JOIN (SELECT stepID, stepTitle, stepType FROM workflow_steps) lj_steps ON (lj_status.stepID = lj_steps.stepID)'] = 1;
+                                $filterActionable = true;
+
                                 break;
                             /*case 'destruction':
                                 $conditions .= "{$gate}(categories.destructionAge IS NOT NULL AND ".
@@ -3918,12 +3920,16 @@ class Form
 									WHERE format = 'orgchart_employee') rj_OCEmployeeData ON (lj_data.indicatorID = rj_OCEmployeeData.indicatorID)"] = 1;
         }
 
-        // Force the use of a specific index in hotspots
+        // Force the use of a specific index in hotspots (e.g. default homepage)
         // mysql selects a sub-optimal index on sites that primarily have minimal or no content in
         // the services table or records_workflow_state, causing slower than normal performance
         // on certain pages like the homepage
         $forceIndex = '';
-        if($sort == 'ORDER BY date DESC ' && $limit == ' LIMIT 50') {
+        if($limit == ' LIMIT 50'
+            && $sort == 'ORDER BY date DESC '
+            && $conditions == '(title LIKE :title0) AND (deleted = :deleted1) '
+            && isset($vars[':title0']) && $vars[':title0'] == '%%%'
+            && isset($vars[':deleted1']) && $vars[':deleted1'] == '0') {
             $forceIndex = 'FORCE INDEX (date) ';
         }
 
