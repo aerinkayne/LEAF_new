@@ -59,17 +59,20 @@
 {section name=i loop=$javascripts}
     <script type="text/javascript" src="{$javascripts[i]}"></script>
 {/section}
-{if $qrcodeURL != ''}
+{if $qrcodeURL != '' && !$logout}
     <script type="text/javascript">
         window.onload = function() {
-            new QRCode(document.getElementById("qrcode-js"), {
-                text: "{$qrcodeURL}",
-                width: 72,
-                height: 72,
-                colorDark: "#000000",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-            });
+            var qrContainer = document.getElementById("qrcode-js");
+            if (typeof QRCode !== 'undefined' && qrContainer !== null) {
+                new QRCode(qrContainer, {
+                    text: "{$qrcodeURL}",
+                    width: 72,
+                    height: 72,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
         };
     </script>
     {/if}
@@ -90,7 +93,7 @@
     <div style="position: fixed; z-index: 9999; width: 100%; background-color: rgba(255,255,100,0.75); text-align: center;">VAPO TESTING</div>
 {/if}
 <header id="header">
-    {if $qrcodeURL != ''}
+    {if $qrcodeURL != '' && !$logout}
     <div style="float: left;"><div id="qrcode-js" style="width: 72px; display: none;" ></div></div>
     {/if}
     <a href="./" style="cursor:pointer">

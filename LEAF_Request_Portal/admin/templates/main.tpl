@@ -55,8 +55,9 @@
     {if $qrcodeURL != ''}
     <script type="text/javascript">
         $(document).ready(function() {
-            if(typeof QRCode !== 'undefined') {
-                new QRCode(document.getElementById("qrcode-js"), {
+            var qrContainer = document.getElementById("qrcode-js");
+            if(typeof QRCode !== 'undefined' && qrContainer !== null) {
+                new QRCode(qrContainer, {
                     text: "{$qrcodeURL}",
                     width: 72,
                     height: 72,

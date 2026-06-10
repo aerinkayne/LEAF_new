@@ -45,14 +45,17 @@
 {if $qrcodeURL != ''}
 <script type="text/javascript">
     window.onload = function() {
-        new QRCode(document.getElementById("qrcode-js"), {
-            text: "{$qrcodeURL}",
-            width: 72,
-            height: 72,
-            colorDark: "#000000",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.H
-        });
+        var qrContainer = document.getElementById("qrcode-js");
+        if (typeof QRCode !== 'undefined' && qrContainer !== null) {
+            new QRCode(qrContainer, {
+                text: "{$qrcodeURL}",
+                width: 72,
+                height: 72,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
     };
 </script>
 {/if}
