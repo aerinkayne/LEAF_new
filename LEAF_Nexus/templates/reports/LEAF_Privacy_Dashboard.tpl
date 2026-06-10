@@ -176,8 +176,9 @@
             return [];
         }
 
-        // Keep category static, but resolve indicator IDs dynamically per environment.
-        var launchpadCategoryID = 'form_68e7f';
+        // Prefer Technical Setup Launchpad category, but keep legacy category as a fallback.
+        var launchpadCategoryID = null;
+        var legacyLaunchpadCategoryID = 'form_68e7f';
         var facilityRootDirectoryIndicator = null;
         var siteNameIndicator = null;
         var resolvedFacilityRootDirectoryValue = null;
@@ -240,25 +241,102 @@
                     return null;
                 }
 
-                var scopedIndicators = indicatorCatalog.filter(function(ind) {
-                    return String(ind && ind.categoryID || '') === String(launchpadCategoryID);
+                var categoryMap = {};
+                for (var c = 0; c < indicatorCatalog.length; c += 1) {
+                    var item = indicatorCatalog[c] || {};
+                    var categoryID = String(item.categoryID || '');
+                    if (!categoryID) {
+                        continue;
+                    }
+
+                    if (!categoryMap[categoryID]) {
+                        categoryMap[categoryID] = {
+                            categoryID: categoryID,
+                            categoryName: String(item.categoryName || ''),
+                            indicators: []
+                        };
+                    }
+
+                    if (!categoryMap[categoryID].categoryName && item.categoryName) {
+                        categoryMap[categoryID].categoryName = String(item.categoryName);
+                    }
+
+                    categoryMap[categoryID].indicators.push(item);
+                }
+
+                var categories = Object.keys(categoryMap).map(function(categoryID) {
+                    return categoryMap[categoryID];
                 });
 
-                var facilityInd = findIndicator(scopedIndicators, function(ind) {
-                    var n = normalizeName(ind && ind.name);
-                    return hasTokens(n, ['facility', 'root']) || n.indexOf('facilityroot') !== -1;
+                function categoryPriorityScore(category) {
+                    var categoryName = normalizeName(category && category.categoryName);
+                    var score = 0;
+
+                    if (categoryName === 'a. technical setup launchpad') {
+                        score += 100;
+                    }
+                    if (hasTokens(categoryName, ['technical', 'setup', 'launchpad'])) {
+                        score += 80;
+                    }
+                    if (categoryName === 'launchpad') {
+                        score += 60;
+                    }
+                    if (categoryName.indexOf('launchpad') !== -1) {
+                        score += 40;
+                    }
+                    if (String(category && category.categoryID || '') === String(legacyLaunchpadCategoryID)) {
+                        score += 20;
+                    }
+
+                    return score;
+                }
+
+                categories.sort(function(a, b) {
+                    return categoryPriorityScore(b) - categoryPriorityScore(a);
                 });
 
-                var siteNameInd = findIndicator(scopedIndicators, function(ind) {
-                    var n = normalizeName(ind && ind.name);
-                    return hasTokens(n, ['site', 'name']) || n === 'site';
-                });
+                var facilityInd = null;
+                var siteNameInd = null;
+                for (var x = 0; x < categories.length; x += 1) {
+                    var candidateCategory = categories[x];
+                    var scopedIndicators = candidateCategory.indicators;
+
+                    var candidateFacilityInd = findIndicator(scopedIndicators, function(ind) {
+                        var n = normalizeName(ind && ind.name);
+                        return hasTokens(n, ['facility', 'root'])
+                            || hasTokens(n, ['facility', 'root', 'directory'])
+                            || n.indexOf('facilityroot') !== -1;
+                    });
+
+                    var candidateSiteNameInd = findIndicator(scopedIndicators, function(ind) {
+                        var n = normalizeName(ind && ind.name);
+                        return hasTokens(n, ['site', 'name'])
+                            || n === 'site'
+                            || hasTokens(n, ['site', 'title']);
+                    });
+
+                    if (candidateFacilityInd && candidateSiteNameInd) {
+                        launchpadCategoryID = String(candidateCategory.categoryID);
+                        facilityInd = candidateFacilityInd;
+                        siteNameInd = candidateSiteNameInd;
+                        break;
+                    }
+                }
 
                 if (!facilityInd || !siteNameInd) {
-                    console.warn('Privacy Dashboard: indicator name matching failed. Available indicators in category', launchpadCategoryID, ':', scopedIndicators.map(function(ind) { return { id: ind.indicatorID, name: ind.name }; }));
-                    if (scopedIndicators.length === 0) {
-                        console.warn('Privacy Dashboard: no indicators found for category', launchpadCategoryID, '— full catalog sample:', indicatorCatalog.slice(0, 10).map(function(ind) { return { id: ind.indicatorID, categoryID: ind.categoryID, name: ind.name }; }));
-                    }
+                    console.warn(
+                        'Privacy Dashboard: unable to find a Launchpad category with both Facility Root and Site Name indicators. Category summary:',
+                        categories.map(function(category) {
+                            return {
+                                categoryID: category.categoryID,
+                                categoryName: category.categoryName,
+                                indicatorCount: category.indicators.length,
+                                sampleIndicators: category.indicators.slice(0, 6).map(function(ind) {
+                                    return { id: ind.indicatorID, name: ind.name };
+                                })
+                            };
+                        })
+                    );
                 }
 
                 if (facilityInd && siteNameInd) {
