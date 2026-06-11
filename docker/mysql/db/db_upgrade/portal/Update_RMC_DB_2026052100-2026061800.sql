@@ -1,7 +1,7 @@
 START TRANSACTION;
 
 ALTER TABLE `indicators`
-ADD COLUMN `lastUpdated` INT UNSIGNED NOT NULL AFTER `timeAdded`;
+ADD COLUMN `lastUpdated` INT UNSIGNED NOT NULL DEFAULT (UNIX_TIMESTAMP()) AFTER `timeAdded`;
 
 UPDATE `indicators` 
 SET `lastUpdated` = UNIX_TIMESTAMP(`timeAdded`);
