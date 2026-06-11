@@ -170,12 +170,15 @@
 
         // Launchpad query constraints.
         var concurStepActionIndicator = '4';
-        var currentStatusMatch = 'Current Status';
-        var legacyStatusMatch = 'Launchpad:Site is Online';
+        var currentStatusMatch = 'Launchpad:Site is Online';
+        var statusValueCandidates = [
+            'Launchpad:Site is Online',
+            'Site is Online',
+            'Online'
+        ];
 
         if (!facilityRootDirectory) {
-            console.warn('fetchLaunchpadSitesFromReportBuilder: facilityRootDirectory is required.');
-            return [];
+            console.warn('fetchLaunchpadSitesFromReportBuilder: facilityRootDirectory is empty; proceeding with category-only fallbacks for diagnostics.');
         }
 
         // Resolve category and indicator IDs dynamically per environment.
@@ -193,7 +196,7 @@
             legacyLaunchpadCategoryID: legacyLaunchpadCategoryID,
             concurStepActionIndicator: concurStepActionIndicator,
             currentStatusMatch: currentStatusMatch,
-            legacyStatusMatch: legacyStatusMatch
+            statusValueCandidates: statusValueCandidates
         });
 
         function buildFacilityRootCandidates(inputValue) {
@@ -330,6 +333,7 @@
 
                 var facilityInd = null;
                 var siteNameInd = null;
+                var categoryWithAnyRows = null;
                 for (var x = 0; x < categories.length; x += 1) {
                     var scopedIndicators = categories[x].indicators;
                     var candidateFacilityInd = findIndicator(scopedIndicators, indicatorLooksLikeFacilityRoot);
@@ -343,11 +347,71 @@
                     });
 
                     if (candidateFacilityInd && candidateSiteNameInd) {
-                        launchpadCategoryID = String(categories[x].categoryID);
-                        facilityInd = candidateFacilityInd;
-                        siteNameInd = candidateSiteNameInd;
-                        break;
+                        var candidateCategoryID = String(categories[x].categoryID);
+
+                        var categoryProbe = new LeafFormQuery();
+                        categoryProbe.setRootURL(launchpadRoot);
+                        categoryProbe.addTerm('categoryID', '=', candidateCategoryID);
+                        categoryProbe.addTerm('deleted', '=', 0);
+                        categoryProbe.setLimit(1);
+                        categoryProbe.setExtraParams('&x-filterData=recordID');
+                        var categoryProbeRows = await categoryProbe.execute();
+                        var categoryProbeCount = Object.keys(categoryProbeRows || {}).length;
+
+                        var facilityProbeMatch = false;
+                        if (facilityRootCandidates.length > 0) {
+                            for (var fp = 0; fp < facilityRootCandidates.length; fp += 1) {
+                                var candidateFacilityRoot = facilityRootCandidates[fp];
+                                var facilityProbe = new LeafFormQuery();
+                                facilityProbe.setRootURL(launchpadRoot);
+                                facilityProbe.addTerm('categoryID', '=', candidateCategoryID);
+                                facilityProbe.addDataTerm('data', String(candidateFacilityInd.indicatorID), '=', candidateFacilityRoot);
+                                facilityProbe.addTerm('deleted', '=', 0);
+                                facilityProbe.setLimit(1);
+                                facilityProbe.setExtraParams('&x-filterData=recordID');
+                                var facilityProbeRows = await facilityProbe.execute();
+                                if (Object.keys(facilityProbeRows || {}).length > 0) {
+                                    facilityProbeMatch = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        console.info(debugPrefix, 'category data probe', {
+                            categoryID: candidateCategoryID,
+                            categoryName: categories[x].categoryName,
+                            anyRows: categoryProbeCount > 0,
+                            facilityProbeMatch: facilityProbeMatch,
+                            facilityIndicator: candidateFacilityInd ? { id: candidateFacilityInd.indicatorID, name: candidateFacilityInd.name } : null,
+                            siteIndicator: candidateSiteNameInd ? { id: candidateSiteNameInd.indicatorID, name: candidateSiteNameInd.name } : null
+                        });
+
+                        if (facilityProbeMatch) {
+                            launchpadCategoryID = candidateCategoryID;
+                            facilityInd = candidateFacilityInd;
+                            siteNameInd = candidateSiteNameInd;
+                            break;
+                        }
+
+                        if (!categoryWithAnyRows && categoryProbeCount > 0) {
+                            categoryWithAnyRows = {
+                                categoryID: candidateCategoryID,
+                                facilityInd: candidateFacilityInd,
+                                siteNameInd: candidateSiteNameInd
+                            };
+                        }
                     }
+                }
+
+                if ((!facilityInd || !siteNameInd) && categoryWithAnyRows) {
+                    launchpadCategoryID = categoryWithAnyRows.categoryID;
+                    facilityInd = categoryWithAnyRows.facilityInd;
+                    siteNameInd = categoryWithAnyRows.siteNameInd;
+                    console.warn(debugPrefix, 'no category matched facility probes; using first category with records', {
+                        categoryID: launchpadCategoryID,
+                        facilityIndicatorID: facilityInd ? facilityInd.indicatorID : null,
+                        siteIndicatorID: siteNameInd ? siteNameInd.indicatorID : null
+                    });
                 }
 
                 if (facilityInd && siteNameInd) {
@@ -420,7 +484,7 @@
             siteNameIndicator: siteNameIndicator,
             facilityRootFilterValue: facilityRootFilterValue,
             currentStatusMatch: currentStatusMatch,
-            legacyStatusMatch: legacyStatusMatch
+            statusValueCandidates: statusValueCandidates
         });
 
         function buildLaunchpadQuery(options) {
@@ -438,7 +502,7 @@
 
             if (options.includeStatusMatch) {
                 q.join('status');
-                q.addTerm('stepTitle', '=', currentStatusMatch);
+                q.addTerm('stepTitle', '=', options.statusMatchValue || currentStatusMatch);
             }
 
             q.addTerm('deleted', '=', 0);
@@ -454,6 +518,23 @@
                 includeStepAction: true,
                 includeFacilityFilter: true,
                 includeStatusMatch: true,
+                statusMatchValue: statusValueCandidates[0],
+                limit: 100
+            },
+            {
+                name: 'strict-alt-status-1',
+                includeStepAction: true,
+                includeFacilityFilter: true,
+                includeStatusMatch: true,
+                statusMatchValue: statusValueCandidates[1],
+                limit: 100
+            },
+            {
+                name: 'strict-alt-status-2',
+                includeStepAction: true,
+                includeFacilityFilter: true,
+                includeStatusMatch: true,
+                statusMatchValue: statusValueCandidates[2],
                 limit: 100
             },
             {
@@ -489,6 +570,7 @@
                 includeStepAction: strategy.includeStepAction,
                 includeFacilityFilter: strategy.includeFacilityFilter,
                 includeStatusMatch: strategy.includeStatusMatch,
+                statusMatchValue: strategy.statusMatchValue || null,
                 limit: strategy.limit
             };
         }));
@@ -502,6 +584,7 @@
                 includeStepAction: strategy.includeStepAction,
                 includeFacilityFilter: strategy.includeFacilityFilter,
                 includeStatusMatch: strategy.includeStatusMatch,
+                statusMatchValue: strategy.statusMatchValue || null,
                 limit: strategy.limit,
                 rowCount: strategyRows.length
             });
@@ -512,7 +595,7 @@
                 sampleRows: strategyRows.slice(0, 3).map(summarizeRowForDebug),
                 filters: {
                     stepAction: strategy.includeStepAction ? concurStepActionIndicator : null,
-                    status: strategy.includeStatusMatch ? currentStatusMatch : null,
+                    status: strategy.includeStatusMatch ? (strategy.statusMatchValue || currentStatusMatch) : null,
                     facilityFilter: strategy.includeFacilityFilter ? facilityRootFilterValue : null,
                     categoryID: launchpadCategoryID
                 }
@@ -535,7 +618,7 @@
                 launchpadCategoryID: launchpadCategoryID,
                 facilityRootFilterValue: facilityRootFilterValue,
                 currentStatusMatch: currentStatusMatch,
-                legacyStatusMatch: legacyStatusMatch,
+                statusValueCandidates: statusValueCandidates,
                 concurStepActionIndicator: concurStepActionIndicator
             });
         }
