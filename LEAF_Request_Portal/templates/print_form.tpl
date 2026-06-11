@@ -90,7 +90,6 @@
         <h1 id='comment_header'><label for="note">Comments</label></h1>
         <div id="notes">
             <form id='note_form'>
-                <input type='hidden' name='userID' value='<!--{$userID|strip_tags}-->' />
                 <input type='text' id='note' name='note' placeholder='Enter a note!' />
                 <button type="button" id='add_note' class='button' onclick="submitNote(<!--{$recordID|strip_tags}-->)">Post</button>
             </form>
@@ -252,32 +251,43 @@ function doSubmit(recordID) {
     }
 
     function submitNote(recordID) {
-        if ($('#note').val().trim() !== '') {
-            var form = $("#note_form").serialize();
+        const noteEl = document.getElementById('note');
 
-            $.ajax({
-                type: 'POST',
-                url: "./api/note/" + recordID,
-                data: {form,
-                CSRFToken: '<!--{$CSRFToken}-->'},
-                success: function(response) {
-                    $("#note").val('');
+        if (noteEl.value.trim() !== '') {
+            const postData = new URLSearchParams();
+            postData.append('note', noteEl.value);
+            postData.append('CSRFToken', '<!--{$CSRFToken}-->');
 
-                    addNote(response);
-
-                    dialog_ok.setTitle('Note Posted Successfully');
-                    dialog_ok.setContent(
-                        'Your note has been posted. <b style="color: red">Please keep in mind this does not send notifications.</b>'
-                    );
-                    dialog_ok.setSaveHandler(function() {
-                        dialog_ok.clearDialog();
-                        dialog_ok.hide();
-                    });
-                    dialog_ok.show();
+            fetch("./api/note/" + recordID, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
                 },
-                error: function(res) {
-                    console.log(res);
+                body: postData
+            }).then(function(response) {
+                if (response.ok) {
+                    return response.json();
                 }
+
+                return response.text().then(function(error) {
+                    throw new Error(error);
+                });
+            }).then(function(response) {
+                noteEl.value = '';
+
+                addNote(response);
+
+                dialog_ok.setTitle('Note Posted Successfully');
+                dialog_ok.setContent(
+                    'Your note has been posted. <b style="color: red">Please keep in mind this does not send notifications.</b>'
+                );
+                dialog_ok.setSaveHandler(function() {
+                    dialog_ok.clearDialog();
+                    dialog_ok.hide();
+                });
+                dialog_ok.show();
+            }).catch(function(error) {
+                console.log(error);
             });
         }
     }
