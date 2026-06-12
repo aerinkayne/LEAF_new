@@ -78,7 +78,7 @@
             Copy Request</button>
         <br />
         <br />
-        <!--{if $submitted == 0 || $is_admin}-->
+        <!--{if $submitted == 0 || $is_admin || $allowRequestorCancel === '1'}-->
         <button type="button" class="tools" id="btn_cancelRequest" title="Cancel Request" onclick="cancelRequest()"><img
                 src="dynicons/?img=process-stop.svg&amp;w=16" alt="" style="vertical-align: middle" />
             Cancel Request</button>

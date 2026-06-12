@@ -802,15 +802,30 @@ class Form
         $return_value = 'Please contact your administrator';
 
         $vars = array(':recordID' => $recordID);
-        $sql = 'SELECT `submitted`
+        $sql = 'SELECT `submitted`, `userID`
                     FROM `records`
                     WHERE `recordID` = :recordID';
         $resIsSubmitted = $this->db->prepared_query($sql, $vars);
 
-        if ($resIsSubmitted[0]['submitted'] != 0 && !$this->login->checkGroup(1)) {
+        $actionUserID = $this->login->getUserID();
+        $isRequestor = strtolower($actionUserID) === strtolower($resIsSubmitted[0]['userID']);
+
+        $isRequestorAndAllowRequestorCancel = false;
+        if($resIsSubmitted[0]['submitted'] != 0 && $isRequestor === true) {
+            $sql = "SELECT `allowRequestorCancel`
+                FROM `records`
+                JOIN `category_count` USING (`recordID`)
+                JOIN `categories` USING (`categoryID`)
+                WHERE `recordID` = :recordID AND `allowRequestorCancel`='1'";
+
+            $resRequestorCanCancel = $this->db->prepared_query($sql, $vars);
+            $isRequestorAndAllowRequestorCancel = count($resRequestorCanCancel) > 0;
+        }
+
+        if ($resIsSubmitted[0]['submitted'] != 0 && !$this->login->checkGroup(1) && !$isRequestorAndAllowRequestorCancel) {
             $return_value = 'To help avoid confusion in the process, Please contact your administrator to cancel this request.';
-        } else if ($this->hasWriteAccess($recordID)) {
-            $actionUserID = $this->login->getUserID();
+
+        } else if ($this->hasWriteAccess($recordID) || $isRequestorAndAllowRequestorCancel) {
             $userMetadata  = $this->employee->getInfoForUserMetadata($actionUserID, false);
 
             $this->db->beginTransaction();
@@ -953,8 +968,11 @@ class Form
 
     public function getRecordInfo($recordID)
     {
-        $vars = array(':recordID' => (int)$recordID,
-                      ':bookmarkID' => 'bookmark_' . $this->login->getUserID(), );
+        $curUserID = $this->login->getUserID();
+        $vars = array(
+            ':recordID' => (int)$recordID,
+            ':bookmarkID' => 'bookmark_' . $curUserID,
+        );
 
         $res = $this->db->prepared_query('SELECT * FROM records
                                             LEFT JOIN services USING (serviceID)
@@ -970,8 +988,14 @@ class Form
                                             WHERE recordID=:recordID AND count > 0', $vars);
         $categoryData = array();
         $categoryNames = array();
+
+        $recUserID = $res[0]['userID'];
+        $allowRequestorCancel = '0';
         foreach ($resCategory as $cat)
         {
+            if($cat['allowRequestorCancel'] === '1' && strtolower($curUserID) === strtolower($recUserID)) {
+                $allowRequestorCancel = '1';
+            }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
             $categoryNames[$cat['categoryID']] = $cat['categoryName'];
         }
@@ -1021,19 +1045,22 @@ class Form
         $name = isset($userMetadata) && !empty(trim($userMetadata['lastName'])) ?
             "{$userMetadata['firstName']} {$userMetadata['lastName']}" : $res[0]['userID'];
 
-        $data = array('name' => $name,
-                      'service' => $res[0]['service'],
-                      'serviceID' => $res[0]['serviceID'],
-                      'date' => $res[0]['date'],
-                      'title' => $res[0]['title'],
-                      'priority' => $res[0]['priority'],
-                      'submitted' => $res[0]['submitted'],
-                      'stepID' => $res[0]['stepID'],
-                      'deleted' => $res[0]['deleted'],
-                      'bookmarked' => $res[0]['tag'],
-                      'internalForms' => $internalIDs,
-                      'categories' => $categoryData,
-                      'categoryNames' => $categoryNames, );
+        $data = array(
+            'name' => $name,
+            'service' => $res[0]['service'],
+            'serviceID' => $res[0]['serviceID'],
+            'date' => $res[0]['date'],
+            'title' => $res[0]['title'],
+            'priority' => $res[0]['priority'],
+            'submitted' => $res[0]['submitted'],
+            'stepID' => $res[0]['stepID'],
+            'deleted' => $res[0]['deleted'],
+            'bookmarked' => $res[0]['tag'],
+            'internalForms' => $internalIDs,
+            'categories' => $categoryData,
+            'categoryNames' => $categoryNames,
+            'allowRequestorCancel' => $allowRequestorCancel,
+        );
 
         return $data;
     }

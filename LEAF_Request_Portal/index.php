@@ -219,6 +219,7 @@ switch ($action) {
         $t_form->assign('stepID', (int)$recordInfo['stepID']);
         $t_form->assign('service', XSSHelpers::sanitizeHTML($recordInfo['service']));
         $t_form->assign('serviceID', (int)$recordInfo['serviceID']);
+        $t_form->assign('allowRequestorCancel', XSSHelpers::sanitizeHTML($recordInfo['allowRequestorCancel']));
         $t_form->assign('date', XSSHelpers::sanitizeHTML($recordInfo['date']));
         $t_form->assign('deleted', (int)$recordInfo['deleted']);
         $t_form->assign('bookmarked', XSSHelpers::sanitizeHTML($recordInfo['bookmarked']));

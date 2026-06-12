@@ -215,6 +215,13 @@ class FormEditorController extends RESTfulResponse
                 return $formEditor->setFormDestructionAge(XSSHelpers::xscrub($_POST['categoryID']), (int)$_POST['destructionAge']);
             });
 
+            $this->index['POST']->register('formEditor/allowRequestorCancel', function ($args) use ($formEditor) {
+                return $formEditor->setFormAllowRequestorCancel(
+                    XSSHelpers::xscrub($_POST['categoryID']),
+                    XSSHelpers::xscrub($_POST['allowRequestorCancel'])
+                );
+            });
+
             $this->index['POST']->register('formEditor/[text]/privileges', function ($args) use ($formEditor) {
                 return $formEditor->setCategoryPrivileges(XSSHelpers::xscrub($args[0]), (int)$_POST['groupID'], (int)$_POST['read'], (int)$_POST['write']);
             });
