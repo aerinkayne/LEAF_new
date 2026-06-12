@@ -990,11 +990,11 @@ class Form
         $categoryNames = array();
 
         $recUserID = $res[0]['userID'];
-        $allowRequestorCancel = '0';
+        $isRequestorAndAllowRequestorCancel = '0';
         foreach ($resCategory as $cat)
         {
             if($cat['allowRequestorCancel'] === '1' && strtolower($curUserID) === strtolower($recUserID)) {
-                $allowRequestorCancel = '1';
+                $isRequestorAndAllowRequestorCancel = '1';
             }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
             $categoryNames[$cat['categoryID']] = $cat['categoryName'];
@@ -1059,7 +1059,7 @@ class Form
             'internalForms' => $internalIDs,
             'categories' => $categoryData,
             'categoryNames' => $categoryNames,
-            'allowRequestorCancel' => $allowRequestorCancel,
+            'isRequestorAndAllowRequestorCancel' => $isRequestorAndAllowRequestorCancel,
         );
 
         return $data;
