@@ -166,13 +166,15 @@
     async function fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory) {
         var launchpadRoot = 'https://' + window.location.host + '/launchpad/';
         var debugPrefix = 'Privacy Dashboard debug:';
-        var currentStatusMatch = 'Launchpad:Site is Online';
-        var statusValueCandidates = [
-            'Launchpad:Site is Online',
-            'Site is Online',
-            'Online'
-        ];
-        var legacyLaunchpadCategoryID = 'form_68e7f';
+        var concurStepActionIndicator = '4';
+        var launchpadCategoryID = 'form_68e7f';
+        var facilityRootDirectoryIndicator = null;
+        var siteNameIndicator = null;
+
+        if (!facilityRootDirectory) {
+            console.warn('fetchLaunchpadSitesFromReportBuilder: facilityRootDirectory is required.');
+            return [];
+        }
 
         function normalizeName(value) {
             return String(value || '').trim().toLowerCase();
@@ -239,15 +241,11 @@
         }
 
         var facilityRootCandidates = buildFacilityRootCandidates(facilityRootDirectory);
-        var launchpadCategoryID = null;
-        var facilityRootDirectoryIndicator = null;
-        var siteNameIndicator = null;
-
-        console.info(debugPrefix, 'simple-mode inputs', {
+        console.info(debugPrefix, 'known-good mode inputs', {
             facilityRootDirectory: facilityRootDirectory,
             facilityRootCandidates: facilityRootCandidates,
-            currentStatusMatch: currentStatusMatch,
-            statusValueCandidates: statusValueCandidates
+            launchpadCategoryID: launchpadCategoryID,
+            concurStepActionIndicator: concurStepActionIndicator
         });
 
         try {
@@ -277,6 +275,16 @@
                 categoryMap[categoryID].indicators.push(item);
             }
 
+            function indicatorLooksLikeFacilityRoot(ind) {
+                var n = normalizeName(ind && ind.name);
+                return hasTokens(n, ['facility', 'root']) || hasTokens(n, ['facility', 'root', 'directory']) || n.indexOf('facilityroot') !== -1;
+            }
+
+            function indicatorLooksLikeSiteName(ind) {
+                var n = normalizeName(ind && ind.name);
+                return hasTokens(n, ['site', 'name']) || hasTokens(n, ['site', 'title']) || n === 'site';
+            }
+
             var categories = Object.keys(categoryMap).map(function(categoryID) {
                 return categoryMap[categoryID];
             });
@@ -292,7 +300,7 @@
                 if (categoryName.indexOf('launchpad') !== -1) {
                     return 2;
                 }
-                if (String(category && category.categoryID || '') === String(legacyLaunchpadCategoryID)) {
+                if (String(category && category.categoryID || '') === String(launchpadCategoryID)) {
                     return 3;
                 }
                 return 10;
@@ -302,30 +310,40 @@
                 return rankCategory(a) - rankCategory(b);
             });
 
-            for (var x = 0; x < categories.length; x += 1) {
-                var scopedIndicators = categories[x].indicators;
-                var facilityInd = findIndicator(scopedIndicators, function(ind) {
-                    var n = normalizeName(ind && ind.name);
-                    return hasTokens(n, ['facility', 'root']) || n.indexOf('facilityroot') !== -1;
-                });
-                var siteInd = findIndicator(scopedIndicators, function(ind) {
-                    var n = normalizeName(ind && ind.name);
-                    return hasTokens(n, ['site', 'name']) || hasTokens(n, ['site', 'title']) || n === 'site';
-                });
-
-                if (facilityInd && siteInd) {
-                    launchpadCategoryID = String(categories[x].categoryID);
-                    facilityRootDirectoryIndicator = String(facilityInd.indicatorID);
-                    siteNameIndicator = String(siteInd.indicatorID);
-                    console.info(debugPrefix, 'resolved simple-mode category/indicators', {
-                        launchpadCategoryID: launchpadCategoryID,
-                        launchpadCategoryName: categories[x].categoryName,
-                        facilityRootDirectoryIndicator: facilityRootDirectoryIndicator,
-                        siteNameIndicator: siteNameIndicator
-                    });
-                    break;
+            var pinnedCategory = categoryMap[launchpadCategoryID];
+            if (pinnedCategory) {
+                var pinnedFacility = findIndicator(pinnedCategory.indicators, indicatorLooksLikeFacilityRoot);
+                var pinnedSite = findIndicator(pinnedCategory.indicators, indicatorLooksLikeSiteName);
+                if (pinnedFacility && pinnedSite) {
+                    facilityRootDirectoryIndicator = String(pinnedFacility.indicatorID);
+                    siteNameIndicator = String(pinnedSite.indicatorID);
                 }
             }
+
+            if (!facilityRootDirectoryIndicator || !siteNameIndicator) {
+                categories.sort(function(a, b) {
+                    return rankCategory(a) - rankCategory(b);
+                });
+
+                for (var x = 0; x < categories.length; x += 1) {
+                    var scopedIndicators = categories[x].indicators;
+                    var facilityInd = findIndicator(scopedIndicators, indicatorLooksLikeFacilityRoot);
+                    var siteInd = findIndicator(scopedIndicators, indicatorLooksLikeSiteName);
+
+                    if (facilityInd && siteInd) {
+                        launchpadCategoryID = String(categories[x].categoryID);
+                        facilityRootDirectoryIndicator = String(facilityInd.indicatorID);
+                        siteNameIndicator = String(siteInd.indicatorID);
+                        break;
+                    }
+                }
+            }
+
+            console.info(debugPrefix, 'resolved category/indicators', {
+                launchpadCategoryID: launchpadCategoryID,
+                facilityRootDirectoryIndicator: facilityRootDirectoryIndicator,
+                siteNameIndicator: siteNameIndicator
+            });
         } catch (err) {
             console.warn('Unable to resolve Launchpad indicators:', err);
             return [];
@@ -336,59 +354,47 @@
             return [];
         }
 
-        var selectedRows = [];
-        var selectedAttempt = null;
+        var resolvedFacilityRoot = facilityRootDirectory;
+        for (var f = 0; f < facilityRootCandidates.length; f += 1) {
+            var probeFacilityRoot = facilityRootCandidates[f];
+            var probe = new LeafFormQuery();
+            probe.setRootURL(launchpadRoot);
+            probe.addTerm('categoryID', '=', launchpadCategoryID);
+            probe.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+            probe.addDataTerm('data', facilityRootDirectoryIndicator, '=', probeFacilityRoot);
+            probe.addTerm('deleted', '=', 0);
+            probe.setLimit(1);
+            probe.setExtraParams('&x-filterData=recordID');
 
-        for (var s = 0; s < statusValueCandidates.length; s += 1) {
-            for (var f = 0; f < facilityRootCandidates.length; f += 1) {
-                var statusValue = statusValueCandidates[s];
-                var facilityValue = facilityRootCandidates[f];
-
-                var query = new LeafFormQuery();
-                query.setRootURL(launchpadRoot);
-                query.addTerm('categoryID', '=', launchpadCategoryID);
-                query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityValue);
-                query.join('status');
-                query.addTerm('stepTitle', '=', statusValue);
-                query.addTerm('deleted', '=', 0);
-                query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
-                query.setLimit(200);
-                query.setExtraParams('&x-filterData=recordID,title');
-
-                var response = await query.execute();
-                var rows = Object.values(response || {});
-
-                console.info(debugPrefix, 'simple-mode attempt', {
-                    statusValue: statusValue,
-                    facilityValue: facilityValue,
-                    rowCount: rows.length
-                });
-
-                if (rows.length > 0) {
-                    selectedRows = rows;
-                    selectedAttempt = {
-                        statusValue: statusValue,
-                        facilityValue: facilityValue
-                    };
-                    break;
-                }
-            }
-
-            if (selectedRows.length > 0) {
+            var probeRows = await probe.execute();
+            var probeCount = Object.keys(probeRows || {}).length;
+            console.info(debugPrefix, 'facility probe attempt', {
+                facilityValue: probeFacilityRoot,
+                rowCount: probeCount
+            });
+            if (probeCount > 0) {
+                resolvedFacilityRoot = probeFacilityRoot;
                 break;
             }
         }
 
-        if (!selectedAttempt) {
-            console.warn(debugPrefix, 'simple-mode returned 0 rows for all status/facility combinations', {
-                statusValueCandidates: statusValueCandidates,
-                facilityRootCandidates: facilityRootCandidates,
-                launchpadCategoryID: launchpadCategoryID
-            });
-            return [];
-        }
+        var query = new LeafFormQuery();
+        query.setRootURL(launchpadRoot);
+        query.addTerm('categoryID', '=', launchpadCategoryID);
+        query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+        query.addDataTerm('data', facilityRootDirectoryIndicator, '=', resolvedFacilityRoot);
+        query.addTerm('deleted', '=', 0);
+        query.sort('recordID', 'DESC');
+        query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
+        query.setLimit(50);
+        query.setExtraParams('&x-filterData=recordID,title');
 
-        console.info(debugPrefix, 'simple-mode selected attempt', selectedAttempt);
+        var response = await query.execute();
+        var selectedRows = Object.values(response || {});
+        console.info(debugPrefix, 'known-good query result', {
+            resolvedFacilityRoot: resolvedFacilityRoot,
+            rowCount: selectedRows.length
+        });
 
         function normalizeSiteKey(value) {
             return String(value || '')
@@ -417,7 +423,7 @@
             return !!site.site_name;
         });
 
-        console.info(debugPrefix, 'simple-mode final sites', {
+        console.info(debugPrefix, 'known-good final sites', {
             mappedSites: sites.length,
             sampleSites: sites.slice(0, 5)
         });
