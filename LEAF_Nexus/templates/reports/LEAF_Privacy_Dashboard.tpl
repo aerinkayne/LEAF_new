@@ -355,45 +355,92 @@
         }
 
         var resolvedFacilityRoot = facilityRootDirectory;
+        var resolvedProbeMode = 'with-stepAction';
         for (var f = 0; f < facilityRootCandidates.length; f += 1) {
             var probeFacilityRoot = facilityRootCandidates[f];
-            var probe = new LeafFormQuery();
-            probe.setRootURL(launchpadRoot);
-            probe.addTerm('categoryID', '=', launchpadCategoryID);
-            probe.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
-            probe.addDataTerm('data', facilityRootDirectoryIndicator, '=', probeFacilityRoot);
-            probe.addTerm('deleted', '=', 0);
-            probe.setLimit(1);
-            probe.setExtraParams('&x-filterData=recordID');
+            var probeWithStep = new LeafFormQuery();
+            probeWithStep.setRootURL(launchpadRoot);
+            probeWithStep.addTerm('categoryID', '=', launchpadCategoryID);
+            probeWithStep.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+            probeWithStep.addDataTerm('data', facilityRootDirectoryIndicator, '=', probeFacilityRoot);
+            probeWithStep.addTerm('deleted', '=', 0);
+            probeWithStep.setLimit(1);
+            probeWithStep.setExtraParams('&x-filterData=recordID');
+            var probeWithStepRows = await probeWithStep.execute();
+            var probeWithStepCount = Object.keys(probeWithStepRows || {}).length;
 
-            var probeRows = await probe.execute();
-            var probeCount = Object.keys(probeRows || {}).length;
+            var probeNoStep = new LeafFormQuery();
+            probeNoStep.setRootURL(launchpadRoot);
+            probeNoStep.addTerm('categoryID', '=', launchpadCategoryID);
+            probeNoStep.addDataTerm('data', facilityRootDirectoryIndicator, '=', probeFacilityRoot);
+            probeNoStep.addTerm('deleted', '=', 0);
+            probeNoStep.setLimit(1);
+            probeNoStep.setExtraParams('&x-filterData=recordID');
+            var probeNoStepRows = await probeNoStep.execute();
+            var probeNoStepCount = Object.keys(probeNoStepRows || {}).length;
+
             console.info(debugPrefix, 'facility probe attempt', {
+                rootURL: launchpadRoot,
+                categoryID: launchpadCategoryID,
+                facilityIndicatorID: facilityRootDirectoryIndicator,
+                siteNameIndicatorID: siteNameIndicator,
                 facilityValue: probeFacilityRoot,
-                rowCount: probeCount
+                deletedFilter: 0,
+                stepActionIndicator: concurStepActionIndicator,
+                stepActionValue: 'concur',
+                rowCountWithStepAction: probeWithStepCount,
+                rowCountWithoutStepAction: probeNoStepCount
             });
-            if (probeCount > 0) {
+
+            if (probeWithStepCount > 0 || probeNoStepCount > 0) {
                 resolvedFacilityRoot = probeFacilityRoot;
+                resolvedProbeMode = probeWithStepCount > 0 ? 'with-stepAction' : 'without-stepAction';
                 break;
             }
         }
 
-        var query = new LeafFormQuery();
-        query.setRootURL(launchpadRoot);
-        query.addTerm('categoryID', '=', launchpadCategoryID);
-        query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
-        query.addDataTerm('data', facilityRootDirectoryIndicator, '=', resolvedFacilityRoot);
-        query.addTerm('deleted', '=', 0);
-        query.sort('recordID', 'DESC');
-        query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
-        query.setLimit(50);
-        query.setExtraParams('&x-filterData=recordID,title');
+        function buildKnownGoodQuery(includeStepAction) {
+            var query = new LeafFormQuery();
+            query.setRootURL(launchpadRoot);
+            query.addTerm('categoryID', '=', launchpadCategoryID);
+            if (includeStepAction) {
+                query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+            }
+            query.addDataTerm('data', facilityRootDirectoryIndicator, '=', resolvedFacilityRoot);
+            query.addTerm('deleted', '=', 0);
+            query.sort('recordID', 'DESC');
+            query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
+            query.setLimit(50);
+            query.setExtraParams('&x-filterData=recordID,title');
+            return query;
+        }
 
-        var response = await query.execute();
-        var selectedRows = Object.values(response || {});
+        var responseWithStep = await buildKnownGoodQuery(true).execute();
+        var rowsWithStep = Object.values(responseWithStep || {});
+        var selectedRows = rowsWithStep;
+        var usedStepAction = true;
+
+        if (rowsWithStep.length === 0) {
+            var responseNoStep = await buildKnownGoodQuery(false).execute();
+            var rowsNoStep = Object.values(responseNoStep || {});
+            if (rowsNoStep.length > 0) {
+                selectedRows = rowsNoStep;
+                usedStepAction = false;
+            }
+        }
+
         console.info(debugPrefix, 'known-good query result', {
+            rootURL: launchpadRoot,
+            categoryID: launchpadCategoryID,
+            facilityIndicatorID: facilityRootDirectoryIndicator,
+            siteNameIndicatorID: siteNameIndicator,
+            stepActionIndicator: concurStepActionIndicator,
+            stepActionValue: 'concur',
+            resolvedProbeMode: resolvedProbeMode,
             resolvedFacilityRoot: resolvedFacilityRoot,
-            rowCount: selectedRows.length
+            rowCountWithStepAction: rowsWithStep.length,
+            rowCountFinal: selectedRows.length,
+            usedStepAction: usedStepAction
         });
 
         function normalizeSiteKey(value) {
