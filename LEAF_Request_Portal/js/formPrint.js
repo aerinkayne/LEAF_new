@@ -16,23 +16,20 @@ var printer = function () {
 
     var requestInfo = new Object();
     var internalInfo = new Array();
-    var homeQRContainer = null;
-    if (typeof QRCode !== "undefined") {
-      homeQRContainer = document.createElement("div");
-      homeQRContainer.setAttribute("id", "temp-qrcode-home");
-      homeQRContainer.style.display = "none";
-      document.body.appendChild(homeQRContainer);
+    var homeQRContainer = document.createElement("div");
+    homeQRContainer.setAttribute("id", "temp-qrcode-home");
+    homeQRContainer.style.display = "none";
+    document.body.appendChild(homeQRContainer);
 
-      const homeURL = portal_path + '/';
-      new QRCode(homeQRContainer, {
+    const homeURL = portal_path + '/';
+    var homeQRCode = new QRCode(homeQRContainer, {
         text: homeURL,
         width: 72,
         height: 72,
         colorDark: "#000000",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.H
-      });
-    }
+    });
 
     // Get the generated image element (will be used later)
     var homeQR = null;
@@ -1371,7 +1368,7 @@ var printer = function () {
           }
         }
         // Wait a moment for QR code to render, then use it
-        var qrImg = homeQRContainer ? homeQRContainer.querySelector("img") : null;
+        var qrImg = homeQRContainer.querySelector("img");
         if (qrImg && qrImg.complete) {
           doc.addImage(
             getBase64Image(qrImg),
@@ -1398,7 +1395,7 @@ var printer = function () {
         doc.text($("#headerLabel").text(), 35, verticalShift);
         doc.setTextColor(0, 0, 0);
         doc.setFontType("normal");
-        homeQR = homeQRContainer ? homeQRContainer.querySelector("img") : null;
+        homeQR = homeQRContainer.querySelector("img");
         if (homeQR && homeQR.complete) {
           doc.addImage(getBase64Image(homeQR), "PNG", 8.5, 8, 25, 25);
         }
