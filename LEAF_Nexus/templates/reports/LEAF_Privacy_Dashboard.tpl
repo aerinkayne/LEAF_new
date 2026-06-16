@@ -167,9 +167,7 @@
         var launchpadRoot = 'https://' + window.location.host + '/launchpad/';
         var debugPrefix = 'Privacy Dashboard debug:';
 
-        // Known working preprod query configuration (commit 055426c...)
-        var launchpadCategoryID = 'form_68e7f';
-        var concurStepActionIndicator = '4';
+        // Keep indicator IDs pinned for preprod validation.
         var facilityRootDirectoryIndicator = '22';
         var siteNameIndicator = '21';
 
@@ -193,9 +191,6 @@
 
         console.info(debugPrefix, 'launchpad known-good query params', {
             rootURL: launchpadRoot,
-            categoryID: launchpadCategoryID,
-            stepActionIndicator: concurStepActionIndicator,
-            stepActionValue: 'concur',
             facilityIndicatorID: facilityRootDirectoryIndicator,
             facilityRootDirectory: facilityRootDirectory,
             siteNameIndicatorID: siteNameIndicator,
@@ -205,8 +200,6 @@
 
         var query = new LeafFormQuery();
         query.setRootURL(launchpadRoot);
-        query.addTerm('categoryID', '=', launchpadCategoryID);
-        query.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
         query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
         query.addTerm('deleted', '=', 0);
         query.sort('recordID', 'DESC');
