@@ -999,6 +999,9 @@ function doSubmit(recordID) {
 
             if (sortKey === 'timestampText') {
                 comparison = (a.timestamp || 0) - (b.timestamp || 0);
+                if (comparison === 0) {
+                    return (a.sortOrder || 0) - (b.sortOrder || 0);
+                }
             } else if (sortKey === 'typeLabel') {
                 comparison = collator.compare(
                     getRecordHistoryItemTypeLabel(a),
@@ -1035,6 +1038,7 @@ function doSubmit(recordID) {
             return {
                 recordID: recordID,
                 timestampText: item.timestamp,
+                sortOrder: item.sortOrder,
                 typeLabel: gridData[recordID].typeLabel,
                 actionDisplay: gridData[recordID].actionDisplay
             };
