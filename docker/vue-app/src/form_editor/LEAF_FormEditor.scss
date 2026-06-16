@@ -161,7 +161,8 @@ nav#top-menu-nav {
             }
         }
         .form-properties-enabled {
-            @include flexcenter;
+            display:flex;
+            align-items: center;
             color: #c00;
             font-size: 12px;
             gap: 4px;
