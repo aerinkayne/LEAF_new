@@ -222,6 +222,81 @@
             sampleRows: selectedRows.slice(0, 3)
         });
 
+        // Diagnostic matrix: run all combinations of the primary query filters in one pass.
+        async function runLaunchpadFilterCombinationDiagnostics() {
+            var combinations = [];
+            var maxRowsPerCombo = 10;
+
+            for (var includeCategoryMask = 0; includeCategoryMask <= 1; includeCategoryMask += 1) {
+                for (var includeStepActionMask = 0; includeStepActionMask <= 1; includeStepActionMask += 1) {
+                    for (var includeFacilityMask = 0; includeFacilityMask <= 1; includeFacilityMask += 1) {
+                        for (var includeDeletedMask = 0; includeDeletedMask <= 1; includeDeletedMask += 1) {
+                            var includeCategory = includeCategoryMask === 1;
+                            var includeStepAction = includeStepActionMask === 1;
+                            var includeFacility = includeFacilityMask === 1;
+                            var includeDeleted = includeDeletedMask === 1;
+
+                            var comboQuery = new LeafFormQuery();
+                            comboQuery.setRootURL(launchpadRoot);
+
+                            if (includeCategory) {
+                                comboQuery.addTerm('categoryID', '=', launchpadCategoryID);
+                            }
+                            if (includeStepAction) {
+                                comboQuery.addDataTerm('stepAction', concurStepActionIndicator, '=', 'concur');
+                            }
+                            if (includeFacility) {
+                                comboQuery.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
+                            }
+                            if (includeDeleted) {
+                                comboQuery.addTerm('deleted', '=', 0);
+                            }
+
+                            comboQuery.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
+                            comboQuery.setLimit(maxRowsPerCombo);
+                            comboQuery.setExtraParams('&x-filterData=recordID,title');
+
+                            var comboResult = {
+                                includeCategoryID: includeCategory,
+                                includeStepAction: includeStepAction,
+                                includeFacilityRoot: includeFacility,
+                                includeDeleted: includeDeleted,
+                                categoryID: includeCategory ? launchpadCategoryID : null,
+                                stepActionIndicator: includeStepAction ? concurStepActionIndicator : null,
+                                stepActionValue: includeStepAction ? 'concur' : null,
+                                facilityIndicatorID: includeFacility ? facilityRootDirectoryIndicator : null,
+                                facilityRootDirectory: includeFacility ? facilityRootDirectory : null,
+                                rowCount: 0,
+                                sampleRecordIDs: [],
+                                error: null
+                            };
+
+                            try {
+                                var comboResponse = await comboQuery.execute();
+                                var comboRows = Object.values(comboResponse || {});
+                                comboResult.rowCount = comboRows.length;
+                                comboResult.sampleRecordIDs = comboRows.slice(0, 5).map(function(row) {
+                                    return row && row.recordID ? row.recordID : null;
+                                });
+                            } catch (err) {
+                                comboResult.error = String(err && err.message ? err.message : err);
+                            }
+
+                            combinations.push(comboResult);
+                        }
+                    }
+                }
+            }
+
+            console.info(debugPrefix, 'launchpad filter combination diagnostics', {
+                note: 'rowCount values are capped by maxRowsPerCombo limit',
+                maxRowsPerCombo: maxRowsPerCombo,
+                combinations: combinations
+            });
+        }
+
+        await runLaunchpadFilterCombinationDiagnostics();
+
         function normalizeSiteKey(value) {
             return String(value || '')
                 .trim()
