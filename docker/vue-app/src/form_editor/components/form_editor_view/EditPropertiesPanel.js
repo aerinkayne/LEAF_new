@@ -317,11 +317,22 @@ export default {
                             <option value="parallel_processing" :selected="type === 'parallel_processing'">Parallel Processing</option>
                         </select>
                     </label>
-                    <label for="allowRequestorCancel"
-                        title="When enabled, requestors can cancel their own requests after submission.">Allow Requestor Cancel:
-                        <input type="checkbox" id="allowRequestorCancel" v-model="allowRequestorCancel"
-                        :true-value="'1'" :false-value="'0'" @change="updateAllowRequestorCancel"/>
-                    </label>
+                    <div style="display:flex;align-items:center;">
+                        <label for="allowRequestorCancel"
+                            title="When enabled, requestors can cancel their own request at any time.">
+                            <input type="checkbox" id="allowRequestorCancel" v-model="allowRequestorCancel"
+                                aria-describedby="allow-cancel-info" style="width:16px;height:16px;"
+                                :true-value="'1'" :false-value="'0'"
+                                @change="updateAllowRequestorCancel"/>Allow Cancellation
+                        </label>
+                        <span role="img" aria-hidden="true" alt=""
+                            title="When enabled, requestors can cancel their own request at any time"
+                            style="font-size:12px;cursor:help">ℹ️
+                        </span>
+                        <div id="allow-cancel-info" role="tooltip" class="leaf-sr-only">
+                            When enabled, requestors can cancel their own request at any time.
+                        </div>
+                    </div>
                     <div v-if="showNeedToKnowWarning" class="entry_info bg-blue-5v">
                         <span role="img" aria-hidden="true" alt="">ℹ️</span>
                         <span>'Need to Know' is off. Users can see all submitted data on this form.</span>

@@ -990,11 +990,11 @@ class Form
         $categoryNames = array();
 
         $recUserID = $res[0]['userID'];
-        $isRequestorAndAllowRequestorCancel = '0';
+        $isRequestorAndAllowRequestorCancel = false;
         foreach ($resCategory as $cat)
         {
             if($cat['allowRequestorCancel'] === '1' && strtolower($curUserID) === strtolower($recUserID)) {
-                $isRequestorAndAllowRequestorCancel = '1';
+                $isRequestorAndAllowRequestorCancel = true;
             }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
             $categoryNames[$cat['categoryID']] = $cat['categoryName'];
