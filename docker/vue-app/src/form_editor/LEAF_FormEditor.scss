@@ -160,10 +160,24 @@ nav#top-menu-nav {
                 padding-left: 0.75rem;
             }
         }
-        .need-to-know-enabled {
+        .form-properties-enabled {
             @include flexcenter;
             color: #c00;
             font-size: 12px;
+            gap: 4px;
+            img {
+                width:20px;
+                height:20px;
+            }
+            span[role="img"] {
+                font-size: 1rem;
+                margin: 0 1px 0 -1px;
+                display: inline-block;
+                width:20px;
+            }
+            &:not(:last-child) {
+                margin-bottom: 0.625em;
+            }
         }
     }
 }

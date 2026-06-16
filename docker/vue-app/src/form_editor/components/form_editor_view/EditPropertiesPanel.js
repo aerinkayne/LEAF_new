@@ -325,10 +325,6 @@ export default {
                                 :true-value="'1'" :false-value="'0'"
                                 @change="updateAllowRequestorCancel"/>Allow Cancellation
                         </label>
-                        <span role="img" aria-hidden="true" alt=""
-                            title="When enabled, requestors can cancel their own request at any time"
-                            style="font-size:12px;cursor:help">ℹ️
-                        </span>
                         <div id="allow-cancel-info" role="tooltip" class="leaf-sr-only">
                             When enabled, requestors can cancel their own request at any time.
                         </div>
