@@ -191,12 +191,11 @@
         var query = new LeafFormQuery();
         query.setRootURL(launchpadRoot);
         query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
-        //stepID = 64 filter is checking is Launchpad Site is online
+        // stepID = 64 means the Launchpad site is online.
         query.addTerm('stepID', '=', 64);
         query.addTerm('deleted', '=', 0);
         query.sort('recordID', 'DESC');
         query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
-        query.setLimit(50);
         query.setExtraParams('&x-filterData=recordID,title');
 
         var response = await query.execute();
@@ -319,14 +318,13 @@
         return deduped;
     }
 
-    function buildLeafSecureQuery(sitePath, limit) {
+    function buildLeafSecureQuery(sitePath) {
         var query = new LeafFormQuery();
         query.setRootURL('https://' + window.location.host + ensureLeadingSlash(sitePath) + '/');
         query.addTerm('categoryID', '=', 'leaf_secure');
         query.addTerm('deleted', '=', 0);
         query.join('action_history');
         query.getData([-1, -4]);
-        query.setLimit(limit || 25);
         query.setExtraParams('&x-filterData=recordID,submitted,lastStatus,title,action_history.time,action_history.actionTextPasttense,action_history.actionType');
         return query;
     }
@@ -348,7 +346,7 @@
             var candidate = candidates[i];
 
             try {
-                var probeQuery = buildLeafSecureQuery(candidate, 1);
+                var probeQuery = buildLeafSecureQuery(candidate);
                 await probeQuery.execute();
                 portalBaseCache[key] = candidate;
                 return candidate;
@@ -362,7 +360,7 @@
 
     async function fetchLeafSecureRecords(sitePath) {
         var portalBasePath = await resolvePortalBasePath(sitePath);
-        var query = buildLeafSecureQuery(portalBasePath, 25);
+        var query = buildLeafSecureQuery(portalBasePath);
         var payload = await query.execute();
         return {
             records: Object.values(payload || {}),
