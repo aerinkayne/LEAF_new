@@ -191,6 +191,8 @@
         var query = new LeafFormQuery();
         query.setRootURL(launchpadRoot);
         query.addDataTerm('data', facilityRootDirectoryIndicator, '=', facilityRootDirectory);
+        //stepID = 64 filter is checking is Launchpad Site is online
+        query.addTerm('stepID', '=', 64);
         query.addTerm('deleted', '=', 0);
         query.sort('recordID', 'DESC');
         query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
