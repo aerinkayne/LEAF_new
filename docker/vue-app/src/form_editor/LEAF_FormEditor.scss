@@ -160,10 +160,25 @@ nav#top-menu-nav {
                 padding-left: 0.75rem;
             }
         }
-        .need-to-know-enabled {
-            @include flexcenter;
+        .form-properties-enabled {
+            display:flex;
+            align-items: center;
             color: #c00;
             font-size: 12px;
+            gap: 4px;
+            img {
+                width:20px;
+                height:20px;
+            }
+            span[role="img"] {
+                font-size: 1rem;
+                margin: 0 1px 0 -1px;
+                display: inline-block;
+                width:20px;
+            }
+            &:not(:last-child) {
+                margin-bottom: 0.625em;
+            }
         }
     }
 }
@@ -360,7 +375,7 @@ table[class$="SelectorTable"] th {
         flex-wrap: wrap;
         gap: 0.5rem 1rem;
         display: flex;
-        margin-top: 1rem;
+        margin-top: 0.5rem;
         height: 100%;
         input, select {
             margin-left: 3px;
