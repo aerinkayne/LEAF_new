@@ -219,6 +219,7 @@ switch ($action) {
         $t_form->assign('stepID', (int)$recordInfo['stepID']);
         $t_form->assign('service', XSSHelpers::sanitizeHTML($recordInfo['service']));
         $t_form->assign('serviceID', (int)$recordInfo['serviceID']);
+        $t_form->assign('allowCancel', $recordInfo['isRequestorAndAllowRequestorCancel']);
         $t_form->assign('date', XSSHelpers::sanitizeHTML($recordInfo['date']));
         $t_form->assign('deleted', (int)$recordInfo['deleted']);
         $t_form->assign('bookmarked', XSSHelpers::sanitizeHTML($recordInfo['bookmarked']));
@@ -492,6 +493,8 @@ switch ($action) {
         $main->assign('title', $settings['heading'] == '' ? $config->title : XSSHelpers::sanitizeHTML($settings['heading']));
         $main->assign('city', $settings['subHeading'] == '' ? $config->city : XSSHelpers::sanitizeHTML($settings['subHeading']));
         $main->assign('logout', true);
+        $main->assign('javascripts', array(
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('leafSecure', XSSHelpers::sanitizeHTML($settings['leafSecure']));
         $main->assign('revision', XSSHelpers::sanitizeHTML($settings['version']));
 

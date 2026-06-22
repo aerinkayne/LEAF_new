@@ -1,6 +1,6 @@
 module va.ghe.com/software/LEAF/pkg/agent
 
-go 1.25.0
+go 1.26.4
 
 require va.ghe.com/software/LEAF/pkg/form v0.0.0-20260304194100-125d6b3ce913
 

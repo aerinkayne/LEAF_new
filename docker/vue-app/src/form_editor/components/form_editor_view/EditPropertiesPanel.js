@@ -11,6 +11,7 @@ export default {
             formID: this.focusedFormRecord?.categoryID || '',
             formParentID: this.focusedFormRecord?.parentID || '',
             destructionAgeYears: this.focusedFormRecord?.destructionAge > 0 ?  this.focusedFormRecord?.destructionAge / 365 : null,
+            allowRequestorCancel: this.focusedFormRecord?.allowRequestorCancel ?? '0',
 
             workflowsLoading: true,
             workflowRecords: []
@@ -226,6 +227,22 @@ export default {
                 })
             }
         },
+        updateAllowRequestorCancel() {
+            const newVal = this.allowRequestorCancel;
+            fetch(`${this.APIroot}formEditor/allowRequestorCancel`, {
+                method: 'POST',
+                body: new URLSearchParams({
+                    CSRFToken: this.CSRFToken,
+                    categoryID: this.formID,
+                    allowRequestorCancel: newVal
+                })
+            })
+            .then(response => response.json())
+            .then(() => {
+                this.updateCategoriesProperty(this.formID, 'allowRequestorCancel', newVal);
+                this.showLastUpdate('form_properties_last_update');
+            }).catch(err => console.log('error setting allowRequestorCancel', err));
+        }
     },
     template: `<div id="edit-properties-panel">
         <span class="form-id">{{formID}}
@@ -300,7 +317,19 @@ export default {
                             <option value="parallel_processing" :selected="type === 'parallel_processing'">Parallel Processing</option>
                         </select>
                     </label>
-                    <div v-if="showNeedToKnowWarning" class="entry_info bg-blue-5v" style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                    <div style="display:flex;align-items:center;">
+                        <label for="allowRequestorCancel"
+                            title="When enabled, requestors can cancel their own request at any time.">
+                            <input type="checkbox" id="allowRequestorCancel" v-model="allowRequestorCancel"
+                                aria-describedby="allow-cancel-info" style="width:16px;height:16px;"
+                                :true-value="'1'" :false-value="'0'"
+                                @change="updateAllowRequestorCancel"/>Allow Cancellation
+                        </label>
+                        <div id="allow-cancel-info" role="tooltip" class="leaf-sr-only">
+                            When enabled, requestors can cancel their own request at any time.
+                        </div>
+                    </div>
+                    <div v-if="showNeedToKnowWarning" class="entry_info bg-blue-5v">
                         <span role="img" aria-hidden="true" alt="">ℹ️</span>
                         <span>'Need to Know' is off. Users can see all submitted data on this form.</span>
                     </div>

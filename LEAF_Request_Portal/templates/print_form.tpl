@@ -78,7 +78,7 @@
             Copy Request</button>
         <br />
         <br />
-        <!--{if $submitted == 0 || $is_admin}-->
+        <!--{if $submitted == 0 || $is_admin || $allowCancel}-->
         <button type="button" class="tools" id="btn_cancelRequest" title="Cancel Request" onclick="cancelRequest()"><img
                 src="dynicons/?img=process-stop.svg&amp;w=16" alt="" style="vertical-align: middle" />
             Cancel Request</button>
@@ -230,7 +230,7 @@ function doSubmit(recordID) {
                 $('#comments').css({'display': "block"});
                 $('#notes').css({'display': "block"});
                 const isAdmin = '<!--{$is_admin}-->';
-                if (isAdmin !== "1") {
+                if (isAdmin !== "1" && !$allowCancel) {
                     $('#btn_cancelRequest').hide();
                 }
                 workflow.setExtraParams('masquerade=nonAdmin');
