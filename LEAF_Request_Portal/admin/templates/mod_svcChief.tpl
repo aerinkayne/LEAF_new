@@ -15,7 +15,7 @@
                     Import from Nexus
                 </button>
                 <button id='btn_service_history' class='usa-button usa-button--outline leaf-width-12rem' onclick='showAllServiceHistory();'>
-                    Show service history
+                    Show history
                 </button>
             </div>
         </aside>
