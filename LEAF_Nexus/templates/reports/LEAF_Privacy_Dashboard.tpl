@@ -194,7 +194,6 @@
         //stepID = 64 filter is checking is Launchpad Site is online
         query.addTerm('stepID', '=', 64);
         query.addTerm('deleted', '=', 0);
-        query.sort('recordID', 'DESC');
         query.getData([facilityRootDirectoryIndicator, siteNameIndicator]);
         query.setExtraParams('&x-filterData=recordID,title');
 
@@ -284,9 +283,11 @@
             });
         var currentTopLevelPrefix = pathParts.length > 0 ? '/' + pathParts[0] : '';
 
+        // Prefer likely request-portal roots first to minimize failed network probes.
         var candidates = [
+            normalized + '/LEAF_Request_Portal',
             normalized,
-            normalized + '/LEAF_Request_Portal'
+            normalized + '_Request_Portal'
         ];
 
         // In some deployments the portal lives under an environment prefix (e.g. /Academy/Demo2).
@@ -298,7 +299,6 @@
 
         // Some environments use sibling *_Request_Portal path naming.
         if (!/_Request_Portal$/i.test(normalized) && !/\/LEAF_Request_Portal$/i.test(normalized)) {
-            candidates.push(normalized + '_Request_Portal');
             if (currentTopLevelPrefix && normalized.indexOf(currentTopLevelPrefix + '/') !== 0) {
                 candidates.push(currentTopLevelPrefix + normalized + '_Request_Portal');
             }
@@ -330,6 +330,7 @@
     }
 
     var portalBaseCache = {};
+    var failedPortalBaseCache = {};
 
     async function resolvePortalBasePath(sitePath) {
         var key = String(sitePath || '');
@@ -345,12 +346,17 @@
         for (var i = 0; i < candidates.length; i += 1) {
             var candidate = candidates[i];
 
+            if (failedPortalBaseCache[candidate]) {
+                continue;
+            }
+
             try {
                 var probeQuery = buildLeafSecureQuery(candidate);
                 await probeQuery.execute();
                 portalBaseCache[key] = candidate;
                 return candidate;
             } catch (err) {
+                failedPortalBaseCache[candidate] = true;
                 // Continue trying other candidate paths.
             }
         }

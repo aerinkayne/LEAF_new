@@ -556,9 +556,6 @@ switch ($action) {
             $main->assign('body', $t_form->fetch(customTemplate('view_summary.tpl')));
 
         break;
-    case 'privacy':
-        header('Location: report.php?a=privacy');
-        exit();
     case 'about':
         $t_form = new \Smarty;
         $t_form->left_delimiter = '<!--{';
