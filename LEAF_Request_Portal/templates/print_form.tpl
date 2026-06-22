@@ -182,7 +182,6 @@
 
 <script type="text/javascript" src="js/functions/toggleZoom.js"></script>
 <script type="text/javascript" src="<!--{$app_js_path}-->/LEAF/sensitiveIndicator.js"></script>
-<script type="text/javascript" src="<!--{$app_js_path}-->/../libs/js/dompurify/dompurify.min.js"></script>
 <script type="text/javascript">
 
     $(document).ready(function() {
