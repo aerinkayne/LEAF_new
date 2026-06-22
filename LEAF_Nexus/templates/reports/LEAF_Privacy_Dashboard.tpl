@@ -54,7 +54,7 @@
 </style>
 
     <p>LEAF-S Site Certification Report</p>
-    <p>This report separates pending sites from certified sites mapped to this Nexus orgchart.</p>
+    <p>This report allows you to view and navigate between sites under the current orgchart and see latest certification details for each site.</p>
 
     <div id="pageloadIndicator" role="status" aria-live="polite" aria-busy="true">
         <div style="text-align: center; font-size: 24px; font-weight: bold; background-color: white; padding: 16px;">
