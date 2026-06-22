@@ -925,6 +925,10 @@ function doSubmit(recordID) {
         return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
     }
 
+    function getRecordHistoryTimestampMinute(timestamp) {
+        return Math.floor((Number(timestamp) || 0) / 60);
+    }
+
     function renderHistoryComment(item) {
         if (!item.comment) {
             return '';
@@ -998,9 +1002,12 @@ function doSubmit(recordID) {
             let comparison = 0;
 
             if (sortKey === 'timestampText') {
-                comparison = (a.timestamp || 0) - (b.timestamp || 0);
+                comparison = getRecordHistoryTimestampMinute(a.timestamp) - getRecordHistoryTimestampMinute(b.timestamp);
                 if (comparison === 0) {
-                    return (a.sortOrder || 0) - (b.sortOrder || 0);
+                    const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                    const timestampComparison = (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+                    const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                    return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
                 }
             } else if (sortKey === 'typeLabel') {
                 comparison = collator.compare(
@@ -1011,6 +1018,27 @@ function doSubmit(recordID) {
                 const actionA = `${a.description || ''} ${a.comment || ''}`;
                 const actionB = `${b.description || ''} ${b.comment || ''}`;
                 comparison = collator.compare(actionA, actionB);
+            }
+
+            return sortOrder === 'asc' ? comparison : comparison * -1;
+        });
+    }
+
+    function sortRecordHistoryGridRows(rows, key, order) {
+        if (!Array.isArray(rows) || key !== 'timestampText') {
+            return rows;
+        }
+
+        const sortOrder = order === 'asc' ? 'asc' : 'desc';
+
+        return rows.slice().sort(function(a, b) {
+            const comparison = getRecordHistoryTimestampMinute(a.timestampText) - getRecordHistoryTimestampMinute(b.timestampText);
+
+            if (comparison === 0) {
+                const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                const timestampComparison = (Number(a.timestampText) || 0) - (Number(b.timestampText) || 0);
+                const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
             }
 
             return sortOrder === 'asc' ? comparison : comparison * -1;
@@ -1050,6 +1078,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setPostSortRequestFunc(function(key, order) {
             recordHistoryState.sortKey = key;
             recordHistoryState.sortOrder = order;
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), key, order));
         });
         recordHistoryGridColumnCount = nextColumnCount;
 
@@ -1058,6 +1087,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setData(gridRows);
         if (recordHistoryState.sortKey) {
             recordHistoryGrid.sort(recordHistoryState.sortKey, recordHistoryState.sortOrder);
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), recordHistoryState.sortKey, recordHistoryState.sortOrder));
         }
         recordHistoryGrid.renderBody(0, Infinity);
 
