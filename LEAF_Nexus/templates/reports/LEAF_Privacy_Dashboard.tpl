@@ -66,99 +66,19 @@
     <div id="privacy-dashboard-results">
 
     <h3>Pending Certification</h3>
-    <table class="agenda agenda-dashboard" id="privacy-pending-sites-table" style="width: 100%;">
-        <thead>
-            <tr>
-                <th>Date Submitted</th>
-                <th>Site URL</th>
-                <th>Primary Admin</th>
-                <th>Privacy Officer</th>
-                <th>Take Action</th>
-            </tr>
-        </thead>
-        <tbody id="privacy-pending-sites-tbody">
-            <!--{if $pendingSites|@count == 0}-->
-                <tr><td>No pending sites found.</td><td></td><td></td><td></td><td></td></tr>
-            <!--{else}-->
-                <!--{foreach from=$pendingSites item=site}-->
-                    <tr>
-                        <td>
-                            <!--{if $site.dateSubmitted}-->
-                                <!--{$site.dateSubmitted|date_format:"%Y-%m-%d %H:%M:%S"|escape:'html'}-->
-                            <!--{else}-->
-                                No certification request created yet
-                            <!--{/if}-->
-                        </td>
-                        <td>
-                            <!--{if $site.site_url}-->
-                                <a href="<!--{$site.site_url|escape:'html'}-->" target="_blank" rel="noopener noreferrer"><!--{$site.site_url|escape:'html'}--></a>
-                            <!--{else}-->
-                                N/A
-                            <!--{/if}-->
-                        </td>
-                        <td><!--{$site.primary_admin|default:'N/A'|escape:'html'}--></td>
-                        <td><!--{$site.privacy_officer|default:'N/A'|escape:'html'}--></td>
-                        <td>
-                            <!--{if $site.leaf_secure_record_id}-->
-                                <!--{assign var=siteUrl value=$site.site_url|default:''}-->
-                                <!--{if $siteUrl != ''}-->
-                                    <a href="<!--{$siteUrl|escape:'html'}-->/index.php?a=printview&amp;recordID=<!--{$site.leaf_secure_record_id|escape:'url'}-->" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>
-                                <!--{else}-->
-                                    N/A
-                                <!--{/if}-->
-                            <!--{else}-->
-                                N/A
-                            <!--{/if}-->
-                        </td>
-                    </tr>
-                <!--{/foreach}-->
-            <!--{/if}-->
-        </tbody>
-    </table>
+    <div id="privacy-pending-sites-grid"></div>
+    <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
 
     <br />
 
     <h3>Certified Sites</h3>
-    <table class="agenda agenda-dashboard" id="privacy-certified-sites-table" style="width: 100%;">
-        <thead>
-            <tr>
-                <th>Date Approved</th>
-                <th>Site URL</th>
-                <th>Primary Admin</th>
-                <th>Privacy Officer</th>
-            </tr>
-        </thead>
-        <tbody id="privacy-certified-sites-tbody">
-            <!--{if $certifiedSites|@count == 0}-->
-                <tr><td>No certified sites found.</td><td></td><td></td><td></td></tr>
-            <!--{else}-->
-                <!--{foreach from=$certifiedSites item=site}-->
-                    <tr>
-                        <td>
-                            <!--{if $site.certifiedAt}-->
-                                <!--{$site.certifiedAt|date_format:"%Y-%m-%d %H:%M:%S"|escape:'html'}-->
-                            <!--{else}-->
-                                N/A
-                            <!--{/if}-->
-                        </td>
-                        <td>
-                            <!--{if $site.site_url}-->
-                                <a href="<!--{$site.site_url|escape:'html'}-->" target="_blank" rel="noopener noreferrer"><!--{$site.site_url|escape:'html'}--></a>
-                            <!--{else}-->
-                                N/A
-                            <!--{/if}-->
-                        </td>
-                        <td><!--{$site.primary_admin|default:'N/A'|escape:'html'}--></td>
-                        <td><!--{$site.privacy_officer|default:'N/A'|escape:'html'}--></td>
-                    </tr>
-                <!--{/foreach}-->
-            <!--{/if}-->
-        </tbody>
-    </table>
+    <div id="privacy-certified-sites-grid"></div>
+    <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
     </div>
 </div> <!-- close main content -->
 
 <script src="/app/libs/js/LEAF/formQuery.js"></script>
+<script src="/app/libs/js/LEAF/formGrid.js"></script>
 <script>
     /**
      * Pulls site rows from the Launchpad report-builder source.
@@ -244,7 +164,7 @@
         if (!Number.isFinite(ts) || ts <= 0) {
             return 'N/A';
         }
-        return new Date(ts * 1000).toLocaleString();
+        return new Date(ts * 1000).toLocaleDateString();
     }
 
     function isApprovedStatus(lastStatus) {
@@ -257,6 +177,143 @@
         }
         var siteUrl = 'https://' + window.location.host + sitePath;
         return '<a href="' + escapeHtml(siteUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(siteUrl) + '</a>';
+    }
+
+    var pendingSitesGrid = null;
+    var certifiedSitesGrid = null;
+
+    function setCellText(cellContainerID, value) {
+        var cell = document.getElementById(cellContainerID);
+        if (cell) {
+            cell.textContent = String(value || 'N/A');
+        }
+    }
+
+    function setCellHtml(cellContainerID, html) {
+        var cell = document.getElementById(cellContainerID);
+        if (cell) {
+            cell.innerHTML = html;
+        }
+    }
+
+    function toggleEmptyMessage(id, shouldShow) {
+        var element = document.getElementById(id);
+        if (element) {
+            element.style.display = shouldShow ? 'block' : 'none';
+        }
+    }
+
+    function initPrivacyGrids() {
+        if (typeof LeafFormGrid === 'undefined') {
+            return;
+        }
+
+        if (!pendingSitesGrid) {
+            pendingSitesGrid = new LeafFormGrid('privacy-pending-sites-grid', {readOnly: true});
+            pendingSitesGrid.hideIndex();
+            pendingSitesGrid.disableVirtualHeader();
+            pendingSitesGrid.setHeaders([
+                {
+                    name: 'Date Submitted',
+                    indicatorID: 'dateSubmittedSort',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.dateSubmittedDisplay || 'No certification request created yet');
+                    }
+                },
+                {
+                    name: 'Site URL',
+                    indicatorID: 'site_url',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        if (!row.site_url) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+                        setCellHtml(data.cellContainerID,
+                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                        );
+                    }
+                },
+                {
+                    name: 'Primary Admin',
+                    indicatorID: 'primary_admin',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.primary_admin || 'N/A');
+                    }
+                },
+                {
+                    name: 'Privacy Officer',
+                    indicatorID: 'privacy_officer',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.privacy_officer || 'N/A');
+                    }
+                },
+                {
+                    name: 'Take Action',
+                    indicatorID: 'take_action',
+                    sortable: false,
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        if (!row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>'
+                        );
+                    }
+                }
+            ]);
+        }
+
+        if (!certifiedSitesGrid) {
+            certifiedSitesGrid = new LeafFormGrid('privacy-certified-sites-grid', {readOnly: true});
+            certifiedSitesGrid.hideIndex();
+            certifiedSitesGrid.disableVirtualHeader();
+            certifiedSitesGrid.setHeaders([
+                {
+                    name: 'Date Approved',
+                    indicatorID: 'dateApprovedSort',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.dateApprovedDisplay || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site URL',
+                    indicatorID: 'site_url',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        if (!row.site_url) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+                        setCellHtml(data.cellContainerID,
+                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                        );
+                    }
+                },
+                {
+                    name: 'Primary Admin',
+                    indicatorID: 'primary_admin',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.primary_admin || 'N/A');
+                    }
+                },
+                {
+                    name: 'Privacy Officer',
+                    indicatorID: 'privacy_officer',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.privacy_officer || 'N/A');
+                    }
+                }
+            ]);
+        }
     }
 
     function ensureLeadingSlash(path) {
@@ -492,10 +549,7 @@
     }
 
     function renderPrivacyTables(rows) {
-        var pendingBody = document.getElementById('privacy-pending-sites-tbody');
-        var certifiedBody = document.getElementById('privacy-certified-sites-tbody');
-
-        if (!pendingBody || !certifiedBody) {
+        if (!pendingSitesGrid || !certifiedSitesGrid) {
             return;
         }
 
@@ -506,38 +560,41 @@
             return row && row.certified === true;
         });
 
-        if (pendingRows.length === 0) {
-            pendingBody.innerHTML = '<tr><td>No pending sites found.</td><td></td><td></td><td></td><td></td></tr>';
-        } else {
-            pendingBody.innerHTML = pendingRows.map(function(row) {
-                var dateSubmittedCell = row.dateSubmitted ? escapeHtml(formatUnixTimestamp(row.dateSubmitted)) : 'No certification request created yet';
-                var takeActionCell = row.leaf_secure_record_id
-                    ? '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>'
-                    : 'N/A';
+        var pendingData = pendingRows.map(function(row, index) {
+            var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
+            return {
+                recordID: row.leaf_secure_record_id || ('pending-' + index),
+                dateSubmittedSort: Number(row.dateSubmitted || 0),
+                dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'No certification request created yet',
+                site_url: siteUrl,
+                primary_admin: row.primary_admin || 'N/A',
+                privacy_officer: row.privacy_officer || 'N/A',
+                leaf_secure_record_id: row.leaf_secure_record_id || null,
+                site_path: row.site_path || '',
+                take_action: row.leaf_secure_record_id ? 1 : 0
+            };
+        });
 
-                return '<tr>'
-                    + '<td>' + dateSubmittedCell + '</td>'
-                    + '<td>' + renderSiteLink(row.site_path) + '</td>'
-                    + '<td>' + escapeHtml(row.primary_admin || 'N/A') + '</td>'
-                    + '<td>' + escapeHtml(row.privacy_officer || 'N/A') + '</td>'
-                    + '<td>' + takeActionCell + '</td>'
-                    + '</tr>';
-            }).join('');
-        }
+        var certifiedData = certifiedRows.map(function(row, index) {
+            var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
+            return {
+                recordID: row.leaf_secure_record_id || ('certified-' + index),
+                dateApprovedSort: Number(row.dateApproved || 0),
+                dateApprovedDisplay: row.dateApproved ? formatUnixTimestamp(row.dateApproved) : 'N/A',
+                site_url: siteUrl,
+                primary_admin: row.primary_admin || 'N/A',
+                privacy_officer: row.privacy_officer || 'N/A'
+            };
+        });
 
-        if (certifiedRows.length === 0) {
-            certifiedBody.innerHTML = '<tr><td>No certified sites found.</td><td></td><td></td><td></td></tr>';
-        } else {
-            certifiedBody.innerHTML = certifiedRows.map(function(row) {
-                var dateApprovedCell = row.dateApproved ? escapeHtml(formatUnixTimestamp(row.dateApproved)) : 'N/A';
-                return '<tr>'
-                    + '<td>' + dateApprovedCell + '</td>'
-                    + '<td>' + renderSiteLink(row.site_path) + '</td>'
-                    + '<td>' + escapeHtml(row.primary_admin || 'N/A') + '</td>'
-                    + '<td>' + escapeHtml(row.privacy_officer || 'N/A') + '</td>'
-                    + '</tr>';
-            }).join('');
-        }
+        toggleEmptyMessage('privacy-pending-sites-empty', pendingData.length === 0);
+        toggleEmptyMessage('privacy-certified-sites-empty', certifiedData.length === 0);
+
+        pendingSitesGrid.setData(pendingData);
+        pendingSitesGrid.renderBody();
+
+        certifiedSitesGrid.setData(certifiedData);
+        certifiedSitesGrid.renderBody();
     }
 
     async function hydrateSitesWithConcurrency(sites, concurrency, onProgress) {
@@ -617,6 +674,13 @@
             console.error('LeafFormQuery is not available.');
             return;
         }
+
+        if (typeof LeafFormGrid === 'undefined') {
+            console.error('LeafFormGrid is not available.');
+            return;
+        }
+
+        initPrivacyGrids();
 
         setLoadingState(true, 'Loading site data...');
 
