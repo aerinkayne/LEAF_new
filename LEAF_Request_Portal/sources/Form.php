@@ -816,6 +816,7 @@ class Form
                 FROM `records`
                 JOIN `category_count` USING (`recordID`)
                 JOIN `categories` USING (`categoryID`)
+                JOIN `records_workflow_state` USING (recordID)
                 WHERE `recordID` = :recordID AND `allowRequestorCancel`='1'";
 
             $resRequestorCanCancel = $this->db->prepared_query($sql, $vars);
@@ -826,58 +827,62 @@ class Form
             $return_value = 'To help avoid confusion in the process, Please contact your administrator to cancel this request.';
 
         } else if ($this->hasWriteAccess($recordID) || $isRequestorAndAllowRequestorCancel) {
-            $userMetadata  = $this->employee->getInfoForUserMetadata($actionUserID, false);
+            if (!$this->hasWriteAccess($recordID) && $isRequestorAndAllowRequestorCancel && empty(trim($comment))) {
+                $return_value = 'A comment is required to cancel this request.';
+            } else {
+                $userMetadata  = $this->employee->getInfoForUserMetadata($actionUserID, false);
 
-            $this->db->beginTransaction();
-            $vars = array(':recordID' => $recordID,
-                        ':time' => time());
-            $sql = 'UPDATE `records`
-                    SET `deleted` = :time
-                    WHERE `recordID` = :recordID';
+                $this->db->beginTransaction();
+                $vars = array(':recordID' => $recordID,
+                            ':time' => time());
+                $sql = 'UPDATE `records`
+                        SET `deleted` = :time
+                        WHERE `recordID` = :recordID';
 
-            $this->db->prepared_query($sql, $vars);
+                $this->db->prepared_query($sql, $vars);
 
-            // actionID 4 = delete
-            $vars = array(':recordID' => $recordID,
-                ':userID' => $actionUserID ,
-                ':dependencyID' => 0,
-                ':actionType' => 'deleted',
-                ':actionTypeID' => 4,
-                ':time' => time(),
-                ':comment' => XSSHelpers::xscrub($comment),
-                ':userMetadata' => $userMetadata,
-            );
-            $sql = 'INSERT INTO `action_history`
-                        (`recordID`, `userID`, `dependencyID`, `actionType`, `actionTypeID`, `time`, `comment`, `userMetadata`)
-                    VALUES
-                        (:recordID, :userID, :dependencyID, :actionType, :actionTypeID, :time, :comment, :userMetadata)';
+                // actionID 4 = delete
+                $vars = array(':recordID' => $recordID,
+                    ':userID' => $actionUserID ,
+                    ':dependencyID' => 0,
+                    ':actionType' => 'deleted',
+                    ':actionTypeID' => 4,
+                    ':time' => time(),
+                    ':comment' => XSSHelpers::xscrub($comment),
+                    ':userMetadata' => $userMetadata,
+                );
+                $sql = 'INSERT INTO `action_history`
+                            (`recordID`, `userID`, `dependencyID`, `actionType`, `actionTypeID`, `time`, `comment`, `userMetadata`)
+                        VALUES
+                            (:recordID, :userID, :dependencyID, :actionType, :actionTypeID, :time, :comment, :userMetadata)';
 
-            $this->db->prepared_query($sql, $vars);
+                $this->db->prepared_query($sql, $vars);
 
-            // delete state
-            $vars = array(':recordID' => $recordID);
-            $sql = 'DELETE
-                    FROM `records_workflow_state`
-                    WHERE `recordID` = :recordID';
+                // delete state
+                $vars = array(':recordID' => $recordID);
+                $sql = 'DELETE
+                        FROM `records_workflow_state`
+                        WHERE `recordID` = :recordID';
 
-            $this->db->prepared_query($sql, $vars);
+                $this->db->prepared_query($sql, $vars);
 
-            // delete tags
-            $vars = array(':recordID' => $recordID);
-            $sql = 'DELETE
-                    FROM `tags`
-                    WHERE `recordID` = :recordID';
+                // delete tags
+                $vars = array(':recordID' => $recordID);
+                $sql = 'DELETE
+                        FROM `tags`
+                        WHERE `recordID` = :recordID';
 
-            $this->db->prepared_query($sql, $vars);
+                $this->db->prepared_query($sql, $vars);
 
-            if($this->db->commitTransaction())
-            {
-                // need to send emails to everyone upstream from the currect step.
-                if(!$suppressNotification) {
-                    $this->notifyPriorSteps($recordID);
+                if($this->db->commitTransaction())
+                {
+                    // need to send emails to everyone upstream from the currect step.
+                    if(!$suppressNotification) {
+                        $this->notifyPriorSteps($recordID);
+                    }
+
+                    $return_value = 1;
                 }
-
-                $return_value = 1;
             }
         }
 
@@ -991,9 +996,10 @@ class Form
 
         $recUserID = $res[0]['userID'];
         $isRequestorAndAllowRequestorCancel = false;
+        $recStepID = $res[0]['stepID'];
         foreach ($resCategory as $cat)
         {
-            if($cat['allowRequestorCancel'] === '1' && strtolower($curUserID) === strtolower($recUserID)) {
+            if($cat['allowRequestorCancel'] === '1' && isset($recStepID) && strtolower($curUserID) === strtolower($recUserID)) {
                 $isRequestorAndAllowRequestorCancel = true;
             }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
