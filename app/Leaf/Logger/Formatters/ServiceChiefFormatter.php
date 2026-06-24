@@ -6,16 +6,16 @@ class ServiceChiefFormatter
 {
     const TEMPLATES = [
         DataActions::ADD.'-'.LoggableTypes::SERVICE_CHIEF => [
-            "message"=>"added <strong>new user:</strong> %s",
-            "variables"=>"userID"
+            "message"=>"added <strong>new user:</strong> %s to <strong>service:</strong> %s",
+            "variables"=>"userID,serviceID"
         ],
         DataActions::DELETE.'-'.LoggableTypes::SERVICE_CHIEF=> [
-            "message"=>"pruned <strong>user:</strong> %s",
-            "variables"=>"userID"
+            "message"=>"pruned <strong>user:</strong> %s from <strong>service:</strong> %s",
+            "variables"=>"userID,serviceID"
         ],
         DataActions::MODIFY.'-'.LoggableTypes::SERVICE_CHIEF=> [
-            "message"=>"removed <strong>user:</strong> %s",
-            "variables"=>"userID"
+            "message"=>"removed <strong>user:</strong> %s from <strong>service:</strong> %s",
+            "variables"=>"userID,serviceID"
         ],
     ];
 
