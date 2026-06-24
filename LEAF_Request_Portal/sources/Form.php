@@ -817,7 +817,8 @@ class Form
                 JOIN `category_count` USING (`recordID`)
                 JOIN `categories` USING (`categoryID`)
                 JOIN `records_workflow_state` USING (recordID)
-                WHERE `recordID` = :recordID AND `allowRequestorCancel`='1'";
+                JOIN `workflow_steps` USING (stepID)
+                WHERE `recordID` = :recordID AND `allowRequestorCancel`='1' AND `stepType`!='holding'";
 
             $resRequestorCanCancel = $this->db->prepared_query($sql, $vars);
             $isRequestorAndAllowRequestorCancel = count($resRequestorCanCancel) > 0;
@@ -1004,6 +1005,14 @@ class Form
             }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
             $categoryNames[$cat['categoryID']] = $cat['categoryName'];
+        }
+        //if allowCancel is enabled, request is at a step, and person viewing request is initiator
+        //query to check that the stepType is not a holding step)
+        if($isRequestorAndAllowRequestorCancel === true) {
+            $stepVars = array(':stepID' => $recStepID);
+            $stepSQL = "SELECT stepID FROM workflow_steps WHERE stepID=:stepID AND stepType!='holding'";
+            $resType = $this->db->prepared_query( $stepSQL,  $stepVars);
+            $isRequestorAndAllowRequestorCancel = count($resType) === 1;
         }
         $parentIDs = implode(',', array_values($categoryData));
 
