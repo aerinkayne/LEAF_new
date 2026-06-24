@@ -903,12 +903,16 @@ function doSubmit(recordID) {
     }
 
     function escapeHistoryHTML(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        if (value == null || value === '') {
+            return '';
+        }
+        
+        const sanitized = DOMPurify.sanitize(String(value), {
+            ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
+            ALLOWED_ATTR: ['href', 'target']
+        });
+        
+        return sanitized;
     }
 
     function formatHistoryTimestamp(timestamp) {
@@ -938,7 +942,6 @@ function doSubmit(recordID) {
         }
 
         const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
-
         if (item.historyType === 'email') {
             return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
         }
