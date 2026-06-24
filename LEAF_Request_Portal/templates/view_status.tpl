@@ -13,7 +13,7 @@ Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|e
 </tr>
 </thead>
 <tr>
-    <td><!--{$date|date_format:"%B %e, %Y. %l:%M %p"}--></td>
+    <td><!--{$date|date_format:"%B %e, %Y. %l:%M %p %Z"}--></td>
     <td>New Request Opened by <!--{$name|sanitize}--></td>
 </tr>
 
@@ -22,7 +22,7 @@ Title of request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|e
 
 <tr>
     <td>
-        <!--{$indicator.time|date_format:"%B %e, %Y. %l:%M %p"}-->
+        <!--{$indicator.time|date_format:"%B %e, %Y. %l:%M %p %Z"}-->
     </td>
     <td>
         <b><!--{$indicator.description|sanitize}--></b>

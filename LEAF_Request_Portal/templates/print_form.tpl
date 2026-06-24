@@ -904,12 +904,16 @@ function doSubmit(recordID) {
     }
 
     function escapeHistoryHTML(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        if (value == null || value === '') {
+            return '';
+        }
+        
+        const sanitized = DOMPurify.sanitize(String(value), {
+            ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
+            ALLOWED_ATTR: ['href', 'target']
+        });
+        
+        return sanitized;
     }
 
     function formatHistoryTimestamp(timestamp) {
@@ -920,10 +924,17 @@ function doSubmit(recordID) {
         let hour = date.getHours();
         const minute = String(date.getMinutes()).padStart(2, '0');
         const meridiem = hour >= 12 ? 'PM' : 'AM';
+        const tz = Intl.DateTimeFormat(undefined, {timeZoneName: 'short'})
+            .formatToParts(new Date())
+            .find(part => part.type === 'timeZoneName').value;;
 
         hour = hour % 12 || 12;
 
-        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
+        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem} ${tz}`;
+    }
+
+    function getRecordHistoryTimestampMinute(timestamp) {
+        return Math.floor((Number(timestamp) || 0) / 60);
     }
 
     function renderHistoryComment(item) {
@@ -932,7 +943,6 @@ function doSubmit(recordID) {
         }
 
         const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
-
         if (item.historyType === 'email') {
             return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
         }
@@ -999,7 +1009,13 @@ function doSubmit(recordID) {
             let comparison = 0;
 
             if (sortKey === 'timestampText') {
-                comparison = (a.timestamp || 0) - (b.timestamp || 0);
+                comparison = getRecordHistoryTimestampMinute(a.timestamp) - getRecordHistoryTimestampMinute(b.timestamp);
+                if (comparison === 0) {
+                    const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                    const timestampComparison = (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+                    const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                    return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
+                }
             } else if (sortKey === 'typeLabel') {
                 comparison = collator.compare(
                     getRecordHistoryItemTypeLabel(a),
@@ -1009,6 +1025,27 @@ function doSubmit(recordID) {
                 const actionA = `${a.description || ''} ${a.comment || ''}`;
                 const actionB = `${b.description || ''} ${b.comment || ''}`;
                 comparison = collator.compare(actionA, actionB);
+            }
+
+            return sortOrder === 'asc' ? comparison : comparison * -1;
+        });
+    }
+
+    function sortRecordHistoryGridRows(rows, key, order) {
+        if (!Array.isArray(rows) || key !== 'timestampText') {
+            return rows;
+        }
+
+        const sortOrder = order === 'asc' ? 'asc' : 'desc';
+
+        return rows.slice().sort(function(a, b) {
+            const comparison = getRecordHistoryTimestampMinute(a.timestampText) - getRecordHistoryTimestampMinute(b.timestampText);
+
+            if (comparison === 0) {
+                const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                const timestampComparison = (Number(a.timestampText) || 0) - (Number(b.timestampText) || 0);
+                const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
             }
 
             return sortOrder === 'asc' ? comparison : comparison * -1;
@@ -1036,6 +1073,7 @@ function doSubmit(recordID) {
             return {
                 recordID: recordID,
                 timestampText: item.timestamp,
+                sortOrder: item.sortOrder,
                 typeLabel: gridData[recordID].typeLabel,
                 actionDisplay: gridData[recordID].actionDisplay
             };
@@ -1047,6 +1085,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setPostSortRequestFunc(function(key, order) {
             recordHistoryState.sortKey = key;
             recordHistoryState.sortOrder = order;
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), key, order));
         });
         recordHistoryGridColumnCount = nextColumnCount;
 
@@ -1055,6 +1094,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setData(gridRows);
         if (recordHistoryState.sortKey) {
             recordHistoryGrid.sort(recordHistoryState.sortKey, recordHistoryState.sortOrder);
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), recordHistoryState.sortKey, recordHistoryState.sortOrder));
         }
         recordHistoryGrid.renderBody(0, Infinity);
 

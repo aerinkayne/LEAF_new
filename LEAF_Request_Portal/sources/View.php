@@ -326,6 +326,7 @@ class View
         foreach ($rows as $row) {
             $entry = [
                 'timestamp' => (int)$row['timestamp'],
+                'sortOrder' => (int)$row['sortOrder'],
                 'historyType' => match ($row['sourceType']) {
                     'email' => self::HISTORY_TYPE_EMAIL,
                     'note' => self::HISTORY_TYPE_NOTES,

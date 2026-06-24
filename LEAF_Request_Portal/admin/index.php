@@ -152,6 +152,7 @@ switch ($action) {
 
         $t_form->assign('orgchartPath', $site_paths['orgchart_path']);
         $t_form->assign('CSRFToken', $_SESSION['CSRFToken']);
+        $t_form->assign('timeZone', $tz);
 
         $main->assign('stylesheets', array('css/mod_groups.css',
                 $site_paths['orgchart_path'] . '/css/employeeSelector.css',
