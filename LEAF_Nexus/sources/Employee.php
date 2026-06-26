@@ -1395,21 +1395,7 @@ class Employee extends Data
                 $searchResult = $res;
 
                 break;
-            // Format: Email
-            case ($idx = strpos($input, '@')) > 0:
-                if ($this->debug)
-                {
-                    $this->log[] = 'Format Detected: Email';
-                }
-
-                if(substr(strtolower($input), 0, 15) === 'email.disabled:') {
-                    $input = str_replace('email.disabled:', '', strtolower($input));
-                    $searchResult = $this->lookupEmail($input, true);
-                } else {
-                    $searchResult = $this->lookupEmail($input);
-                }
-
-                break;
+            
             // Format: Loginname
             case substr(strtolower($input), 0, 3) === 'vha':
             case substr(strtolower($input), 0, 4) === 'vaco':
@@ -1424,6 +1410,21 @@ class Employee extends Data
                 }
                 $input = str_replace('username:', '', strtolower($input));
                 $searchResult = $this->lookupLogin($input);
+
+                break;
+            // Format: Email
+            case ($idx = strpos($input, '@')) > 0:
+                if ($this->debug)
+                {
+                    $this->log[] = 'Format Detected: Email';
+                }
+
+                if(substr(strtolower($input), 0, 15) === 'email.disabled:') {
+                    $input = str_replace('email.disabled:', '', strtolower($input));
+                    $searchResult = $this->lookupEmail($input, true);
+                } else {
+                    $searchResult = $this->lookupEmail($input);
+                }
 
                 break;
             //explicit search for disabled accounts

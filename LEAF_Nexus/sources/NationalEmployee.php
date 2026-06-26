@@ -423,15 +423,7 @@ class NationalEmployee extends NationalData
                 $searchResult = $res;
 
                 break;
-            // Format: Email
-            case ($idx = strpos($input, '@')) > 0:
-                if ($this->debug)
-                {
-                    $this->log[] = 'Format Detected: Email';
-                }
-                $searchResult = $this->lookupEmail($input);
-
-                break;
+            
             // Format: Loginname
             case substr(strtolower($input), 0, 3) === 'vha':
             case substr(strtolower($input), 0, 4) === 'vaco':
@@ -445,6 +437,15 @@ class NationalEmployee extends NationalData
                 }
                 $input = str_replace('username:', '', strtolower($input));
                 $searchResult = $this->lookupLogin($input);
+
+                break;
+            // Format: Email
+            case ($idx = strpos($input, '@')) > 0:
+                if ($this->debug)
+                {
+                    $this->log[] = 'Format Detected: Email';
+                }
+                $searchResult = $this->lookupEmail($input);
 
                 break;
             // Format: ID number
