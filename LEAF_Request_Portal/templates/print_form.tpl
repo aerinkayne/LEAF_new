@@ -229,7 +229,8 @@ function doSubmit(recordID) {
                 $('#comments').css({'display': "block"});
                 $('#notes').css({'display': "block"});
                 const isAdmin = '<!--{$is_admin}-->';
-                if (isAdmin !== "1" && !$allowCancel) {
+                const allowCancel = '<!--{$allowCancel}-->';
+                if (isAdmin != "1" && allowCancel != "1") {
                     $('#btn_cancelRequest').hide();
                 }
                 workflow.setExtraParams('masquerade=nonAdmin');
@@ -1276,6 +1277,14 @@ function doSubmit(recordID) {
     }
 
     function cancelRequest() {
+        const admin = '<!--{$is_admin}-->';
+        const submitted = '<!--{$submitted}-->';
+        const allowCancel = '<!--{$allowCancel}-->';
+        const requireComment = admin != '1' && +submitted > 0 && allowCancel == '1';
+
+        const requiredAttr = requireComment === true ? ' required' : '';
+        const requiredHTML = requireComment === true ? ' <span id="cancel_comment_required" style="color:#b00;font-weight:bold;"> (*required)</span>' : '';
+
         dialog_confirm.setContent(
             `<div style="margin-left:-0.75rem;">
                 <div style="display:flex;align-items:center;gap:0.75rem;">
@@ -1283,31 +1292,44 @@ function doSubmit(recordID) {
                     Are you sure you want to cancel this request?
                 </div>
                 <br>
-                <label for="cancel_comment" style="font-size:14px;">Comments:</label><br>
+                <label for="cancel_comment" style="font-size:14px;">Comments${requiredHTML}:</label><br>
                 <textarea id="cancel_comment" cols=30 rows=3 placeholder="Enter Comment"
-                    style="width:100%;resize: vertical;"></textarea>
+                    style="width:100%;resize: vertical;" ${requiredAttr}></textarea>
             </div>`
         );
 
-        dialog_confirm.setSaveHandler(function() {
+        const handleCancel = () => {
             let comment = $('#cancel_comment').val();
+            if(comment.trim() === '' && requireComment === true) {
+                let errEl = document.getElementById('cancel_comment_required');
+                if(errEl !== null) {
+                    errEl.style.backgroundColor = '#b00';
+                    errEl.style.color = '#fff';
+                }
+                setTimeout(() => { //need to task this to re-add the save handler
+                    dialog_confirm?.setSaveHandler(handleCancel);
+                });
 
-            $.ajax({
-                type: 'POST',
-                url: 'api/form/<!--{$recordID|strip_tags|escape}-->/cancel',
-                data: {CSRFToken: '<!--{$CSRFToken}-->',
-                    comment: comment},
-                success: function(response) {
-                    if (response == 1) {
-                        window.location.href="index.php?a=cancelled_request&cancelled=<!--{$recordID|strip_tags}-->";
-                    } else {
-                        alert(response);
-                    }
-                },
-                error: function() { console.log('There was an error canceling the request!'); },
-                cache: false
-            });
-        });
+            } else {
+                $.ajax({
+                    type: 'POST',
+                    url: 'api/form/<!--{$recordID|strip_tags|escape}-->/cancel',
+                    data: {CSRFToken: '<!--{$CSRFToken}-->',
+                        comment: comment},
+                    success: function(response) {
+                        if (response == 1) {
+                            window.location.href="index.php?a=cancelled_request&cancelled=<!--{$recordID|strip_tags}-->";
+                        } else {
+                            alert(response);
+                        }
+                    },
+                    error: function() { console.log('There was an error canceling the request!'); },
+                    cache: false
+                });
+            }
+        }
+
+        dialog_confirm.setSaveHandler(handleCancel);
         dialog_confirm.show();
         $('#cancel_comment').focus();
     }
