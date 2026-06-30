@@ -783,15 +783,16 @@ class Position extends Data
             $employee->position = $this;
             $employees = $employee->search($origInput);
             $tempResult = array();
+            $positionsAddedLookup = array();
 
             foreach ($employees as $temp)
             {
-                
                 if (isset($temp['positionData']) && is_array($temp['positionData']) )
                 {
-                    
                     foreach($temp['positionData'] as $allPositionData ){
-                        if($allPositionData['positionID'] > 0){
+                        $posID = $allPositionData['positionID'];
+                        if($posID > 0 && !isset($positionsAddedLookup[$posID])){
+                            $positionsAddedLookup[$posID] = 1;
                             $tempResult[] = array('positionID' => $allPositionData['positionID'],
                             'positionTitle' => $allPositionData['positionTitle'], );
                         }

@@ -18,16 +18,16 @@ class PortalGroupFormatter{
             "variables"=>"groupID"
         ],
         DataActions::ADD.'-'.LoggableTypes::EMPLOYEE => [
-            "message" => "added <strong>new user:</strong> %s",
-            "variables" => "userID"
+            "message" => "added <strong>new user:</strong> %s to <strong>group:</strong> %s",
+            "variables" => "userID,groupID"
         ],
         DataActions::DELETE.'-'.LoggableTypes::EMPLOYEE => [
-            "message" => "removed <strong>user:</strong> %s",
-            "variables" => "userID"
+            "message" => "removed <strong>user:</strong> %s from <strong>group:</strong> %s",
+            "variables" => "userID,groupID"
         ],
         DataActions::PRUNE.'-'.LoggableTypes::EMPLOYEE => [
-            "message" => "pruned <strong>user:</strong> %s",
-            "variables" => "userID"
+            "message" => "pruned <strong>user:</strong> %s from <strong>group:</strong> %s",
+            "variables" => "userID,groupID"
         ]
     ];
 

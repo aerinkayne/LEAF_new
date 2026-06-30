@@ -11,8 +11,11 @@
     <!--{assign var=left_nav_content value="
         <aside class='sidenav'>
             <div id='sideBar'>
-                <button id='btn_uploadFile' class='usa-button leaf-width-12rem' onclick='syncServices();'>
+                <button id='btn_uploadFile' class='usa-button leaf-width-12rem' onclick='syncServices();' style='margin-bottom:1rem;'>
                     Import from Nexus
+                </button>
+                <button id='btn_service_history' class='usa-button usa-button--outline leaf-width-12rem' onclick='showAllServiceHistory();'>
+                    Show history
                 </button>
             </div>
         </aside>
@@ -45,6 +48,7 @@
 <!--{include file="site_elements/generic_confirm_xhrDialog.tpl"}-->
 
 <script type="text/javascript">
+const tz = '<!--{$timeZone}-->';
 /* <![CDATA[ */
 
 /**
@@ -484,11 +488,32 @@ function viewHistory(groupID = -1){
             dialog_simple.setContent(res);
             dialog_simple.indicateIdle();
         },
-        fail: function(error) {
-            console.log(error);
+        error: function(error) {
+            console.error(error);
         },
         cache: false
     });
+}
+
+function showAllServiceHistory() {
+    dialog_simple.setContent('');
+    dialog_simple.setTitle('All service history');
+    dialog_simple.indicateBusy();
+    $.ajax({
+        type: 'GET',
+        url: 'ajaxIndex.php?a=gethistoryall&type=service&tz='+tz,
+        dataType: 'text',
+        success: function(res) {
+            dialog_simple.setContent(res);
+            dialog_simple.indicateIdle();
+            dialog_simple.show();
+        },
+        error: function(error) {
+            console.error(error);
+        },
+        cache: false
+    });
+
 }
 
 /**

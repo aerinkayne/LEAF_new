@@ -802,67 +802,88 @@ class Form
         $return_value = 'Please contact your administrator';
 
         $vars = array(':recordID' => $recordID);
-        $sql = 'SELECT `submitted`
+        $sql = 'SELECT `submitted`, `userID`
                     FROM `records`
                     WHERE `recordID` = :recordID';
         $resIsSubmitted = $this->db->prepared_query($sql, $vars);
 
-        if ($resIsSubmitted[0]['submitted'] != 0 && !$this->login->checkGroup(1)) {
+        $actionUserID = $this->login->getUserID();
+        $isRequestor = strtolower($actionUserID) === strtolower($resIsSubmitted[0]['userID']);
+
+        $isRequestorAndAllowRequestorCancel = false;
+        if($resIsSubmitted[0]['submitted'] != 0 && $isRequestor === true) {
+            $sql = "SELECT `allowRequestorCancel`
+                FROM `records`
+                JOIN `category_count` USING (`recordID`)
+                JOIN `categories` USING (`categoryID`)
+                JOIN `records_workflow_state` USING (recordID)
+                JOIN `workflow_steps` USING (stepID)
+                WHERE `recordID` = :recordID AND `allowRequestorCancel`='1' AND `stepType`!='holding'";
+
+            $resRequestorCanCancel = $this->db->prepared_query($sql, $vars);
+            $isRequestorAndAllowRequestorCancel = count($resRequestorCanCancel) > 0;
+        }
+
+        if ($resIsSubmitted[0]['submitted'] != 0 && !$this->login->checkGroup(1) && !$isRequestorAndAllowRequestorCancel) {
             $return_value = 'To help avoid confusion in the process, Please contact your administrator to cancel this request.';
-        } else if ($this->hasWriteAccess($recordID)) {
-            $actionUserID = $this->login->getUserID();
-            $userMetadata  = $this->employee->getInfoForUserMetadata($actionUserID, false);
 
-            $this->db->beginTransaction();
-            $vars = array(':recordID' => $recordID,
-                        ':time' => time());
-            $sql = 'UPDATE `records`
-                    SET `deleted` = :time
-                    WHERE `recordID` = :recordID';
+        } else if ($this->hasWriteAccess($recordID) || $isRequestorAndAllowRequestorCancel) {
+            if (!$this->hasWriteAccess($recordID) && $isRequestorAndAllowRequestorCancel && empty(trim($comment))) {
+                $return_value = 'A comment is required to cancel this request.';
+            } else {
+                $userMetadata  = $this->employee->getInfoForUserMetadata($actionUserID, false);
 
-            $this->db->prepared_query($sql, $vars);
+                $this->db->beginTransaction();
+                $vars = array(':recordID' => $recordID,
+                            ':time' => time());
+                $sql = 'UPDATE `records`
+                        SET `deleted` = :time
+                        WHERE `recordID` = :recordID';
 
-            // actionID 4 = delete
-            $vars = array(':recordID' => $recordID,
-                ':userID' => $actionUserID ,
-                ':dependencyID' => 0,
-                ':actionType' => 'deleted',
-                ':actionTypeID' => 4,
-                ':time' => time(),
-                ':comment' => XSSHelpers::xscrub($comment),
-                ':userMetadata' => $userMetadata,
-            );
-            $sql = 'INSERT INTO `action_history`
-                        (`recordID`, `userID`, `dependencyID`, `actionType`, `actionTypeID`, `time`, `comment`, `userMetadata`)
-                    VALUES
-                        (:recordID, :userID, :dependencyID, :actionType, :actionTypeID, :time, :comment, :userMetadata)';
+                $this->db->prepared_query($sql, $vars);
 
-            $this->db->prepared_query($sql, $vars);
+                // actionID 4 = delete
+                $vars = array(':recordID' => $recordID,
+                    ':userID' => $actionUserID ,
+                    ':dependencyID' => 0,
+                    ':actionType' => 'deleted',
+                    ':actionTypeID' => 4,
+                    ':time' => time(),
+                    ':comment' => XSSHelpers::xscrub($comment),
+                    ':userMetadata' => $userMetadata,
+                );
+                $sql = 'INSERT INTO `action_history`
+                            (`recordID`, `userID`, `dependencyID`, `actionType`, `actionTypeID`, `time`, `comment`, `userMetadata`)
+                        VALUES
+                            (:recordID, :userID, :dependencyID, :actionType, :actionTypeID, :time, :comment, :userMetadata)';
 
-            // delete state
-            $vars = array(':recordID' => $recordID);
-            $sql = 'DELETE
-                    FROM `records_workflow_state`
-                    WHERE `recordID` = :recordID';
+                $this->db->prepared_query($sql, $vars);
 
-            $this->db->prepared_query($sql, $vars);
+                // delete state
+                $vars = array(':recordID' => $recordID);
+                $sql = 'DELETE
+                        FROM `records_workflow_state`
+                        WHERE `recordID` = :recordID';
 
-            // delete tags
-            $vars = array(':recordID' => $recordID);
-            $sql = 'DELETE
-                    FROM `tags`
-                    WHERE `recordID` = :recordID';
+                $this->db->prepared_query($sql, $vars);
 
-            $this->db->prepared_query($sql, $vars);
+                // delete tags
+                $vars = array(':recordID' => $recordID);
+                $sql = 'DELETE
+                        FROM `tags`
+                        WHERE `recordID` = :recordID';
 
-            if($this->db->commitTransaction())
-            {
-                // need to send emails to everyone upstream from the currect step.
-                if(!$suppressNotification) {
-                    $this->notifyPriorSteps($recordID);
+                $this->db->prepared_query($sql, $vars);
+
+                if($this->db->commitTransaction())
+                {
+                    // need to send emails to everyone upstream from the currect step.
+                    if(!$suppressNotification) {
+                        $this->notifyPriorSteps($recordID);
+                    }
+
+                    $return_value = 1;
                 }
-
-                $return_value = 1;
             }
         }
 
@@ -953,8 +974,11 @@ class Form
 
     public function getRecordInfo($recordID)
     {
-        $vars = array(':recordID' => (int)$recordID,
-                      ':bookmarkID' => 'bookmark_' . $this->login->getUserID(), );
+        $curUserID = $this->login->getUserID();
+        $vars = array(
+            ':recordID' => (int)$recordID,
+            ':bookmarkID' => 'bookmark_' . $curUserID,
+        );
 
         $res = $this->db->prepared_query('SELECT * FROM records
                                             LEFT JOIN services USING (serviceID)
@@ -970,10 +994,25 @@ class Form
                                             WHERE recordID=:recordID AND count > 0', $vars);
         $categoryData = array();
         $categoryNames = array();
+
+        $recUserID = $res[0]['userID'];
+        $isRequestorAndAllowRequestorCancel = false;
+        $recStepID = $res[0]['stepID'];
         foreach ($resCategory as $cat)
         {
+            if($cat['allowRequestorCancel'] === '1' && isset($recStepID) && strtolower($curUserID) === strtolower($recUserID)) {
+                $isRequestorAndAllowRequestorCancel = true;
+            }
             $categoryData[$cat['categoryID']] = $cat['categoryID'];
             $categoryNames[$cat['categoryID']] = $cat['categoryName'];
+        }
+        //if allowCancel is enabled, request is at a step, and person viewing request is initiator
+        //query to check that the stepType is not a holding step)
+        if($isRequestorAndAllowRequestorCancel === true) {
+            $stepVars = array(':stepID' => $recStepID);
+            $stepSQL = "SELECT stepID FROM workflow_steps WHERE stepID=:stepID AND stepType!='holding'";
+            $resType = $this->db->prepared_query( $stepSQL,  $stepVars);
+            $isRequestorAndAllowRequestorCancel = count($resType) === 1;
         }
         $parentIDs = implode(',', array_values($categoryData));
 
@@ -1021,19 +1060,22 @@ class Form
         $name = isset($userMetadata) && !empty(trim($userMetadata['lastName'])) ?
             "{$userMetadata['firstName']} {$userMetadata['lastName']}" : $res[0]['userID'];
 
-        $data = array('name' => $name,
-                      'service' => $res[0]['service'],
-                      'serviceID' => $res[0]['serviceID'],
-                      'date' => $res[0]['date'],
-                      'title' => $res[0]['title'],
-                      'priority' => $res[0]['priority'],
-                      'submitted' => $res[0]['submitted'],
-                      'stepID' => $res[0]['stepID'],
-                      'deleted' => $res[0]['deleted'],
-                      'bookmarked' => $res[0]['tag'],
-                      'internalForms' => $internalIDs,
-                      'categories' => $categoryData,
-                      'categoryNames' => $categoryNames, );
+        $data = array(
+            'name' => $name,
+            'service' => $res[0]['service'],
+            'serviceID' => $res[0]['serviceID'],
+            'date' => $res[0]['date'],
+            'title' => $res[0]['title'],
+            'priority' => $res[0]['priority'],
+            'submitted' => $res[0]['submitted'],
+            'stepID' => $res[0]['stepID'],
+            'deleted' => $res[0]['deleted'],
+            'bookmarked' => $res[0]['tag'],
+            'internalForms' => $internalIDs,
+            'categories' => $categoryData,
+            'categoryNames' => $categoryNames,
+            'isRequestorAndAllowRequestorCancel' => $isRequestorAndAllowRequestorCancel,
+        );
 
         return $data;
     }

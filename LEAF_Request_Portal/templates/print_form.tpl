@@ -78,7 +78,7 @@
             Copy Request</button>
         <br />
         <br />
-        <!--{if $submitted == 0 || $is_admin}-->
+        <!--{if $submitted == 0 || $is_admin || $allowCancel}-->
         <button type="button" class="tools" id="btn_cancelRequest" title="Cancel Request" onclick="cancelRequest()"><img
                 src="dynicons/?img=process-stop.svg&amp;w=16" alt="" style="vertical-align: middle" />
             Cancel Request</button>
@@ -229,7 +229,8 @@ function doSubmit(recordID) {
                 $('#comments').css({'display': "block"});
                 $('#notes').css({'display': "block"});
                 const isAdmin = '<!--{$is_admin}-->';
-                if (isAdmin !== "1") {
+                const allowCancel = '<!--{$allowCancel}-->';
+                if (isAdmin != "1" && allowCancel != "1") {
                     $('#btn_cancelRequest').hide();
                 }
                 workflow.setExtraParams('masquerade=nonAdmin');
@@ -903,12 +904,16 @@ function doSubmit(recordID) {
     }
 
     function escapeHistoryHTML(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        if (value == null || value === '') {
+            return '';
+        }
+        
+        const sanitized = DOMPurify.sanitize(String(value), {
+            ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
+            ALLOWED_ATTR: ['href', 'target']
+        });
+        
+        return sanitized;
     }
 
     function formatHistoryTimestamp(timestamp) {
@@ -919,10 +924,17 @@ function doSubmit(recordID) {
         let hour = date.getHours();
         const minute = String(date.getMinutes()).padStart(2, '0');
         const meridiem = hour >= 12 ? 'PM' : 'AM';
+        const tz = Intl.DateTimeFormat(undefined, {timeZoneName: 'short'})
+            .formatToParts(new Date())
+            .find(part => part.type === 'timeZoneName').value;;
 
         hour = hour % 12 || 12;
 
-        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem}`;
+        return `${monthName} ${day}, ${year}. ${hour}:${minute} ${meridiem} ${tz}`;
+    }
+
+    function getRecordHistoryTimestampMinute(timestamp) {
+        return Math.floor((Number(timestamp) || 0) / 60);
     }
 
     function renderHistoryComment(item) {
@@ -931,7 +943,6 @@ function doSubmit(recordID) {
         }
 
         const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
-
         if (item.historyType === 'email') {
             return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
         }
@@ -998,7 +1009,13 @@ function doSubmit(recordID) {
             let comparison = 0;
 
             if (sortKey === 'timestampText') {
-                comparison = (a.timestamp || 0) - (b.timestamp || 0);
+                comparison = getRecordHistoryTimestampMinute(a.timestamp) - getRecordHistoryTimestampMinute(b.timestamp);
+                if (comparison === 0) {
+                    const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                    const timestampComparison = (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+                    const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                    return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
+                }
             } else if (sortKey === 'typeLabel') {
                 comparison = collator.compare(
                     getRecordHistoryItemTypeLabel(a),
@@ -1008,6 +1025,27 @@ function doSubmit(recordID) {
                 const actionA = `${a.description || ''} ${a.comment || ''}`;
                 const actionB = `${b.description || ''} ${b.comment || ''}`;
                 comparison = collator.compare(actionA, actionB);
+            }
+
+            return sortOrder === 'asc' ? comparison : comparison * -1;
+        });
+    }
+
+    function sortRecordHistoryGridRows(rows, key, order) {
+        if (!Array.isArray(rows) || key !== 'timestampText') {
+            return rows;
+        }
+
+        const sortOrder = order === 'asc' ? 'asc' : 'desc';
+
+        return rows.slice().sort(function(a, b) {
+            const comparison = getRecordHistoryTimestampMinute(a.timestampText) - getRecordHistoryTimestampMinute(b.timestampText);
+
+            if (comparison === 0) {
+                const sortOrderComparison = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+                const timestampComparison = (Number(a.timestampText) || 0) - (Number(b.timestampText) || 0);
+                const fallbackComparison = sortOrderComparison !== 0 ? sortOrderComparison : timestampComparison;
+                return sortOrder === 'asc' ? fallbackComparison : fallbackComparison * -1;
             }
 
             return sortOrder === 'asc' ? comparison : comparison * -1;
@@ -1035,6 +1073,7 @@ function doSubmit(recordID) {
             return {
                 recordID: recordID,
                 timestampText: item.timestamp,
+                sortOrder: item.sortOrder,
                 typeLabel: gridData[recordID].typeLabel,
                 actionDisplay: gridData[recordID].actionDisplay
             };
@@ -1046,6 +1085,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setPostSortRequestFunc(function(key, order) {
             recordHistoryState.sortKey = key;
             recordHistoryState.sortOrder = order;
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), key, order));
         });
         recordHistoryGridColumnCount = nextColumnCount;
 
@@ -1054,6 +1094,7 @@ function doSubmit(recordID) {
         recordHistoryGrid.setData(gridRows);
         if (recordHistoryState.sortKey) {
             recordHistoryGrid.sort(recordHistoryState.sortKey, recordHistoryState.sortOrder);
+            recordHistoryGrid.setData(sortRecordHistoryGridRows(recordHistoryGrid.getCurrentData(), recordHistoryState.sortKey, recordHistoryState.sortOrder));
         }
         recordHistoryGrid.renderBody(0, Infinity);
 
@@ -1236,6 +1277,14 @@ function doSubmit(recordID) {
     }
 
     function cancelRequest() {
+        const admin = '<!--{$is_admin}-->';
+        const submitted = '<!--{$submitted}-->';
+        const allowCancel = '<!--{$allowCancel}-->';
+        const requireComment = admin != '1' && +submitted > 0 && allowCancel == '1';
+
+        const requiredAttr = requireComment === true ? ' required' : '';
+        const requiredHTML = requireComment === true ? ' <span id="cancel_comment_required" style="color:#b00;font-weight:bold;"> (*required)</span>' : '';
+
         dialog_confirm.setContent(
             `<div style="margin-left:-0.75rem;">
                 <div style="display:flex;align-items:center;gap:0.75rem;">
@@ -1243,31 +1292,44 @@ function doSubmit(recordID) {
                     Are you sure you want to cancel this request?
                 </div>
                 <br>
-                <label for="cancel_comment" style="font-size:14px;">Comments:</label><br>
+                <label for="cancel_comment" style="font-size:14px;">Comments${requiredHTML}:</label><br>
                 <textarea id="cancel_comment" cols=30 rows=3 placeholder="Enter Comment"
-                    style="width:100%;resize: vertical;"></textarea>
+                    style="width:100%;resize: vertical;" ${requiredAttr}></textarea>
             </div>`
         );
 
-        dialog_confirm.setSaveHandler(function() {
+        const handleCancel = () => {
             let comment = $('#cancel_comment').val();
+            if(comment.trim() === '' && requireComment === true) {
+                let errEl = document.getElementById('cancel_comment_required');
+                if(errEl !== null) {
+                    errEl.style.backgroundColor = '#b00';
+                    errEl.style.color = '#fff';
+                }
+                setTimeout(() => { //need to task this to re-add the save handler
+                    dialog_confirm?.setSaveHandler(handleCancel);
+                });
 
-            $.ajax({
-                type: 'POST',
-                url: 'api/form/<!--{$recordID|strip_tags|escape}-->/cancel',
-                data: {CSRFToken: '<!--{$CSRFToken}-->',
-                    comment: comment},
-                success: function(response) {
-                    if (response == 1) {
-                        window.location.href="index.php?a=cancelled_request&cancelled=<!--{$recordID|strip_tags}-->";
-                    } else {
-                        alert(response);
-                    }
-                },
-                error: function() { console.log('There was an error canceling the request!'); },
-                cache: false
-            });
-        });
+            } else {
+                $.ajax({
+                    type: 'POST',
+                    url: 'api/form/<!--{$recordID|strip_tags|escape}-->/cancel',
+                    data: {CSRFToken: '<!--{$CSRFToken}-->',
+                        comment: comment},
+                    success: function(response) {
+                        if (response == 1) {
+                            window.location.href="index.php?a=cancelled_request&cancelled=<!--{$recordID|strip_tags}-->";
+                        } else {
+                            alert(response);
+                        }
+                    },
+                    error: function() { console.log('There was an error canceling the request!'); },
+                    cache: false
+                });
+            }
+        }
+
+        dialog_confirm.setSaveHandler(handleCancel);
         dialog_confirm.show();
         $('#cancel_comment').focus();
     }
