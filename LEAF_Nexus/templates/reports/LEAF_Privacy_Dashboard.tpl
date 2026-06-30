@@ -65,6 +65,12 @@
 
     <div id="privacy-dashboard-results">
 
+    <h3>Unvertified Sites with Sensitive Data Fields</h3>
+    <div id="privacy-unverified-sites-grid"></div>
+    <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
+
+    <br />
+
     <h3>Pending Certification</h3>
     <div id="privacy-pending-sites-grid"></div>
     <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
@@ -179,6 +185,7 @@
         return '<a href="' + escapeHtml(siteUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(siteUrl) + '</a>';
     }
 
+    var unverifiedSitesGrid = null;
     var pendingSitesGrid = null;
     var certifiedSitesGrid = null;
 
@@ -196,6 +203,29 @@
         }
     }
 
+    function buildEmployeeProfileUrl(empUID) {
+        if (!empUID) {
+            return '';
+        }
+
+        return '?a=view_employee&empUID=' + encodeURIComponent(empUID);
+    }
+
+    function renderEmployeeLink(cellContainerID, label, empUID) {
+        var cell = document.getElementById(cellContainerID);
+        if (!cell) {
+            return;
+        }
+
+        if (!empUID) {
+            cell.textContent = String(label || 'N/A');
+            return;
+        }
+
+        var profileUrl = buildEmployeeProfileUrl(empUID);
+        cell.innerHTML = '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label || 'N/A') + '</a>';
+    }
+
     function toggleEmptyMessage(id, shouldShow) {
         var element = document.getElementById(id);
         if (element) {
@@ -203,9 +233,182 @@
         }
     }
 
+    var employeeProfileCache = {};
+
+    function normalizeEmployeeLookupValue(value) {
+        return String(value || '').trim();
+    }
+
+    function getEmployeeProfileByEmpUID(empUID) {
+        var normalizedEmpUID = Number(empUID || 0);
+        if (!Number.isFinite(normalizedEmpUID) || normalizedEmpUID <= 0) {
+            return Promise.resolve(null);
+        }
+
+        var cacheKey = 'empUID:' + normalizedEmpUID;
+        if (employeeProfileCache[cacheKey]) {
+            return employeeProfileCache[cacheKey];
+        }
+
+        employeeProfileCache[cacheKey] = fetch('./api/employee/' + normalizedEmpUID, {credentials: 'same-origin'})
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('Employee lookup failed with status ' + response.status);
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                return data && data.employee && data.employee.empUID ? data.employee : null;
+            })
+            .catch(function() {
+                return null;
+            });
+
+        return employeeProfileCache[cacheKey];
+    }
+
+    function getEmployeeProfileByLogin(login) {
+        var normalizedLogin = normalizeEmployeeLookupValue(login);
+        if (!normalizedLogin) {
+            return Promise.resolve(null);
+        }
+
+        var cacheKey = 'login:' + normalizedLogin.toLowerCase();
+        if (employeeProfileCache[cacheKey]) {
+            return employeeProfileCache[cacheKey];
+        }
+
+        function pickBestMatch(results) {
+            if (!Array.isArray(results) || results.length === 0) {
+                return null;
+            }
+
+            var exactLogin = results.find(function(item) {
+                return String(item && item.userName ? item.userName : '').trim().toLowerCase() === normalizedLogin.toLowerCase();
+            });
+            if (exactLogin) {
+                return exactLogin;
+            }
+
+            var exactName = results.find(function(item) {
+                var fullName = String((item && item.firstName ? item.firstName : '') + ' ' + (item && item.lastName ? item.lastName : '')).trim().toLowerCase();
+                return fullName === normalizedLogin.toLowerCase();
+            });
+
+            return exactName || results[0];
+        }
+
+        employeeProfileCache[cacheKey] = fetch('./api/employee/search/userName/' + encodeURIComponent(normalizedLogin), {credentials: 'same-origin'})
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('Employee search failed with status ' + response.status);
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                if (Array.isArray(data) && data.length > 0) {
+                    return pickBestMatch(data);
+                }
+
+                return fetch('./api/employee/search?q=' + encodeURIComponent(normalizedLogin) + '&noLimit=0', {credentials: 'same-origin'})
+                    .then(function(response) {
+                        if (!response.ok) {
+                            throw new Error('Employee fallback search failed with status ' + response.status);
+                        }
+                        return response.json();
+                    })
+                    .then(function(fallbackData) {
+                        return pickBestMatch(fallbackData);
+                    });
+            })
+            .catch(function() {
+                return null;
+            });
+
+        return employeeProfileCache[cacheKey];
+    }
+
+    function resolveEmployeeProfile(value) {
+        var normalizedValue = normalizeEmployeeLookupValue(value);
+        if (!normalizedValue) {
+            return Promise.resolve(null);
+        }
+
+        if (/^#?\d+$/.test(normalizedValue)) {
+            return getEmployeeProfileByEmpUID(normalizedValue.replace(/^#/, ''));
+        }
+
+        return getEmployeeProfileByLogin(normalizedValue);
+    }
+
+    function renderEmployeeProfileCell(cellContainerID, label, value) {
+        var cell = document.getElementById(cellContainerID);
+        if (!cell) {
+            return;
+        }
+
+        var displayLabel = String(label || 'N/A');
+        cell.textContent = displayLabel;
+
+        resolveEmployeeProfile(value).then(function(employee) {
+            if (!employee || !employee.empUID) {
+                return;
+            }
+
+            renderEmployeeLink(cellContainerID, displayLabel, employee.empUID);
+        });
+    }
+
     function initPrivacyGrids() {
         if (typeof LeafFormGrid === 'undefined') {
             return;
+        }
+
+        if (!unverifiedSitesGrid) {
+            unverifiedSitesGrid = new LeafFormGrid('privacy-unverified-sites-grid', {readOnly: true});
+            unverifiedSitesGrid.hideIndex();
+            unverifiedSitesGrid.disableVirtualHeader();
+            unverifiedSitesGrid.setHeaders([
+                {
+                    name: 'Site Name',
+                    indicatorID: 'site_name',
+                    callback: function(data) {
+                        var row = unverifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.site_name || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site URL',
+                    indicatorID: 'site_url',
+                    callback: function(data) {
+                        var row = unverifiedSitesGrid.getDataByIndex(data.index);
+                        if (!row.site_url) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+
+                        setCellHtml(data.cellContainerID,
+                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                        );
+                    }
+                },
+                {
+                    name: 'Test Site',
+                    indicatorID: 'is_test_site',
+                    callback: function(data) {
+                        var row = unverifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.is_test_site || 'No');
+                    }
+                },
+                {
+                    name: 'Primary Admin',
+                    indicatorID: 'primary_admin',
+                    callback: function(data) {
+                        var row = unverifiedSitesGrid.getDataByIndex(data.index);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
+                    }
+                }
+            ]);
         }
 
         if (!pendingSitesGrid) {
@@ -214,11 +417,34 @@
             pendingSitesGrid.disableVirtualHeader();
             pendingSitesGrid.setHeaders([
                 {
+                    name: 'Record ID',
+                    indicatorID: 'leaf_secure_record_id',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        if (!row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                        );
+                    }
+                },
+                {
                     name: 'Date Submitted',
                     indicatorID: 'dateSubmittedSort',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
                         setCellText(data.cellContainerID, row.dateSubmittedDisplay || 'No certification request created yet');
+                    }
+                },
+                {
+                    name: 'Cert Type',
+                    indicatorID: 'cert_type',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.cert_type || 'Initial');
                     }
                 },
                 {
@@ -236,11 +462,19 @@
                     }
                 },
                 {
+                    name: 'Test Site',
+                    indicatorID: 'is_test_site',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.is_test_site || 'No');
+                    }
+                },
+                {
                     name: 'Primary Admin',
                     indicatorID: 'primary_admin',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        setCellText(data.cellContainerID, row.primary_admin || 'N/A');
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
                     }
                 },
                 {
@@ -248,7 +482,7 @@
                     indicatorID: 'privacy_officer',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        setCellText(data.cellContainerID, row.privacy_officer || 'N/A');
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer);
                     }
                 },
                 {
@@ -275,6 +509,21 @@
             certifiedSitesGrid.disableVirtualHeader();
             certifiedSitesGrid.setHeaders([
                 {
+                    name: 'Record ID',
+                    indicatorID: 'leaf_secure_record_id',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        if (!row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                        );
+                    }
+                },
+                {
                     name: 'Date Approved',
                     indicatorID: 'dateApprovedSort',
                     callback: function(data) {
@@ -297,11 +546,19 @@
                     }
                 },
                 {
+                    name: 'Test Site',
+                    indicatorID: 'is_test_site',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.is_test_site || 'No');
+                    }
+                },
+                {
                     name: 'Primary Admin',
                     indicatorID: 'primary_admin',
                     callback: function(data) {
                         var row = certifiedSitesGrid.getDataByIndex(data.index);
-                        setCellText(data.cellContainerID, row.primary_admin || 'N/A');
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
                     }
                 },
                 {
@@ -309,7 +566,7 @@
                     indicatorID: 'privacy_officer',
                     callback: function(data) {
                         var row = certifiedSitesGrid.getDataByIndex(data.index);
-                        setCellText(data.cellContainerID, row.privacy_officer || 'N/A');
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer);
                     }
                 }
             ]);
@@ -388,6 +645,150 @@
 
     var portalBaseCache = {};
     var failedPortalBaseCache = {};
+    var portalFetchCache = {};
+    var testSiteInferenceCache = {};
+
+    function buildPortalAbsoluteUrl(portalBasePath) {
+        var normalized = ensureLeadingSlash(portalBasePath);
+        return 'https://' + window.location.host + normalized + '/';
+    }
+
+    function buildPortalApiEndpoint(portalBasePath, endpoint) {
+        var normalizedEndpoint = String(endpoint || '').replace(/^\/+/, '');
+        return buildPortalAbsoluteUrl(portalBasePath) + normalizedEndpoint;
+    }
+
+    async function fetchPortalJSON(portalBasePath, endpoint) {
+        var cacheKey = portalBasePath + '::' + endpoint;
+        if (portalFetchCache[cacheKey]) {
+            return portalFetchCache[cacheKey];
+        }
+
+        portalFetchCache[cacheKey] = fetch(buildPortalApiEndpoint(portalBasePath, endpoint), {credentials: 'same-origin'})
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('Portal API request failed for ' + endpoint + ' with status ' + response.status);
+                }
+                return response.json();
+            });
+
+        return portalFetchCache[cacheKey];
+    }
+
+    async function fetchHasSensitiveFields(portalBasePath) {
+        try {
+            var indicators = await fetchPortalJSON(portalBasePath, 'api/form/indicator/list?x-filterData=indicatorID,is_sensitive,categoryID');
+            if (!Array.isArray(indicators)) {
+                return false;
+            }
+
+            return indicators.some(function(item) {
+                return String(item && item.is_sensitive ? item.is_sensitive : '0') === '1';
+            });
+        } catch (err) {
+            return false;
+        }
+    }
+
+    async function fetchSiteSettings(portalBasePath) {
+        try {
+            return await fetchPortalJSON(portalBasePath, 'api/system/settings');
+        } catch (err) {
+            return {};
+        }
+    }
+
+    async function fetchPrimaryAdminInfo(portalBasePath) {
+        try {
+            var primaryAdmin = await fetchPortalJSON(portalBasePath, 'api/system/primaryadmin');
+            if (!primaryAdmin || Array.isArray(primaryAdmin)) {
+                return null;
+            }
+
+            if (typeof primaryAdmin === 'string') {
+                return {
+                    label: primaryAdmin,
+                    lookup: primaryAdmin
+                };
+            }
+
+            var fullName = String((primaryAdmin.firstName || '') + ' ' + (primaryAdmin.lastName || '')).trim();
+            var label = fullName || primaryAdmin.userName || 'N/A';
+            return {
+                label: label,
+                lookup: primaryAdmin.empUID || primaryAdmin.userName || label
+            };
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function normalizeAbsoluteUrlForCompare(url) {
+        var value = String(url || '').trim();
+        if (!value) {
+            return '';
+        }
+
+        var normalized = value;
+        if (!/^https?:\/\//i.test(normalized)) {
+            normalized = 'https://' + normalized.replace(/^\/+/, '');
+        }
+
+        try {
+            var parsed = new URL(normalized);
+            var pathname = parsed.pathname.replace(/\/+$/, '');
+            return (parsed.origin + pathname + '/').toLowerCase();
+        } catch (err) {
+            return normalized.toLowerCase().replace(/\/+$/, '/') ;
+        }
+    }
+
+    function inferTestSiteByName(siteName, portalBasePath) {
+        var testPattern = /(^|[^a-z])(test|qa|dev|demo|training|sandbox)([^a-z]|$)/i;
+        return testPattern.test(String(siteName || '')) || testPattern.test(String(portalBasePath || ''));
+    }
+
+    async function inferIsTestSite(site, portalBasePath, siteSettings) {
+        var cacheKey = String(portalBasePath || '');
+        if (testSiteInferenceCache[cacheKey] !== undefined) {
+            return testSiteInferenceCache[cacheKey];
+        }
+
+        var fallback = inferTestSiteByName(site && site.site_name, portalBasePath);
+        var siteType = String(siteSettings && siteSettings.siteType ? siteSettings.siteType : '').toLowerCase();
+
+        if (siteType === 'national_subordinate') {
+            var linkedPrimary = String(siteSettings && siteSettings.national_linkedPrimary ? siteSettings.national_linkedPrimary : '').trim();
+            if (linkedPrimary) {
+                try {
+                    var primaryPathname = new URL(linkedPrimary).pathname.replace(/\/+$/, '');
+                    var primarySettings = await fetchPortalJSON(primaryPathname, 'api/system/settings');
+                    var subordinateList = String(primarySettings && primarySettings.national_linkedSubordinateList ? primarySettings.national_linkedSubordinateList : '');
+                    var firstSubordinate = subordinateList
+                        .split(/\r?\n/)
+                        .map(function(item) {
+                            return item.trim();
+                        })
+                        .filter(function(item) {
+                            return !!item;
+                        })[0] || '';
+
+                    if (firstSubordinate) {
+                        var currentAbsolute = normalizeAbsoluteUrlForCompare(buildPortalAbsoluteUrl(portalBasePath));
+                        var firstAbsolute = normalizeAbsoluteUrlForCompare(firstSubordinate);
+                        var inferred = firstAbsolute !== '' && currentAbsolute === firstAbsolute;
+                        testSiteInferenceCache[cacheKey] = inferred;
+                        return inferred;
+                    }
+                } catch (err) {
+                    // Fall through to heuristic.
+                }
+            }
+        }
+
+        testSiteInferenceCache[cacheKey] = fallback;
+        return fallback;
+    }
 
     async function resolvePortalBasePath(sitePath) {
         var key = String(sitePath || '');
@@ -495,6 +896,48 @@
         return source.length > 0 ? source[0] : null;
     }
 
+    function getApprovedRecords(records) {
+        if (!Array.isArray(records) || records.length === 0) {
+            return [];
+        }
+
+        var approved = records.filter(function(item) {
+            if (!item || !item.recordID) {
+                return false;
+            }
+
+            if (isApprovedStatus(item.lastStatus || item.status)) {
+                return true;
+            }
+
+            return getApprovalTimestampFromHistory(item.action_history) !== null;
+        });
+
+        approved.sort(function(a, b) {
+            var approvedA = Number(getApprovalTimestampFromHistory(a.action_history) || 0);
+            var approvedB = Number(getApprovalTimestampFromHistory(b.action_history) || 0);
+            if (approvedA !== approvedB) {
+                return approvedB - approvedA;
+            }
+
+            return Number(b.recordID || 0) - Number(a.recordID || 0);
+        });
+
+        return approved;
+    }
+
+    function isRecordApproved(record) {
+        if (!record) {
+            return false;
+        }
+
+        if (isApprovedStatus(record.lastStatus || record.status)) {
+            return true;
+        }
+
+        return getApprovalTimestampFromHistory(record.action_history) !== null;
+    }
+
     async function hydrateSiteDetails(site) {
         var sitePath = site.site_path;
         if (!sitePath) {
@@ -504,13 +947,56 @@
         var recordsResult = await fetchLeafSecureRecords(sitePath);
         var records = recordsResult.records;
         var portalBasePath = recordsResult.portalBasePath;
-        if (records.length === 0) {
+        var hasLeafSecureRequest = records.length > 0;
+
+        var metadata = await Promise.all([
+            fetchHasSensitiveFields(portalBasePath),
+            fetchSiteSettings(portalBasePath),
+            fetchPrimaryAdminInfo(portalBasePath)
+        ]);
+
+        var hasSensitiveFields = metadata[0] === true;
+        var siteSettings = metadata[1] || {};
+        var primaryAdminInfo = metadata[2];
+        var isTestSite = await inferIsTestSite(site, portalBasePath, siteSettings);
+
+        function resolvePrimaryAdmin(defaultLabel, defaultLookup) {
+            if (defaultLabel) {
+                return {
+                    label: defaultLabel,
+                    lookup: defaultLookup || defaultLabel
+                };
+            }
+
+            if (primaryAdminInfo && primaryAdminInfo.label) {
+                return {
+                    label: primaryAdminInfo.label,
+                    lookup: primaryAdminInfo.lookup || primaryAdminInfo.label
+                };
+            }
+
             return {
+                label: 'N/A',
+                lookup: null
+            };
+        }
+
+        if (records.length === 0) {
+            var fallbackAdmin = resolvePrimaryAdmin(null, null);
+            return {
+                site_name: site.site_name || 'N/A',
                 site_path: portalBasePath,
-                primary_admin: 'N/A',
+                primary_admin: fallbackAdmin.label,
+                primary_admin_lookup: fallbackAdmin.lookup,
                 privacy_officer: 'N/A',
                 dateSubmitted: null,
                 leaf_secure_record_id: null,
+                has_leaf_secure_request: hasLeafSecureRequest,
+                has_sensitive_fields: hasSensitiveFields,
+                is_test_site: isTestSite,
+                has_current_pending_request: false,
+                pending_records: [],
+                certified_records: [],
                 certified: false,
                 dateApproved: null
             };
@@ -518,12 +1004,21 @@
 
         var latestRecord = getLatestRecord(records);
         if (!latestRecord || !latestRecord.recordID) {
+            var noRecordAdmin = resolvePrimaryAdmin(null, null);
             return {
+                site_name: site.site_name || 'N/A',
                 site_path: portalBasePath,
-                primary_admin: 'N/A',
+                primary_admin: noRecordAdmin.label,
+                primary_admin_lookup: noRecordAdmin.lookup,
                 privacy_officer: 'N/A',
                 dateSubmitted: null,
                 leaf_secure_record_id: null,
+                has_leaf_secure_request: hasLeafSecureRequest,
+                has_sensitive_fields: hasSensitiveFields,
+                is_test_site: isTestSite,
+                has_current_pending_request: false,
+                pending_records: [],
+                certified_records: [],
                 certified: false,
                 dateApproved: null
             };
@@ -535,29 +1030,157 @@
         var dateApproved = certified ? getApprovalTimestampFromHistory(latestRecord.action_history) : null;
         var privacyOfficer = readQueryValue(latestRecord, -1);
         var primaryAdmin = readQueryValue(latestRecord, -4);
+        var resolvedPrimaryAdmin = resolvePrimaryAdmin(primaryAdmin, primaryAdmin);
         var submitted = Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null;
+        var submittedRecords = records.filter(function(item) {
+            return item && item.recordID && Number(item.submitted || 0) > 0;
+        });
+
+        var approvedCompletionTimes = submittedRecords
+            .filter(function(item) {
+                return isRecordApproved(item);
+            })
+            .map(function(item) {
+                return {
+                    recordID: item.recordID,
+                    approvedTime: Number(getApprovalTimestampFromHistory(item.action_history) || 0)
+                };
+            })
+            .filter(function(item) {
+                return item.approvedTime > 0;
+            });
+
+        var hasCurrentPendingRequest = submittedRecords.some(function(item) {
+            return !isRecordApproved(item);
+        });
+
+        var pendingRecords = submittedRecords
+            .sort(function(a, b) {
+                var submittedA = Number(a && a.submitted ? a.submitted : 0);
+                var submittedB = Number(b && b.submitted ? b.submitted : 0);
+                if (submittedA !== submittedB) {
+                    return submittedB - submittedA;
+                }
+
+                return Number(b && b.recordID ? b.recordID : 0) - Number(a && a.recordID ? a.recordID : 0);
+            })
+            .map(function(item) {
+                var itemPrimaryAdmin = readQueryValue(item, -4);
+                var itemResolvedPrimaryAdmin = resolvePrimaryAdmin(itemPrimaryAdmin, itemPrimaryAdmin);
+                var itemPrivacyOfficer = readQueryValue(item, -1);
+                var itemSubmitted = Number(item.submitted || 0) > 0 ? Number(item.submitted) : null;
+                var hasPriorCompletedRequest = approvedCompletionTimes.some(function(approvedItem) {
+                    return approvedItem.recordID !== item.recordID
+                        && itemSubmitted !== null
+                        && approvedItem.approvedTime < itemSubmitted;
+                });
+
+                return {
+                    leaf_secure_record_id: item.recordID,
+                    dateSubmitted: itemSubmitted,
+                    site_path: portalBasePath,
+                    is_test_site: isTestSite,
+                    primary_admin: itemResolvedPrimaryAdmin.label,
+                    primary_admin_lookup: itemResolvedPrimaryAdmin.lookup,
+                    privacy_officer: itemPrivacyOfficer || 'N/A',
+                    cert_type: hasPriorCompletedRequest ? 'Recertification' : 'Initial',
+                    is_pending: !isRecordApproved(item)
+                };
+            });
+        var approvedRecords = getApprovedRecords(records).map(function(item) {
+            var approvedPrimaryAdmin = readQueryValue(item, -4);
+            var approvedResolvedPrimaryAdmin = resolvePrimaryAdmin(approvedPrimaryAdmin, approvedPrimaryAdmin);
+            var approvedPrivacyOfficer = readQueryValue(item, -1);
+            return {
+                leaf_secure_record_id: item.recordID,
+                dateApproved: getApprovalTimestampFromHistory(item.action_history),
+                primary_admin: approvedResolvedPrimaryAdmin.label,
+                primary_admin_lookup: approvedResolvedPrimaryAdmin.lookup,
+                privacy_officer: approvedPrivacyOfficer || 'N/A'
+            };
+        });
 
         return {
+            site_name: site.site_name || 'N/A',
             site_path: portalBasePath,
-            primary_admin: primaryAdmin || 'N/A',
+            primary_admin: resolvedPrimaryAdmin.label,
+            primary_admin_lookup: resolvedPrimaryAdmin.lookup,
             privacy_officer: privacyOfficer || 'N/A',
             dateSubmitted: submitted,
             leaf_secure_record_id: recordID,
+            has_leaf_secure_request: hasLeafSecureRequest,
+            has_sensitive_fields: hasSensitiveFields,
+            is_test_site: isTestSite,
+            has_current_pending_request: hasCurrentPendingRequest,
+            pending_records: pendingRecords,
+            certified_records: approvedRecords,
             certified: certified,
             dateApproved: dateApproved
         };
     }
 
     function renderPrivacyTables(rows) {
-        if (!pendingSitesGrid || !certifiedSitesGrid) {
+        if (!unverifiedSitesGrid || !pendingSitesGrid || !certifiedSitesGrid) {
             return;
         }
 
-        var pendingRows = rows.filter(function(row) {
-            return row && row.certified !== true;
+        var unverifiedRows = rows.filter(function(row) {
+            return row && row.has_sensitive_fields === true && row.has_leaf_secure_request !== true;
         });
-        var certifiedRows = rows.filter(function(row) {
-            return row && row.certified === true;
+
+        var pendingRows = [];
+        rows.forEach(function(row) {
+            if (!row || row.has_current_pending_request !== true) {
+                return;
+            }
+
+            if (!Array.isArray(row.pending_records) || row.pending_records.length === 0) {
+                return;
+            }
+
+            row.pending_records.forEach(function(pendingRecord) {
+                pendingRows.push({
+                    site_path: pendingRecord.site_path || row.site_path || '',
+                    is_test_site: pendingRecord.is_test_site === true,
+                    primary_admin: pendingRecord.primary_admin || row.primary_admin || 'N/A',
+                    primary_admin_lookup: pendingRecord.primary_admin_lookup || row.primary_admin_lookup || null,
+                    privacy_officer: pendingRecord.privacy_officer || row.privacy_officer || 'N/A',
+                    leaf_secure_record_id: pendingRecord.leaf_secure_record_id || null,
+                    dateSubmitted: pendingRecord.dateSubmitted || null,
+                    cert_type: pendingRecord.cert_type || 'Initial',
+                    is_pending: pendingRecord.is_pending === true
+                });
+            });
+        });
+        var certifiedRows = [];
+        rows.forEach(function(row) {
+            if (!row || !Array.isArray(row.certified_records) || row.certified_records.length === 0) {
+                return;
+            }
+
+            row.certified_records.forEach(function(certifiedRecord) {
+                certifiedRows.push({
+                    site_path: row.site_path || '',
+                    is_test_site: row.is_test_site === true,
+                    primary_admin: certifiedRecord.primary_admin || row.primary_admin || 'N/A',
+                    primary_admin_lookup: certifiedRecord.primary_admin_lookup || row.primary_admin_lookup || null,
+                    privacy_officer: certifiedRecord.privacy_officer || row.privacy_officer || 'N/A',
+                    leaf_secure_record_id: certifiedRecord.leaf_secure_record_id || null,
+                    dateApproved: certifiedRecord.dateApproved || null
+                });
+            });
+        });
+
+        var unverifiedData = unverifiedRows.map(function(row, index) {
+            var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
+            return {
+                recordID: 'unverified-' + (row.site_path || index),
+                site_name: row.site_name || 'N/A',
+                site_url: siteUrl,
+                is_test_site: row.is_test_site === true ? 'Yes' : 'No',
+                primary_admin: row.primary_admin || 'N/A',
+                primary_admin_lookup: row.primary_admin_lookup || null
+            };
         });
 
         var pendingData = pendingRows.map(function(row, index) {
@@ -566,8 +1189,11 @@
                 recordID: row.leaf_secure_record_id || ('pending-' + index),
                 dateSubmittedSort: Number(row.dateSubmitted || 0),
                 dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'No certification request created yet',
+                cert_type: row.cert_type || 'Initial',
                 site_url: siteUrl,
+                is_test_site: row.is_test_site === true ? 'Yes' : 'No',
                 primary_admin: row.primary_admin || 'N/A',
+                primary_admin_lookup: row.primary_admin_lookup || null,
                 privacy_officer: row.privacy_officer || 'N/A',
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
                 site_path: row.site_path || '',
@@ -579,16 +1205,24 @@
             var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
             return {
                 recordID: row.leaf_secure_record_id || ('certified-' + index),
+                leaf_secure_record_id: row.leaf_secure_record_id || null,
+                site_path: row.site_path || '',
                 dateApprovedSort: Number(row.dateApproved || 0),
                 dateApprovedDisplay: row.dateApproved ? formatUnixTimestamp(row.dateApproved) : 'N/A',
                 site_url: siteUrl,
+                is_test_site: row.is_test_site === true ? 'Yes' : 'No',
                 primary_admin: row.primary_admin || 'N/A',
+                primary_admin_lookup: row.primary_admin_lookup || null,
                 privacy_officer: row.privacy_officer || 'N/A'
             };
         });
 
+        toggleEmptyMessage('privacy-unverified-sites-empty', unverifiedData.length === 0);
         toggleEmptyMessage('privacy-pending-sites-empty', pendingData.length === 0);
         toggleEmptyMessage('privacy-certified-sites-empty', certifiedData.length === 0);
+
+        unverifiedSitesGrid.setData(unverifiedData);
+        unverifiedSitesGrid.renderBody();
 
         pendingSitesGrid.setData(pendingData);
         pendingSitesGrid.renderBody();
