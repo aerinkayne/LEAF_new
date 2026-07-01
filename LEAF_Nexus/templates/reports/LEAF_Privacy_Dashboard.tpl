@@ -1,6 +1,49 @@
 <div>
     <h2>Privacy Dashboard</h2>
 <style>
+    #privacy-dashboard-results table.leaf_grid {
+        width: 100%;
+        border: 1px solid black;
+        border-collapse: collapse;
+        table-layout: fixed;
+        background-color: white;
+    }
+
+    #privacy-dashboard-results table.leaf_grid thead th {
+        background-color: rgb(209, 223, 255);
+        border-right: 1px solid black;
+        border-bottom: 1px solid black;
+        text-align: center;
+        padding: 8px 4px;
+        vertical-align: middle;
+        white-space: normal;
+    }
+
+    #privacy-dashboard-results table.leaf_grid thead th:last-child {
+        border-right: none;
+    }
+
+    #privacy-dashboard-results table.leaf_grid tbody td {
+        padding: 8px 4px;
+        border: 1px solid black;
+        vertical-align: top;
+        word-break: break-word;
+    }
+
+    #privacy-dashboard-results table.leaf_grid tbody tr:nth-child(even) td {
+        background-color: #fcfcfc;
+    }
+
+    #privacy-dashboard-results table.leaf_grid a {
+        font-weight: bold;
+        word-break: break-word;
+    }
+
+    #privacy-unverified-sites-title {
+        color: #b00000;
+        font-weight: bold;
+    }
+
     /* Pending table: 5 columns */
     #privacy-pending-sites-table th:nth-child(1),
     #privacy-pending-sites-table td:nth-child(1) {
@@ -65,7 +108,7 @@
 
     <div id="privacy-dashboard-results">
 
-    <h3>Unvertified Sites with Sensitive Data Fields</h3>
+    <h3 id="privacy-unverified-sites-title">Uncertified Sites with Sensitive Data Fields</h3>
     <div id="privacy-unverified-sites-grid"></div>
     <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
 
@@ -208,7 +251,7 @@
             return '';
         }
 
-        return '?a=view_employee&empUID=' + encodeURIComponent(empUID);
+        return 'index.php?a=view_employee&empUID=' + encodeURIComponent(empUID);
     }
 
     function renderEmployeeLink(cellContainerID, label, empUID) {
@@ -235,8 +278,100 @@
 
     var employeeProfileCache = {};
 
+    function logEmployeeLookupDebug(message, details) {
+        try {
+            console.warn('[Privacy Dashboard][Employee Lookup] ' + message, details || {});
+        } catch (err) {
+            // Avoid impacting rendering if console is unavailable.
+        }
+    }
+
     function normalizeEmployeeLookupValue(value) {
         return String(value || '').trim();
+    }
+
+    function normalizeEmployeeResults(data) {
+        if (Array.isArray(data)) {
+            return data;
+        }
+
+        if (data && Array.isArray(data.results)) {
+            return data.results;
+        }
+
+        if (data && Array.isArray(data.data)) {
+            return data.data;
+        }
+
+        if (data && data.employee && typeof data.employee === 'object') {
+            return [data.employee];
+        }
+
+        return [];
+    }
+
+    function buildEmployeeLookupCandidates(value) {
+        var normalized = normalizeEmployeeLookupValue(value);
+        if (!normalized) {
+            return [];
+        }
+
+        var candidates = [normalized];
+
+        // Strip common label decorations like "John Doe (Primary Admin)".
+        var withoutParens = normalized.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        if (withoutParens && withoutParens !== normalized) {
+            candidates.push(withoutParens);
+        }
+
+        // Handle domain-qualified usernames like "VA\\jdoe".
+        if (normalized.indexOf('\\') !== -1) {
+            var slashParts = normalized.split('\\');
+            var rightMost = slashParts[slashParts.length - 1].trim();
+            if (rightMost) {
+                candidates.push(rightMost);
+            }
+        }
+
+        // Handle "Last, First" display names.
+        if (normalized.indexOf(',') !== -1) {
+            var pieces = normalized.split(',');
+            if (pieces.length >= 2) {
+                var last = pieces[0].trim();
+                var first = pieces.slice(1).join(' ').trim();
+                var firstLast = (first + ' ' + last).trim();
+                if (firstLast) {
+                    candidates.push(firstLast);
+                }
+            }
+        }
+
+        // If email is provided, also try the local-part as a login.
+        if (normalized.indexOf('@') !== -1) {
+            var emailLocalPart = normalized.split('@')[0].trim();
+            if (emailLocalPart) {
+                candidates.push(emailLocalPart);
+            }
+        }
+
+        var deduped = [];
+        var seen = {};
+        candidates.forEach(function(item) {
+            var key = String(item || '').trim();
+            if (!key) {
+                return;
+            }
+
+            var lowered = key.toLowerCase();
+            if (seen[lowered]) {
+                return;
+            }
+
+            seen[lowered] = true;
+            deduped.push(key);
+        });
+
+        return deduped;
     }
 
     function getEmployeeProfileByEmpUID(empUID) {
@@ -260,7 +395,11 @@
             .then(function(data) {
                 return data && data.employee && data.employee.empUID ? data.employee : null;
             })
-            .catch(function() {
+            .catch(function(err) {
+                logEmployeeLookupDebug('EmpUID lookup request failed', {
+                    empUID: normalizedEmpUID,
+                    error: String(err && err.message ? err.message : err)
+                });
                 return null;
             });
 
@@ -279,23 +418,24 @@
         }
 
         function pickBestMatch(results) {
-            if (!Array.isArray(results) || results.length === 0) {
+            var list = normalizeEmployeeResults(results);
+            if (list.length === 0) {
                 return null;
             }
 
-            var exactLogin = results.find(function(item) {
+            var exactLogin = list.find(function(item) {
                 return String(item && item.userName ? item.userName : '').trim().toLowerCase() === normalizedLogin.toLowerCase();
             });
             if (exactLogin) {
                 return exactLogin;
             }
 
-            var exactName = results.find(function(item) {
+            var exactName = list.find(function(item) {
                 var fullName = String((item && item.firstName ? item.firstName : '') + ' ' + (item && item.lastName ? item.lastName : '')).trim().toLowerCase();
                 return fullName === normalizedLogin.toLowerCase();
             });
 
-            return exactName || results[0];
+            return exactName || list[0];
         }
 
         employeeProfileCache[cacheKey] = fetch('./api/employee/search/userName/' + encodeURIComponent(normalizedLogin), {credentials: 'same-origin'})
@@ -306,7 +446,8 @@
                 return response.json();
             })
             .then(function(data) {
-                if (Array.isArray(data) && data.length > 0) {
+                var directResults = normalizeEmployeeResults(data);
+                if (directResults.length > 0) {
                     return pickBestMatch(data);
                 }
 
@@ -321,7 +462,11 @@
                         return pickBestMatch(fallbackData);
                     });
             })
-            .catch(function() {
+            .catch(function(err) {
+                logEmployeeLookupDebug('Login lookup request failed', {
+                    login: normalizedLogin,
+                    error: String(err && err.message ? err.message : err)
+                });
                 return null;
             });
 
@@ -329,16 +474,36 @@
     }
 
     function resolveEmployeeProfile(value) {
-        var normalizedValue = normalizeEmployeeLookupValue(value);
-        if (!normalizedValue) {
+        var candidates = buildEmployeeLookupCandidates(value);
+        if (candidates.length === 0) {
             return Promise.resolve(null);
         }
 
-        if (/^#?\d+$/.test(normalizedValue)) {
-            return getEmployeeProfileByEmpUID(normalizedValue.replace(/^#/, ''));
-        }
+        var chain = Promise.resolve(null);
+        candidates.forEach(function(candidate) {
+            chain = chain.then(function(found) {
+                if (found && found.empUID) {
+                    return found;
+                }
 
-        return getEmployeeProfileByLogin(normalizedValue);
+                if (/^#?\d+$/.test(candidate)) {
+                    return getEmployeeProfileByEmpUID(candidate.replace(/^#/, ''));
+                }
+
+                return getEmployeeProfileByLogin(candidate);
+            });
+        });
+
+        return chain.then(function(found) {
+            if (!found || !found.empUID) {
+                logEmployeeLookupDebug('Unable to resolve employee profile from lookup value', {
+                    inputValue: normalizeEmployeeLookupValue(value),
+                    candidates: candidates
+                });
+            }
+
+            return found;
+        });
     }
 
     function renderEmployeeProfileCell(cellContainerID, label, value) {
@@ -1035,6 +1200,9 @@
         var submittedRecords = records.filter(function(item) {
             return item && item.recordID && Number(item.submitted || 0) > 0;
         });
+        var pendingRecordsSource = records.filter(function(item) {
+            return item && item.recordID && !isRecordApproved(item);
+        });
 
         var approvedCompletionTimes = submittedRecords
             .filter(function(item) {
@@ -1050,11 +1218,9 @@
                 return item.approvedTime > 0;
             });
 
-        var hasCurrentPendingRequest = submittedRecords.some(function(item) {
-            return !isRecordApproved(item);
-        });
+        var hasCurrentPendingRequest = pendingRecordsSource.length > 0;
 
-        var pendingRecords = submittedRecords
+        var pendingRecords = pendingRecordsSource
             .sort(function(a, b) {
                 var submittedA = Number(a && a.submitted ? a.submitted : 0);
                 var submittedB = Number(b && b.submitted ? b.submitted : 0);
@@ -1188,7 +1354,7 @@
             return {
                 recordID: row.leaf_secure_record_id || ('pending-' + index),
                 dateSubmittedSort: Number(row.dateSubmitted || 0),
-                dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'No certification request created yet',
+                dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'Not yet submitted',
                 cert_type: row.cert_type || 'Initial',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
