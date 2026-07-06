@@ -877,6 +877,9 @@ function doSubmit(recordID) {
                         padding: 8px 10px;
                         vertical-align: top;
                     }
+                    #record-history-table-wrapper table.leaf_grid td div{
+                        white-space: pre;
+                    }
                 </style>
                 <div id="record-history-summary">
                     <div class="history-request-summary">
@@ -909,7 +912,7 @@ function doSubmit(recordID) {
         }
         
         const sanitized = DOMPurify.sanitize(String(value), {
-            ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
+            ALLOWED_TAGS: ['p', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
             ALLOWED_ATTR: ['href', 'target']
         });
         
@@ -942,7 +945,7 @@ function doSubmit(recordID) {
             return '';
         }
 
-        const escapedComment = escapeHistoryHTML(item.comment).replace(/\n/g, '<br />');
+        const escapedComment = escapeHistoryHTML(item.comment);
         if (item.historyType === 'email') {
             return `<div style="margin-top:0.35rem;">${escapedComment}</div>`;
         }

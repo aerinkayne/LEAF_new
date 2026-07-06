@@ -676,8 +676,12 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     response.categoryName : response.description;
 
                 //comments are cleaned server side with php xsshelpers sanitizeHTML before being returned
+                response.comment = DOMPurify.sanitize(String(response?.comment), {
+                    ALLOWED_TAGS: ['p', 'strong', 'em', 'u', 'ol', 'ul', 'li', 'a'],
+                    ALLOWED_ATTR: ['href', 'target']
+                });
                 const lastComment = response?.comment ?? '';
-
+                
                 if (unfilledDependencyLookup != null) {
                     if (response.dependencyID != submittedDepID) {
                         $("#" + containerID).append(
@@ -716,7 +720,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
 
                         if (lastComment != "") {
                             text += '<div style="font-size: 80%; padding: 4px 8px 4px 8px">Comment:<br>' +
-                                '<div style="font-weight: normal; padding-left: 16px; font-size: 12px; word-break:break-word;">' +
+                                '<div style="font-weight: normal; padding-left: 16px; font-size: 12px; word-break:break-word;white-space:pre;">' +
                                 lastComment +
                                 '</div></div>';
                         }
