@@ -84,7 +84,7 @@ class FormWorkflow
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $eventID)) {
             $returnValue = false;
         }
- 
+
         // Ensure it doesn't start with sensitive prefixes that could be exploited
         $blacklistedPrefixes = ['..', './', '\\', '/', 'http', 'ftp', 'file'];
         foreach ($blacklistedPrefixes as $prefix) {
@@ -412,7 +412,7 @@ class FormWorkflow
                     $records[$depRecordID]['isActionable'] = $this->checkServiceQuadradAccess($depRecord['serviceID']);
                     break;
 
-                case -1: // dependencyID -1 is for a person designated by the requestor
+                case -1: // dependencyID -1 is for a person designated
                     $personDesignatedRecords[$depRecord['recordID']][$depRecord['indicatorID_for_assigned_empUID']] = 1;
                     $personDesignatedIndicators[$depRecord['indicatorID_for_assigned_empUID']] = 1;
                     break;
@@ -525,7 +525,7 @@ class FormWorkflow
             // before skipping the rest of this loop.
             if ($res[$i]['isActionable']) {
                 switch($res[$i]['dependencyID']) {
-                    case -1: // dependencyID -1 is for a person designated by the requestor
+                    case -1: // dependencyID -1 is for a person designated
                         $personDesignatedRecords[$res[$i]['recordID']][$res[$i]['indicatorID_for_assigned_empUID']] = 1;
                         $personDesignatedIndicators[$res[$i]['indicatorID_for_assigned_empUID']] = 1;
                         break;
@@ -563,7 +563,7 @@ class FormWorkflow
                     $res[$i]['isActionable'] = $this->checkServiceQuadradAccess($res[$i]['serviceID']);
                     break;
 
-                case -1: // dependencyID -1 is for a person designated by the requestor
+                case -1: // dependencyID -1 is for a person designated
                     $personDesignatedRecords[$res[$i]['recordID']][$res[$i]['indicatorID_for_assigned_empUID']] = 1;
                     $personDesignatedIndicators[$res[$i]['indicatorID_for_assigned_empUID']] = 1;
                     break;
@@ -755,7 +755,7 @@ class FormWorkflow
             $res[0]['userMetadata'] = json_decode($res[0]['userMetadata'], true);
         }
 
-        // dependencyID -1 is for a person designated by the requestor
+        // dependencyID -1 is for a person designated
         if (isset($res[0])
             && $res[0]['dependencyID'] == -1)
         {
@@ -882,7 +882,7 @@ class FormWorkflow
             ':dependencyID' => $dependencyID,
             ':userID' => $this->login->getUserID()
         );
-        $sql = 'SELECT * 
+        $sql = 'SELECT *
                 FROM `dependency_privs`
                 LEFT JOIN `users` USING (`groupID`)
                 WHERE `dependencyID` = :dependencyID
@@ -1032,7 +1032,7 @@ class FormWorkflow
 
         if(count($res) == 0) {
             http_response_code(409);
-            return 'This page is out of date. Please refresh for the latest status.';
+            return 'Request unassigned, contact your system administrator.';
         }
 
         // If stepID was provided, check if the requirement has already been fulfilled
@@ -1736,7 +1736,7 @@ class FormWorkflow
                     if (!$this->isValidCustomEventID($event['eventID'])) {
                         $errors[] = 'Invalid custom event ID: ' . htmlspecialchars($event['eventID']);
                         trigger_error('Invalid custom event ID: ' . htmlspecialchars($event['eventID']));
-                        break; 
+                        break;
                     }
                     $eventFile = $this->eventFolder . 'CustomEvent_' . $event['eventID'] . '.php';
                     if (is_file($eventFile))
@@ -2130,7 +2130,7 @@ class FormWorkflow
             foreach ($res3 as $stepDependency)
             {
                 $vars2 = array(':recordID' => $this->recordID,
-                        ':dependencyID' => $stepDependency['dependencyID'], 
+                        ':dependencyID' => $stepDependency['dependencyID'],
                         ':time' => $now);
                 $strSQL2 = 'INSERT INTO `records_dependencies` (`recordID`, `dependencyID`, `filled`, `time`)
                     VALUES (:recordID, :dependencyID, 0, :time)

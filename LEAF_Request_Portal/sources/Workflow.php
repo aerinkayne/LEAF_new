@@ -107,7 +107,7 @@ class Workflow
     										WHERE stepID = :stepID', $vars);
         if (count($res) > 0)
         {
-            return 'Requests currently on this step need to be moved first.';
+            return 'Reassignment of all requests currently on this step must be completed before this step can be deleted.';
         }
 
         $workflowID = $this->getWorkflowIDFromStep($stepID);

@@ -2072,7 +2072,7 @@ class Form
                 }
 
                 break;
-            case -1: // dependencyID -1 : person designated by the requestor
+            case -1: // dependencyID -1 : person designated
                 $empUID = 0;
                 if (isset($this->cache['checkReadAccess_assigned_indicatorID_' . $details['recordID'] . '_' . $details['indicatorID_for_assigned_empUID']]))
                 {

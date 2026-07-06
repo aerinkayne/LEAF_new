@@ -799,7 +799,8 @@
         const inputDescription = description.replace(/"|'/g, '');
         $('.workflowStepInfo').css('display', 'none');
         dialog.setTitle('Edit Requirement');
-        dialog.setContent(`<label for="description">Label:</label><input type="text" id="description" value="${inputDescription}" />`);
+        dialog.setContent(`<label for="description">Label:</label><input type="text" id="description" value="${inputDescription}" />
+            <div class="leaf-marginTop-1rem" style="color:#005EA2;font-weight:bold">Changing the label will impact all steps using this requirement.</div>`);
         let saving = false;
         dialog.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
@@ -881,7 +882,7 @@
     function dependencyRevokeAccess(dependencyID, groupID, reopenStepID = null) {
         $('.workflowStepInfo').css('display', 'none');
         dialog_confirm.setTitle('Confirmation required');
-        dialog_confirm.setContent('Are you sure you want to revoke these privileges?');
+        dialog_confirm.setContent('Removing the group privileges will impact all steps using this requirement. Are you sure you want to proceed?');
         let saving = false;
         dialog_confirm.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
@@ -1435,7 +1436,7 @@
                     ) {
                         actionTextValid = false;
                         setError("actionText", actionTextValid);
-                        actionErrorEl.text("This action name is not available.  Try another name.");
+                        actionErrorEl.text("This action type already exists, please enter a unique action name.");
                     }
                 }
 
@@ -2220,9 +2221,9 @@
                             if (depID === 1 || depID === 8) { // special cases for service chief and quadrad
                                 output += `<li>${depText} ${control_editDependency} ${control_unlinkDependency} (depID:${depID})</li>`;
 
-                            } else if (depID == -1) { // dependencyID -1 : special case for person designated by the requestor
+                            } else if (depID == -1) { // dependencyID -1 : special case for person designated
                                 const indicatorWarning = (res[i].indicatorID_for_assigned_empUID == null || res[i].indicatorID_for_assigned_empUID == 0) ?
-                                    '<div style="color:#c00000;font-weight:bold">A data field (indicatorID) must be set.</div>' : '';
+                                    '<div style="color:#c00000;font-weight:bold">Select the form field for routing.</div>' : '';
 
                                 output += `<li>${depText} ${control_unlinkDependency} (depID:${depID})
                                     ${indicatorWarning}
@@ -2235,7 +2236,7 @@
 
                             } else if (depID === -3) { // dependencyID -3 : special case for group designated by the requestor
                                 const indicatorWarning = (res[i].indicatorID_for_assigned_groupID == null || res[i].indicatorID_for_assigned_groupID == 0) ?
-                                    '<div style="color:#c00000;font-weight:bold">A data field (indicatorID) must be set.</div>' : '';
+                                    '<div style="color:#c00000;font-weight:bold">Select the form field for routing.</div>' : '';
 
                                 output += `<li>${depText} ${control_unlinkDependency} (depID:${depID})
                                     ${indicatorWarning}

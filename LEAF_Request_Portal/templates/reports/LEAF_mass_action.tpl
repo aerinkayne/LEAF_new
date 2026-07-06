@@ -710,7 +710,7 @@ async function listRequests(thisSearchID) {
                 }
             } else {
                 if (errorMessage !== null) {
-                    errorMessage.innerHTML = "No Results";
+                    errorMessage.innerHTML = "No results available based on your permissions.";
                     errorMessage.style.display = "block";
                 }
             }

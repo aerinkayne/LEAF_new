@@ -88,7 +88,7 @@ class FormStack
                                                 AND disabled=0', $vars);
         if (count($res) != 0)
         {
-            return 'Cannot delete forms that have been stapled to another.';
+            return 'This form is currently in use as a stapled form. Navigate to the main form and remove the stapled form before deletion.';
         }
 
         $vars = array(':categoryID' => $categoryID);
