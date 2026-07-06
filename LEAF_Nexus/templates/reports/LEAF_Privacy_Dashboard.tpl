@@ -332,6 +332,37 @@
         return String(value || '').trim();
     }
 
+    function extractEmployeeLookupHints(value) {
+        var normalized = normalizeEmployeeLookupValue(value);
+        if (!normalized) {
+            return [];
+        }
+
+        var hints = [];
+
+        function pushHint(candidate) {
+            var normalizedCandidate = normalizeEmployeeLookupValue(candidate);
+            if (!normalizedCandidate) {
+                return;
+            }
+            hints.push(normalizedCandidate);
+        }
+
+        // Pull tokens from common wrappers like "John Doe (vhaabc)" or "John Doe [vhaabc]".
+        normalized.replace(/[\[(]([^\])]+)[\])]/g, function(match, innerValue) {
+            pushHint(innerValue);
+            return match;
+        });
+
+        // Pull usernames/emails embedded in freeform strings.
+        var tokenMatches = normalized.match(/[A-Za-z]+\\[A-Za-z0-9._-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:vha|vaco|vba|cem|oit|vtr)[A-Za-z0-9._-]+/gi) || [];
+        tokenMatches.forEach(function(token) {
+            pushHint(token);
+        });
+
+        return hints;
+    }
+
     function normalizeEmployeeResults(data) {
         if (Array.isArray(data)) {
             return data;
@@ -359,6 +390,10 @@
         }
 
         var candidates = [normalized];
+
+        extractEmployeeLookupHints(normalized).forEach(function(hint) {
+            candidates.push(hint);
+        });
 
         // Strip common label decorations like "John Doe (Primary Admin)".
         var withoutParens = normalized.replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -393,6 +428,30 @@
             var emailLocalPart = normalized.split('@')[0].trim();
             if (emailLocalPart) {
                 candidates.push(emailLocalPart);
+            }
+        }
+
+        // Handle "Name <email@example.com>".
+        var angleBracketEmail = normalized.match(/<([^>]+)>/);
+        if (angleBracketEmail && angleBracketEmail[1]) {
+            candidates.push(angleBracketEmail[1]);
+        }
+
+        // Try JSON-style metadata strings if present.
+        if (/^[\[{]/.test(normalized)) {
+            try {
+                var parsedValue = JSON.parse(normalized);
+                if (parsedValue && typeof parsedValue === 'object') {
+                    candidates.push(parsedValue.empUID || '');
+                    candidates.push(parsedValue.userName || '');
+                    candidates.push(parsedValue.email || '');
+                    var parsedName = String((parsedValue.firstName || '') + ' ' + (parsedValue.lastName || '')).trim();
+                    if (parsedName) {
+                        candidates.push(parsedName);
+                    }
+                }
+            } catch (err) {
+                // Ignore non-JSON strings.
             }
         }
 
@@ -558,6 +617,12 @@
         cell.textContent = displayLabel;
 
         resolveEmployeeProfile(value).then(function(employee) {
+            if ((!employee || !employee.empUID) && normalizeEmployeeLookupValue(label) !== normalizeEmployeeLookupValue(value)) {
+                return resolveEmployeeProfile(label);
+            }
+
+            return employee;
+        }).then(function(employee) {
             if (!employee || !employee.empUID) {
                 return;
             }
@@ -698,7 +763,7 @@
                     sortable: false,
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        if (!row.leaf_secure_record_id || !row.site_path) {
+                        if (!row.take_action || !row.leaf_secure_record_id || !row.site_path) {
                             setCellText(data.cellContainerID, 'N/A');
                             return;
                         }
@@ -1427,7 +1492,7 @@
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
                 site_path: row.site_path || '',
-                take_action: row.leaf_secure_record_id ? 1 : 0
+                take_action: row.leaf_secure_record_id && row.dateSubmitted ? 1 : 0
             };
         });
 
