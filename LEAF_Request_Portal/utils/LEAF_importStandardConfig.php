@@ -36,26 +36,6 @@ if ($debug)
     $db->enableDebug();
 }
 
-$db->query("TRUNCATE TABLE `workflow_routes`;");
-$db->query("TRUNCATE TABLE `step_dependencies`;");
-$db->query("delete from `workflow_steps`;");
-$db->query("delete FROM `workflows`;");
-$db->query("delete FROM `events`;");
-$db->query("TRUNCATE TABLE `email_templates`;");
-$db->query("TRUNCATE TABLE `route_events`;");
-$db->query("TRUNCATE TABLE `indicators`;");
-$db->query("ALTER TABLE records_dependencies DROP FOREIGN KEY fk_records_dependencyID;");
-$db->query("ALTER TABLE dependency_privs DROP FOREIGN KEY fk_privs_dependencyID;");
-$db->query("delete FROM `dependencies`;");
-$db->query("ALTER TABLE category_count DROP FOREIGN KEY category_count_ibfk_1;");
-$db->query("ALTER TABLE category_privs DROP FOREIGN KEY category_privs_ibfk_2;");
-$db->query("TRUNCATE TABLE `category_staples`;");
-$db->query("delete FROM `categories`;");
-$db->query("delete FROM `actions`;");
-$db->query("delete FROM `records_dependencies` WHERE dependencyID=0;"); // delete invalid items -- TODO: figure out how these invalid items got written
-$db->query("TRUNCATE TABLE `step_modules`;");
-
-
 function importTable($db, $tempFolder, $table) {
     switch($table) {
         case 'actions':
@@ -104,23 +84,52 @@ function importTable($db, $tempFolder, $table) {
         }
         $valueVarsSQL = implode(', ', $batchEntries);//(:fieldA0,:fieldB0,fieldC0),(:fieldA1,:fieldB1,fieldC1)
         $varsSQL = "INSERT INTO {$table} ({$fieldSQL}) VALUES {$valueVarsSQL}";
-        $db->prepared_query($varsSQL, $vars);
+        $db->prepared_query($varsSQL, $vars, false, true);
     }
 }
 
-importTable($db, $tempFolder, 'actions');
-importTable($db, $tempFolder, 'categories');
-importTable($db, $tempFolder, 'category_staples');
-importTable($db, $tempFolder, 'dependencies');
-importTable($db, $tempFolder, 'indicators');
-importTable($db, $tempFolder, 'events');
-importTable($db, $tempFolder, 'route_events');
-importTable($db, $tempFolder, 'workflows');
-importTable($db, $tempFolder, 'workflow_steps');
-importTable($db, $tempFolder, 'step_dependencies');
-importTable($db, $tempFolder, 'workflow_routes');
-importTable($db, $tempFolder, 'step_modules');
-importTable($db, $tempFolder, 'email_templates');
+try {
+    $db->beginTransaction();
+    $db->query("SET FOREIGN_KEY_CHECKS = 0;");
+
+    $db->query("DELETE FROM `workflow_routes`;");
+    $db->query("DELETE FROM `step_dependencies`;");
+    $db->query("DELETE FROM `workflow_steps`;");
+    $db->query("DELETE FROM `workflows`;");
+    $db->query("DELETE FROM `events`;");
+    $db->query("DELETE FROM `email_templates`;");
+    $db->query("DELETE FROM `route_events`;");
+    $db->query("DELETE FROM `indicators`;");
+    $db->query("DELETE FROM `dependencies`;");
+    $db->query("DELETE FROM `category_staples`;");
+    $db->query("DELETE FROM `categories`;");
+    $db->query("DELETE FROM `actions`;");
+    $db->query("DELETE FROM `records_dependencies` WHERE dependencyID=0;"); // delete invalid items -- TODO: figure out how these invalid items got written
+    $db->query("DELETE FROM `step_modules`;");
+
+    importTable($db, $tempFolder, 'actions');
+    importTable($db, $tempFolder, 'categories');
+    importTable($db, $tempFolder, 'category_staples');
+    importTable($db, $tempFolder, 'dependencies');
+    importTable($db, $tempFolder, 'indicators');
+    importTable($db, $tempFolder, 'events');
+    importTable($db, $tempFolder, 'route_events');
+    importTable($db, $tempFolder, 'workflows');
+    importTable($db, $tempFolder, 'workflow_steps');
+    importTable($db, $tempFolder, 'step_dependencies');
+    importTable($db, $tempFolder, 'workflow_routes');
+    importTable($db, $tempFolder, 'step_modules');
+    importTable($db, $tempFolder, 'email_templates');
+
+    $db->query("SET FOREIGN_KEY_CHECKS = 1;");
+    $db->commitTransaction();
+} catch (Throwable $e) {
+    $db->query("SET FOREIGN_KEY_CHECKS = 1;");
+    $db->rollbackTransaction();
+    error_log('Standard config import failed: ' . $e->getMessage());
+    echo 'ERROR: Import failed.';
+    exit();
+}
 
 if (is_dir($paste_custom_templates) && is_dir($copy_custom_templates)) {
     // remove files from templates/email/custom_override on subordinate
@@ -137,11 +146,6 @@ if (is_dir($paste_custom_templates) && is_dir($copy_custom_templates)) {
     // copy templates/email/custom_override from primary to subordinate
     copyDirectory($copy_custom_templates, $paste_custom_templates);
 }
-
-$db->query("ALTER TABLE `records_dependencies` ADD CONSTRAINT `fk_records_dependencyID` FOREIGN KEY (`dependencyID`) REFERENCES `dependencies`(`dependencyID`) ON DELETE RESTRICT ON UPDATE RESTRICT;");
-$db->query("ALTER TABLE `dependency_privs` ADD CONSTRAINT `fk_privs_dependencyID` FOREIGN KEY (`dependencyID`) REFERENCES `dependencies`(`dependencyID`) ON DELETE RESTRICT ON UPDATE RESTRICT;");
-$db->query("ALTER TABLE `category_count` ADD CONSTRAINT `category_count_ibfk_1` FOREIGN KEY (`categoryID`) REFERENCES `categories`(`categoryID`) ON DELETE RESTRICT ON UPDATE RESTRICT;");
-$db->query("ALTER TABLE `category_privs` ADD CONSTRAINT `category_privs_ibfk_2` FOREIGN KEY (`categoryID`) REFERENCES `categories`(`categoryID`) ON DELETE RESTRICT ON UPDATE RESTRICT;");
 
 function copyDirectory(string $source, string $destination): void
 {
