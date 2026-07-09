@@ -591,7 +591,7 @@
                     return pickBestMatch(data);
                 }
 
-                return fetch('./api/employee/search?q=' + encodeURIComponent(normalizedLogin) + '&noLimit=0', {credentials: 'same-origin'})
+                return fetch('./api/employee/search?q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
                     .then(function(response) {
                         if (!response.ok) {
                             throw new Error('Employee fallback search failed with status ' + response.status);
@@ -622,22 +622,24 @@
             return Promise.resolve(null);
         }
 
-        // Only resolve links when we can derive an empUID; skip username/name lookups.
         var empUIDCandidates = candidates.filter(function(candidate) {
             return /^#?\d+$/.test(candidate);
         });
-        if (empUIDCandidates.length === 0) {
-            logEmployeeLookupDebug('No numeric empUID candidates found', {
-                inputValue: normalizeEmployeeLookupValue(value),
-                candidates: candidates
-            });
-            return Promise.resolve(null);
-        }
-
-        logEmployeeLookupInfo('Attempting employee resolution from empUID candidates', {
-            inputValue: normalizeEmployeeLookupValue(value),
-            candidates: empUIDCandidates
+        var loginCandidates = candidates.filter(function(candidate) {
+            return !/^#?\d+$/.test(candidate);
         });
+
+        if (empUIDCandidates.length === 0) {
+            logEmployeeLookupDebug('No numeric empUID candidates found, trying login/name candidates', {
+                inputValue: normalizeEmployeeLookupValue(value),
+                candidates: loginCandidates
+            });
+        } else {
+            logEmployeeLookupInfo('Attempting employee resolution from empUID candidates', {
+                inputValue: normalizeEmployeeLookupValue(value),
+                candidates: empUIDCandidates
+            });
+        }
 
         var chain = Promise.resolve(null);
         empUIDCandidates.forEach(function(candidate) {
@@ -655,11 +657,27 @@
             });
         });
 
+        loginCandidates.forEach(function(candidate) {
+            chain = chain.then(function(found) {
+                if (found && found.empUID) {
+                    return found;
+                }
+
+                logEmployeeLookupInfo('Trying login/name candidate', {
+                    candidate: candidate,
+                    inputValue: normalizeEmployeeLookupValue(value)
+                });
+
+                return getEmployeeProfileByLogin(candidate);
+            });
+        });
+
         return chain.then(function(found) {
             if (!found || !found.empUID) {
                 logEmployeeLookupDebug('Unable to resolve employee profile from lookup value', {
                     inputValue: normalizeEmployeeLookupValue(value),
-                    candidates: empUIDCandidates
+                    empUIDCandidates: empUIDCandidates,
+                    loginCandidates: loginCandidates
                 });
             } else {
                 logEmployeeLookupInfo('Resolved employee profile from lookup value', {
