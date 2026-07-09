@@ -128,7 +128,6 @@ try {
     $db->rollbackTransaction();
     error_log('Standard config import failed: ' . $e->getMessage());
     echo 'ERROR: Import failed.';
-    exit();
 }
 
 if (is_dir($paste_custom_templates) && is_dir($copy_custom_templates)) {
