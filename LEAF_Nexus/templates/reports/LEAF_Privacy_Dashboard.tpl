@@ -315,6 +315,12 @@
         }
 
         var profileUrl = buildEmployeeProfileUrl(empUID);
+        logEmployeeLookupInfo('Built employee profile URL', {
+            cellContainerID: cellContainerID,
+            label: String(label || 'N/A'),
+            empUID: empUID,
+            profileUrl: profileUrl
+        });
         cell.innerHTML = '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label || 'N/A') + '</a>';
     }
 
@@ -393,6 +399,23 @@
 
         if (data && data.employee && typeof data.employee === 'object') {
             return [data.employee];
+        }
+
+        if (data && typeof data === 'object') {
+            var values = Object.values(data).filter(function(item) {
+                return item && typeof item === 'object';
+            });
+
+            var looksLikeEmployeeRows = values.some(function(item) {
+                return item.empUID != null
+                    || item.userName != null
+                    || item.firstName != null
+                    || item.lastName != null;
+            });
+
+            if (looksLikeEmployeeRows) {
+                return values;
+            }
         }
 
         return [];
@@ -560,48 +583,111 @@
         function pickBestMatch(results) {
             var list = normalizeEmployeeResults(results);
             if (list.length === 0) {
+                logEmployeeLookupDebug('Employee search returned no parsed rows', {
+                    login: normalizedLogin,
+                    rawType: typeof results,
+                    rawKeys: results && typeof results === 'object' ? Object.keys(results).slice(0, 10) : []
+                });
                 return null;
             }
+
+            function normalizeName(text) {
+                return String(text || '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/\s+/g, ' ')
+                    .replace(/[^a-z0-9 ]+/g, '');
+            }
+
+            var normalizedLookup = normalizeName(normalizedLogin);
 
             var exactLogin = list.find(function(item) {
                 return String(item && item.userName ? item.userName : '').trim().toLowerCase() === normalizedLogin.toLowerCase();
             });
             if (exactLogin) {
+                logEmployeeLookupInfo('Matched employee by exact username', {
+                    login: normalizedLogin,
+                    empUID: exactLogin.empUID || null
+                });
                 return exactLogin;
             }
 
             var exactName = list.find(function(item) {
-                var fullName = String((item && item.firstName ? item.firstName : '') + ' ' + (item && item.lastName ? item.lastName : '')).trim().toLowerCase();
-                return fullName === normalizedLogin.toLowerCase();
+                var fullName = normalizeName((item && item.firstName ? item.firstName : '') + ' ' + (item && item.lastName ? item.lastName : ''));
+                if (fullName === normalizedLookup) {
+                    return true;
+                }
+
+                var reverseName = normalizeName((item && item.lastName ? item.lastName : '') + ' ' + (item && item.firstName ? item.firstName : ''));
+                return reverseName === normalizedLookup;
             });
 
-            return exactName || list[0];
+            if (exactName) {
+                logEmployeeLookupInfo('Matched employee by exact full name', {
+                    login: normalizedLogin,
+                    empUID: exactName.empUID || null
+                });
+                return exactName;
+            }
+
+            var firstWithUID = list.find(function(item) {
+                return Number(item && item.empUID ? item.empUID : 0) > 0;
+            });
+
+            if (firstWithUID) {
+                logEmployeeLookupInfo('Selected first employee result containing empUID', {
+                    login: normalizedLogin,
+                    empUID: firstWithUID.empUID || null
+                });
+                return firstWithUID;
+            }
+
+            logEmployeeLookupDebug('Employee results returned without usable empUID', {
+                login: normalizedLogin,
+                resultCount: list.length,
+                sample: list[0] || null,
+                parsedRows: list.slice(0, 5).map(function(item) {
+                    return {
+                        empUID: item && item.empUID != null ? item.empUID : null,
+                        userName: item && item.userName != null ? item.userName : null,
+                        firstName: item && item.firstName != null ? item.firstName : null,
+                        lastName: item && item.lastName != null ? item.lastName : null
+                    };
+                })
+            });
+
+            return list[0];
         }
 
-        employeeProfileCache[cacheKey] = fetch('./api/?a=employee/search/userName/_' + encodeURIComponent(normalizedLogin), {credentials: 'same-origin'})
-            .then(function(response) {
-                if (!response.ok) {
-                    throw new Error('Employee search failed with status ' + response.status);
-                }
-                return response.json();
-            })
-            .then(function(data) {
-                var directResults = normalizeEmployeeResults(data);
-                if (directResults.length > 0) {
-                    return pickBestMatch(data);
-                }
+        function fetchBySearchQuery() {
+            var requestUrl = './api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0';
 
-                return fetch('./api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
-                    .then(function(response) {
-                        if (!response.ok) {
-                            throw new Error('Employee fallback search failed with status ' + response.status);
-                        }
-                        return response.json();
-                    })
-                    .then(function(fallbackData) {
-                        return pickBestMatch(fallbackData);
+            logEmployeeLookupInfo('Executing employee search request', {
+                login: normalizedLogin,
+                requestUrl: requestUrl
+            });
+
+            return fetch(requestUrl, {credentials: 'same-origin'})
+                .then(function(response) {
+                    if (!response.ok) {
+                        throw new Error('Employee fallback search failed with status ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(function(fallbackData) {
+                    var parsedRows = normalizeEmployeeResults(fallbackData);
+                    logEmployeeLookupInfo('Employee search response received', {
+                        login: normalizedLogin,
+                        requestUrl: requestUrl,
+                        parsedRowCount: parsedRows.length,
+                        sampleRow: parsedRows[0] || null
                     });
-            })
+
+                    return pickBestMatch(fallbackData);
+                });
+        }
+
+        employeeProfileCache[cacheKey] = fetchBySearchQuery()
             .catch(function(err) {
                 logEmployeeLookupDebug('Login lookup request failed', {
                     login: normalizedLogin,
@@ -677,7 +763,8 @@
                 logEmployeeLookupDebug('Unable to resolve employee profile from lookup value', {
                     inputValue: normalizeEmployeeLookupValue(value),
                     empUIDCandidates: empUIDCandidates,
-                    loginCandidates: loginCandidates
+                    loginCandidates: loginCandidates,
+                    attemptedCandidateCount: empUIDCandidates.length + loginCandidates.length
                 });
             } else {
                 logEmployeeLookupInfo('Resolved employee profile from lookup value', {
@@ -734,6 +821,14 @@
                 cellContainerID: cellContainerID,
                 label: displayLabel,
                 resolvedEmpUID: employee.empUID
+            });
+
+            logEmployeeLookupInfo('Associated lookup value to empUID', {
+                cellContainerID: cellContainerID,
+                label: displayLabel,
+                lookupValue: normalizeEmployeeLookupValue(value),
+                resolvedEmpUID: employee.empUID,
+                resolvedUserName: employee.userName || null
             });
 
             renderEmployeeLink(cellContainerID, displayLabel, employee.empUID);
