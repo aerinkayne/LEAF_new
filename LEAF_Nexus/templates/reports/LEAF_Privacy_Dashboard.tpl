@@ -578,7 +578,7 @@
             return exactName || list[0];
         }
 
-        employeeProfileCache[cacheKey] = fetch('./api/employee/search/userName/' + encodeURIComponent(normalizedLogin), {credentials: 'same-origin'})
+        employeeProfileCache[cacheKey] = fetch('./api/?a=employee/search/userName/_' + encodeURIComponent(normalizedLogin), {credentials: 'same-origin'})
             .then(function(response) {
                 if (!response.ok) {
                     throw new Error('Employee search failed with status ' + response.status);
@@ -591,7 +591,7 @@
                     return pickBestMatch(data);
                 }
 
-                return fetch('./api/employee/search?q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
+                return fetch('./api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
                     .then(function(response) {
                         if (!response.ok) {
                             throw new Error('Employee fallback search failed with status ' + response.status);
