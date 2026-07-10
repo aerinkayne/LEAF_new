@@ -179,7 +179,7 @@ function importUser(serviceID = 0, selectedUserName = '') {
     } else {
         $.ajax({
             type: 'POST',
-            url: '<!--{$orgchartPath}-->/api/employee/import/_' + selectedUserName,
+            url: '<!--{$orgchartPath}-->/api/employee/import/_' + encodeURIComponent(selectedUserName),
             data: {CSRFToken: '<!--{$CSRFToken}-->'},
             success: function(res) {
                 if (!isNaN(res)) {

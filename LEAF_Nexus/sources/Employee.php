@@ -717,6 +717,8 @@ class Employee extends Data
      */
     public function importFromNational($userName)
     {
+        //$userName = rawurldecode($userName);
+
         $userName = htmlspecialchars_decode($userName,ENT_QUOTES);
         if ($userName == '')
         {
@@ -748,6 +750,7 @@ class Employee extends Data
 
         try
         {
+            var_dump($res);
             $empUID = $this->addNew($res[0]['firstName'], $res[0]['lastName'], $res[0]['middleName'], $res[0]['userName'], true);
 
             if (is_numeric($empUID))
@@ -1319,6 +1322,7 @@ class Employee extends Data
 
     public function search($input, $indicatorID = '')
     {
+        $input = rawurldecode($input);
         $input = html_entity_decode($input, ENT_QUOTES);
         if (strlen($input) > 3 && $this->limit != 'LIMIT 100')
         {

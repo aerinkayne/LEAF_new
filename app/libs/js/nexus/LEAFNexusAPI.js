@@ -108,7 +108,7 @@ var NexusEmployeeAPI = function (baseAPIURL) {
         
 
         getByEmailNational = function (parameters, emailAddress) {
-            let fetchURL = apiBaseURL + 'national/employee/search&q=' + emailAddress + '&noLimit=0';
+            let fetchURL = apiBaseURL + 'national/employee/search&q=' + encodeURIComponent(emailAddress) + '&noLimit=0';
 
             $.ajax({
                 method: 'GET',

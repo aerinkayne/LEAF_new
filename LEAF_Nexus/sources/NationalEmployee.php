@@ -351,6 +351,7 @@ class NationalEmployee extends NationalData
      */
     public function search(string $input, $indicatorID = '', bool $includeDisabled = false): array|bool
     {
+        $input = rawurldecode($input);
         $input = html_entity_decode($input, ENT_QUOTES);
         if (strlen($input) > 3 && $this->limit != 'LIMIT 100')
         {
