@@ -315,12 +315,6 @@
         }
 
         var profileUrl = buildEmployeeProfileUrl(empUID);
-        logEmployeeLookupInfo('Built employee profile URL', {
-            cellContainerID: cellContainerID,
-            label: String(label || 'N/A'),
-            empUID: empUID,
-            profileUrl: profileUrl
-        });
         cell.innerHTML = '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label || 'N/A') + '</a>';
     }
 
@@ -332,22 +326,6 @@
     }
 
     var employeeProfileCache = {};
-
-    function logEmployeeLookupDebug(message, details) {
-        try {
-            console.warn('[Privacy Dashboard][Employee Lookup] ' + message, details || {});
-        } catch (err) {
-            // Avoid impacting rendering if console is unavailable.
-        }
-    }
-
-    function logEmployeeLookupInfo(message, details) {
-        try {
-            console.info('[Privacy Dashboard][Employee Lookup] ' + message, details || {});
-        } catch (err) {
-            // Avoid impacting rendering if console is unavailable.
-        }
-    }
 
     function normalizeEmployeeLookupValue(value) {
         return String(value || '').trim();
@@ -516,23 +494,13 @@
     function getEmployeeProfileByEmpUID(empUID) {
         var normalizedEmpUID = Number(empUID || 0);
         if (!Number.isFinite(normalizedEmpUID) || normalizedEmpUID <= 0) {
-            logEmployeeLookupDebug('EmpUID candidate was not numeric', {
-                empUID: empUID
-            });
             return Promise.resolve(null);
         }
 
         var cacheKey = 'empUID:' + normalizedEmpUID;
         if (employeeProfileCache[cacheKey]) {
-            logEmployeeLookupInfo('EmpUID lookup cache hit', {
-                empUID: normalizedEmpUID
-            });
             return employeeProfileCache[cacheKey];
         }
-
-        logEmployeeLookupInfo('Starting EmpUID lookup request', {
-            empUID: normalizedEmpUID
-        });
 
         employeeProfileCache[cacheKey] = fetch('./api/employee/' + normalizedEmpUID, {credentials: 'same-origin'})
             .then(function(response) {
@@ -542,27 +510,9 @@
                 return response.json();
             })
             .then(function(data) {
-                var employee = data && data.employee && data.employee.empUID ? data.employee : null;
-                if (employee && employee.empUID) {
-                    logEmployeeLookupInfo('EmpUID lookup resolved employee', {
-                        empUID: normalizedEmpUID,
-                        resolvedEmpUID: employee.empUID,
-                        userName: employee.userName || null
-                    });
-                } else {
-                    logEmployeeLookupDebug('EmpUID lookup returned no employee payload', {
-                        empUID: normalizedEmpUID,
-                        responseData: data
-                    });
-                }
-
-                return employee;
+                return data && data.employee && data.employee.empUID ? data.employee : null;
             })
-            .catch(function(err) {
-                logEmployeeLookupDebug('EmpUID lookup request failed', {
-                    empUID: normalizedEmpUID,
-                    error: String(err && err.message ? err.message : err)
-                });
+            .catch(function() {
                 return null;
             });
 
@@ -583,11 +533,6 @@
         function pickBestMatch(results) {
             var list = normalizeEmployeeResults(results);
             if (list.length === 0) {
-                logEmployeeLookupDebug('Employee search returned no parsed rows', {
-                    login: normalizedLogin,
-                    rawType: typeof results,
-                    rawKeys: results && typeof results === 'object' ? Object.keys(results).slice(0, 10) : []
-                });
                 return null;
             }
 
@@ -605,10 +550,6 @@
                 return String(item && item.userName ? item.userName : '').trim().toLowerCase() === normalizedLogin.toLowerCase();
             });
             if (exactLogin) {
-                logEmployeeLookupInfo('Matched employee by exact username', {
-                    login: normalizedLogin,
-                    empUID: exactLogin.empUID || null
-                });
                 return exactLogin;
             }
 
@@ -623,10 +564,6 @@
             });
 
             if (exactName) {
-                logEmployeeLookupInfo('Matched employee by exact full name', {
-                    login: normalizedLogin,
-                    empUID: exactName.empUID || null
-                });
                 return exactName;
             }
 
@@ -635,39 +572,14 @@
             });
 
             if (firstWithUID) {
-                logEmployeeLookupInfo('Selected first employee result containing empUID', {
-                    login: normalizedLogin,
-                    empUID: firstWithUID.empUID || null
-                });
                 return firstWithUID;
             }
-
-            logEmployeeLookupDebug('Employee results returned without usable empUID', {
-                login: normalizedLogin,
-                resultCount: list.length,
-                sample: list[0] || null,
-                parsedRows: list.slice(0, 5).map(function(item) {
-                    return {
-                        empUID: item && item.empUID != null ? item.empUID : null,
-                        userName: item && item.userName != null ? item.userName : null,
-                        firstName: item && item.firstName != null ? item.firstName : null,
-                        lastName: item && item.lastName != null ? item.lastName : null
-                    };
-                })
-            });
 
             return list[0];
         }
 
         function fetchBySearchQuery() {
-            var requestUrl = './api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0';
-
-            logEmployeeLookupInfo('Executing employee search request', {
-                login: normalizedLogin,
-                requestUrl: requestUrl
-            });
-
-            return fetch(requestUrl, {credentials: 'same-origin'})
+            return fetch('./api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
                 .then(function(response) {
                     if (!response.ok) {
                         throw new Error('Employee fallback search failed with status ' + response.status);
@@ -675,24 +587,12 @@
                     return response.json();
                 })
                 .then(function(fallbackData) {
-                    var parsedRows = normalizeEmployeeResults(fallbackData);
-                    logEmployeeLookupInfo('Employee search response received', {
-                        login: normalizedLogin,
-                        requestUrl: requestUrl,
-                        parsedRowCount: parsedRows.length,
-                        sampleRow: parsedRows[0] || null
-                    });
-
                     return pickBestMatch(fallbackData);
                 });
         }
 
         employeeProfileCache[cacheKey] = fetchBySearchQuery()
-            .catch(function(err) {
-                logEmployeeLookupDebug('Login lookup request failed', {
-                    login: normalizedLogin,
-                    error: String(err && err.message ? err.message : err)
-                });
+            .catch(function() {
                 return null;
             });
 
@@ -702,9 +602,6 @@
     function resolveEmployeeProfile(value) {
         var candidates = buildEmployeeLookupCandidates(value);
         if (candidates.length === 0) {
-            logEmployeeLookupDebug('No lookup candidates generated from value', {
-                inputValue: normalizeEmployeeLookupValue(value)
-            });
             return Promise.resolve(null);
         }
 
@@ -715,29 +612,12 @@
             return !/^#?\d+$/.test(candidate);
         });
 
-        if (empUIDCandidates.length === 0) {
-            logEmployeeLookupDebug('No numeric empUID candidates found, trying login/name candidates', {
-                inputValue: normalizeEmployeeLookupValue(value),
-                candidates: loginCandidates
-            });
-        } else {
-            logEmployeeLookupInfo('Attempting employee resolution from empUID candidates', {
-                inputValue: normalizeEmployeeLookupValue(value),
-                candidates: empUIDCandidates
-            });
-        }
-
         var chain = Promise.resolve(null);
         empUIDCandidates.forEach(function(candidate) {
             chain = chain.then(function(found) {
                 if (found && found.empUID) {
                     return found;
                 }
-
-                logEmployeeLookupInfo('Trying empUID candidate', {
-                    candidate: candidate,
-                    inputValue: normalizeEmployeeLookupValue(value)
-                });
 
                 return getEmployeeProfileByEmpUID(candidate.replace(/^#/, ''));
             });
@@ -749,33 +629,11 @@
                     return found;
                 }
 
-                logEmployeeLookupInfo('Trying login/name candidate', {
-                    candidate: candidate,
-                    inputValue: normalizeEmployeeLookupValue(value)
-                });
-
                 return getEmployeeProfileByLogin(candidate);
             });
         });
 
-        return chain.then(function(found) {
-            if (!found || !found.empUID) {
-                logEmployeeLookupDebug('Unable to resolve employee profile from lookup value', {
-                    inputValue: normalizeEmployeeLookupValue(value),
-                    empUIDCandidates: empUIDCandidates,
-                    loginCandidates: loginCandidates,
-                    attemptedCandidateCount: empUIDCandidates.length + loginCandidates.length
-                });
-            } else {
-                logEmployeeLookupInfo('Resolved employee profile from lookup value', {
-                    inputValue: normalizeEmployeeLookupValue(value),
-                    resolvedEmpUID: found.empUID,
-                    resolvedUserName: found.userName || null
-                });
-            }
-
-            return found;
-        });
+        return chain;
     }
 
     function renderEmployeeProfileCell(cellContainerID, label, value) {
@@ -785,20 +643,17 @@
         }
 
         var displayLabel = String(label || 'N/A');
+        var normalizedLabel = normalizeEmployeeLookupValue(displayLabel).toLowerCase();
+        var normalizedValue = normalizeEmployeeLookupValue(value).toLowerCase();
         cell.textContent = displayLabel;
 
-        logEmployeeLookupInfo('Rendering employee profile cell', {
-            cellContainerID: cellContainerID,
-            label: displayLabel,
-            lookupValue: normalizeEmployeeLookupValue(value)
-        });
+        // Never render profile links for explicit N/A values.
+        if (normalizedLabel === 'n/a' || normalizedValue === 'n/a') {
+            return;
+        }
 
         resolveEmployeeProfile(value).then(function(employee) {
             if ((!employee || !employee.empUID) && normalizeEmployeeLookupValue(label) !== normalizeEmployeeLookupValue(value)) {
-                logEmployeeLookupInfo('Primary lookup failed, retrying with label value', {
-                    cellContainerID: cellContainerID,
-                    label: normalizeEmployeeLookupValue(label)
-                });
                 return resolveEmployeeProfile(label);
             }
 
@@ -806,30 +661,10 @@
         }).then(function(employee) {
             if (!employee || !employee.empUID) {
                 if (displayLabel !== 'N/A') {
-                    cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(No UID)</span>';
+                    cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
                 }
-
-                logEmployeeLookupDebug('Leaving plain text label (no profile resolved)', {
-                    cellContainerID: cellContainerID,
-                    label: displayLabel,
-                    lookupValue: normalizeEmployeeLookupValue(value)
-                });
                 return;
             }
-
-            logEmployeeLookupInfo('Rendering employee profile link', {
-                cellContainerID: cellContainerID,
-                label: displayLabel,
-                resolvedEmpUID: employee.empUID
-            });
-
-            logEmployeeLookupInfo('Associated lookup value to empUID', {
-                cellContainerID: cellContainerID,
-                label: displayLabel,
-                lookupValue: normalizeEmployeeLookupValue(value),
-                resolvedEmpUID: employee.empUID,
-                resolvedUserName: employee.userName || null
-            });
 
             renderEmployeeLink(cellContainerID, displayLabel, employee.empUID);
         });
