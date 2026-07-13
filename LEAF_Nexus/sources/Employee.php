@@ -717,7 +717,7 @@ class Employee extends Data
      */
     public function importFromNational($userName)
     {
-        //$userName = rawurldecode($userName);
+        $userName = rawurldecode($userName);
 
         $userName = htmlspecialchars_decode($userName,ENT_QUOTES);
         if ($userName == '')
