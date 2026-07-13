@@ -750,7 +750,6 @@ class Employee extends Data
 
         try
         {
-            var_dump($res);
             $empUID = $this->addNew($res[0]['firstName'], $res[0]['lastName'], $res[0]['middleName'], $res[0]['userName'], true);
 
             if (is_numeric($empUID))
