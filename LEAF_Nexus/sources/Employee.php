@@ -1416,6 +1416,15 @@ class Employee extends Data
                 $searchResult = $this->lookupLogin($input);
 
                 break;
+            //explicit search for disabled accounts
+            case substr(strtolower($input), 0, 18) === 'username.disabled:':
+                if ($this->debug)
+                {
+                    $this->log[] = 'Format Detected: Loginname (disabled)';
+                }
+                $input = str_replace('username.disabled:', '', strtolower($input));
+                $searchResult = $this->lookupLogin($input, true);
+                break;
             // Format: Email
             case ($idx = strpos($input, '@')) > 0:
                 if ($this->debug)
@@ -1431,15 +1440,7 @@ class Employee extends Data
                 }
 
                 break;
-            //explicit search for disabled accounts
-            case substr(strtolower($input), 0, 18) === 'username.disabled:':
-                if ($this->debug)
-                {
-                    $this->log[] = 'Format Detected: Loginname (disabled)';
-                }
-                $input = str_replace('username.disabled:', '', strtolower($input));
-                $searchResult = $this->lookupLogin($input, true);
-                break;
+            
             // Format: ID number
             case (substr($input, 0, 1) == '#') && is_numeric(substr($input, 1)):
                 $searchResult = $this->lookupEmpUID(substr($input, 1));
