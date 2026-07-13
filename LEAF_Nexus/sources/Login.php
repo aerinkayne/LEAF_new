@@ -314,16 +314,12 @@ class Login
     }
 
     /**
-        * Privacy access for Nexus: system admins (groupID 1) or privacy officer group members (groupID 4).
+        * Privacy access for Nexus: privacy officer group members only (groupID 4).
      */
     public function isPrivacyOfficer($empUID = null)
     {
         $membership = $this->getMembership($empUID);
-        if (isset($membership['groupID'][1]) || isset($membership['groupID'][4]))
-        {
-            return true;
-        }
-        return false;
+        return isset($membership['groupID'][4]);
     }
 
     /**

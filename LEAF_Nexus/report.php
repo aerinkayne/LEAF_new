@@ -57,9 +57,9 @@ switch ($action) {
         $t_form->right_delimiter = '}-->';
 
         $memberships = $oc_login->getMembership();
-        $isAdmin = isset($memberships['groupID'][1]);
+        $isPrivacyOfficer = isset($memberships['groupID'][4]);
 
-        if ($oc_login->isPrivacyOfficer() || $isAdmin)
+        if ($isPrivacyOfficer)
         {
             $facilityRootDirectory = strpos(LEAF_NEXUS_URL, HTTP_HOST) !== false
                 ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/'))
@@ -75,7 +75,7 @@ switch ($action) {
         }
         else
         {
-            $main->assign('body', 'You require Privacy Officer or System Administrator access to view this section.');
+            $main->assign('body', 'You require Privacy Officer access to view this section.');
         }
 
         $tabText = 'Privacy Dashboard';

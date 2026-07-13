@@ -31,6 +31,12 @@
         word-break: break-word;
     }
 
+    #privacy-unverified-sites-table tbody td:nth-child(2),
+    #privacy-pending-sites-table tbody td:nth-child(5),
+    #privacy-certified-sites-table tbody td:nth-child(4) {
+        text-align: left;
+    }
+
     #privacy-dashboard-results table.leaf_grid tbody tr:nth-child(even) td {
         background-color: #fcfcfc;
     }
@@ -38,6 +44,12 @@
     #privacy-dashboard-results table.leaf_grid a {
         font-weight: bold;
         word-break: break-word;
+    }
+
+    #privacy-unverified-sites-grid,
+    #privacy-pending-sites-grid,
+    #privacy-certified-sites-grid {
+        padding: 0 16px;
     }
 
     .privacy-no-uid {
@@ -52,45 +64,82 @@
         font-weight: bold;
     }
 
-    /* Pending table: 5 columns */
+    /* Unverified table: 4 columns */
+    #privacy-unverified-sites-table th:nth-child(3),
+    #privacy-unverified-sites-table td:nth-child(3) {
+        width: 10%;
+    }
+    #privacy-unverified-sites-table th:nth-child(2),
+    #privacy-unverified-sites-table td:nth-child(2) {
+        width: 30%;
+    }
+
+    /* Pending table: 9 columns */
     #privacy-pending-sites-table th:nth-child(1),
     #privacy-pending-sites-table td:nth-child(1) {
-        width: 18%;
+        width: 10%;
     }
     #privacy-pending-sites-table th:nth-child(2),
     #privacy-pending-sites-table td:nth-child(2) {
-        width: 28%;
+        width: 14%;
     }
     #privacy-pending-sites-table th:nth-child(3),
     #privacy-pending-sites-table td:nth-child(3) {
-        width: 20%;
+        width: 8%;
     }
     #privacy-pending-sites-table th:nth-child(4),
     #privacy-pending-sites-table td:nth-child(4) {
-        width: 20%;
+        width: 11%;
     }
     #privacy-pending-sites-table th:nth-child(5),
     #privacy-pending-sites-table td:nth-child(5) {
-        width: 14%;
-        text-align: center;
+        width: 18%;
+    }
+    #privacy-pending-sites-table th:nth-child(6),
+    #privacy-pending-sites-table td:nth-child(6) {
+        width: 7%;
+    }
+    #privacy-pending-sites-table th:nth-child(7),
+    #privacy-pending-sites-table td:nth-child(7) {
+        width: 12%;
+    }
+    #privacy-pending-sites-table th:nth-child(8),
+    #privacy-pending-sites-table td:nth-child(8) {
+        width: 12%;
+    }
+    #privacy-pending-sites-table th:nth-child(9),
+    #privacy-pending-sites-table td:nth-child(9) {
+        width: 8%;
     }
 
-    /* Certified table: 4 columns */
+    /* Certified table: 7 columns */
     #privacy-certified-sites-table th:nth-child(1),
     #privacy-certified-sites-table td:nth-child(1) {
-        width: 22%;
+        width: 12%;
     }
     #privacy-certified-sites-table th:nth-child(2),
     #privacy-certified-sites-table td:nth-child(2) {
-        width: 30%;
+        width: 16%;
     }
     #privacy-certified-sites-table th:nth-child(3),
     #privacy-certified-sites-table td:nth-child(3) {
-        width: 24%;
+        width: 14%;
     }
     #privacy-certified-sites-table th:nth-child(4),
     #privacy-certified-sites-table td:nth-child(4) {
         width: 24%;
+    }
+    #privacy-certified-sites-table th:nth-child(5),
+    #privacy-certified-sites-table td:nth-child(5) {
+        width: 8%;
+    }
+    #privacy-certified-sites-table th:nth-child(6),
+    #privacy-certified-sites-table td:nth-child(6) {
+        width: 13%;
+    }
+    #privacy-certified-sites-table th:nth-child(7),
+    #privacy-certified-sites-table td:nth-child(7) {
+        width: 13%;
     }
 
     #pageloadIndicator {
@@ -759,6 +808,14 @@
                     }
                 },
                 {
+                    name: 'Site Name',
+                    indicatorID: 'site_name',
+                    callback: function(data) {
+                        var row = pendingSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.site_name || 'N/A');
+                    }
+                },
+                {
                     name: 'Site URL',
                     indicatorID: 'site_url',
                     callback: function(data) {
@@ -840,6 +897,14 @@
                     callback: function(data) {
                         var row = certifiedSitesGrid.getDataByIndex(data.index);
                         setCellText(data.cellContainerID, row.dateApprovedDisplay || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site Name',
+                    indicatorID: 'site_name',
+                    callback: function(data) {
+                        var row = certifiedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.site_name || 'N/A');
                     }
                 },
                 {
@@ -1471,6 +1536,7 @@
 
             row.pending_records.forEach(function(pendingRecord) {
                 pendingRows.push({
+                    site_name: pendingRecord.site_name || row.site_name || 'N/A',
                     site_path: pendingRecord.site_path || row.site_path || '',
                     is_test_site: pendingRecord.is_test_site === true,
                     primary_admin: pendingRecord.primary_admin || row.primary_admin || 'N/A',
@@ -1492,6 +1558,7 @@
 
             row.certified_records.forEach(function(certifiedRecord) {
                 certifiedRows.push({
+                    site_name: certifiedRecord.site_name || row.site_name || 'N/A',
                     site_path: row.site_path || '',
                     is_test_site: row.is_test_site === true,
                     primary_admin: certifiedRecord.primary_admin || row.primary_admin || 'N/A',
@@ -1523,6 +1590,7 @@
                 dateSubmittedSort: Number(row.dateSubmitted || 0),
                 dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'Not yet submitted',
                 cert_type: row.cert_type || 'Initial',
+                site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
                 primary_admin: row.primary_admin || 'N/A',
@@ -1543,6 +1611,7 @@
                 site_path: row.site_path || '',
                 dateApprovedSort: Number(row.dateApproved || 0),
                 dateApprovedDisplay: row.dateApproved ? formatUnixTimestamp(row.dateApproved) : 'N/A',
+                site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
                 primary_admin: row.primary_admin || 'N/A',
