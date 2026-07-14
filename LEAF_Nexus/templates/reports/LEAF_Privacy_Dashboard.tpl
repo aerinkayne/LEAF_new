@@ -33,7 +33,8 @@
 
     #privacy-unverified-sites-table tbody td:nth-child(2),
     #privacy-pending-sites-table tbody td:nth-child(5),
-    #privacy-certified-sites-table tbody td:nth-child(4) {
+    #privacy-certified-sites-table tbody td:nth-child(4),
+    #privacy-unsubmitted-sites-table tbody td:nth-child(4) {
         text-align: left;
     }
 
@@ -48,7 +49,8 @@
 
     #privacy-unverified-sites-grid,
     #privacy-pending-sites-grid,
-    #privacy-certified-sites-grid {
+    #privacy-certified-sites-grid,
+    #privacy-unsubmitted-sites-grid {
         padding: 0 16px;
     }
 
@@ -142,6 +144,40 @@
         width: 13%;
     }
 
+    /* Not submitted table: 8 columns */
+    #privacy-unsubmitted-sites-table th:nth-child(1),
+    #privacy-unsubmitted-sites-table td:nth-child(1) {
+        width: 10%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(2),
+    #privacy-unsubmitted-sites-table td:nth-child(2) {
+        width: 10%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(3),
+    #privacy-unsubmitted-sites-table td:nth-child(3) {
+        width: 12%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(4),
+    #privacy-unsubmitted-sites-table td:nth-child(4) {
+        width: 25%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(5),
+    #privacy-unsubmitted-sites-table td:nth-child(5) {
+        width: 7%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(6),
+    #privacy-unsubmitted-sites-table td:nth-child(6) {
+        width: 14%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(7),
+    #privacy-unsubmitted-sites-table td:nth-child(7) {
+        width: 14%;
+    }
+    #privacy-unsubmitted-sites-table th:nth-child(8),
+    #privacy-unsubmitted-sites-table td:nth-child(8) {
+        width: 8%;
+    }
+
     #pageloadIndicator {
         visibility: hidden;
         display: none;
@@ -150,6 +186,14 @@
 
     #privacy-dashboard-results.is-loading {
         opacity: 0.55;
+    }
+
+    .privacy-table-section {
+        margin-bottom: 18px;
+    }
+
+    .privacy-table-section:last-child {
+        margin-bottom: 0;
     }
 </style>
 
@@ -165,26 +209,35 @@
 
     <div id="privacy-dashboard-results">
 
-    <h3 id="privacy-unverified-sites-title">Uncertified Sites with Sensitive Data Fields</h3>
-    <div id="privacy-unverified-sites-grid"></div>
-    <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
+    <div id="privacy-unverified-section" class="privacy-table-section">
+        <h3 id="privacy-unverified-sites-title">Uncertified Sites with Sensitive Data Fields</h3>
+        <div id="privacy-unverified-sites-grid"></div>
+        <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
+    </div>
 
-    <br />
+    <div id="privacy-pending-section" class="privacy-table-section">
+        <h3 id="privacy-pending-sites-title">Pending Certification</h3>
+        <div id="privacy-pending-sites-grid"></div>
+        <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
+    </div>
 
-    <h3>Pending Certification</h3>
-    <div id="privacy-pending-sites-grid"></div>
-    <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
+    <div id="privacy-certified-section" class="privacy-table-section">
+        <h3 id="privacy-certified-sites-title">Certified Sites</h3>
+        <div id="privacy-certified-sites-grid"></div>
+        <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
+    </div>
 
-    <br />
-
-    <h3>Certified Sites</h3>
-    <div id="privacy-certified-sites-grid"></div>
-    <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
+    <div id="privacy-unsubmitted-section" class="privacy-table-section">
+        <h3 id="privacy-unsubmitted-sites-title">Draft Certification Requests</h3>
+        <div id="privacy-unsubmitted-sites-grid"></div>
+        <div id="privacy-unsubmitted-sites-empty" style="display: none; margin-top: 8px;">No created requests waiting for submission.</div>
+    </div>
     </div>
 </div> <!-- close main content -->
 
 <script src="/app/libs/js/LEAF/formQuery.js"></script>
 <script src="/app/libs/js/LEAF/formGrid.js"></script>
+<script src="/app/libs/js/LEAF/intervalQueue.js"></script>
 <script>
     /**
      * Pulls site rows from the Launchpad report-builder source.
@@ -329,6 +382,7 @@
     var unverifiedSitesGrid = null;
     var pendingSitesGrid = null;
     var certifiedSitesGrid = null;
+    var unsubmittedSitesGrid = null;
 
     function setCellText(cellContainerID, value) {
         var cell = document.getElementById(cellContainerID);
@@ -367,356 +421,154 @@
         cell.innerHTML = '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label || 'N/A') + '</a>';
     }
 
-    function toggleEmptyMessage(id, shouldShow) {
+    function toggleSectionVisibility(id, shouldShow) {
         var element = document.getElementById(id);
         if (element) {
-            element.style.display = shouldShow ? 'block' : 'none';
+            element.style.display = shouldShow ? '' : 'none';
         }
     }
 
-    var employeeProfileCache = {};
+    function extractEmpUIDFromLookup(value) {
+        if (value == null) {
+            return {
+                empUID: null,
+                source: 'nullish',
+                reason: 'Lookup value is null or undefined'
+            };
+        }
 
-    function normalizeEmployeeLookupValue(value) {
-        return String(value || '').trim();
-    }
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+            return {
+                empUID: String(Math.trunc(value)),
+                source: 'number',
+                reason: null
+            };
+        }
 
-    function extractEmployeeLookupHints(value) {
-        var normalized = normalizeEmployeeLookupValue(value);
+        if (typeof value === 'object' && value.empUID != null) {
+            var objectEmpUID = Number(value.empUID);
+            if (Number.isFinite(objectEmpUID) && objectEmpUID > 0) {
+                return {
+                    empUID: String(Math.trunc(objectEmpUID)),
+                    source: 'object.empUID',
+                    reason: null
+                };
+            }
+        }
+
+        var normalized = String(value).trim();
         if (!normalized) {
-            return [];
+            return {
+                empUID: null,
+                source: 'empty-string',
+                reason: 'Lookup value is empty after trimming'
+            };
         }
 
-        var hints = [];
-
-        function pushHint(candidate) {
-            var normalizedCandidate = normalizeEmployeeLookupValue(candidate);
-            if (!normalizedCandidate) {
-                return;
-            }
-            hints.push(normalizedCandidate);
+        if (/^#?\d+$/.test(normalized)) {
+            return {
+                empUID: normalized.replace(/^#/, ''),
+                source: 'numeric-string',
+                reason: null
+            };
         }
 
-        // Pull tokens from common wrappers like "John Doe (vhaabc)" or "John Doe [vhaabc]".
-        normalized.replace(/[\[(]([^\])]+)[\])]/g, function(match, innerValue) {
-            pushHint(innerValue);
-            return match;
-        });
-
-        // Pull usernames/emails embedded in freeform strings.
-        var tokenMatches = normalized.match(/[A-Za-z]+\\[A-Za-z0-9._-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:vha|vaco|vba|cem|oit|vtr)[A-Za-z0-9._-]+/gi) || [];
-        tokenMatches.forEach(function(token) {
-            pushHint(token);
-        });
-
-        return hints;
-    }
-
-    function normalizeEmployeeResults(data) {
-        if (Array.isArray(data)) {
-            return data;
-        }
-
-        if (data && Array.isArray(data.results)) {
-            return data.results;
-        }
-
-        if (data && Array.isArray(data.data)) {
-            return data.data;
-        }
-
-        if (data && data.employee && typeof data.employee === 'object') {
-            return [data.employee];
-        }
-
-        if (data && typeof data === 'object') {
-            var values = Object.values(data).filter(function(item) {
-                return item && typeof item === 'object';
-            });
-
-            var looksLikeEmployeeRows = values.some(function(item) {
-                return item.empUID != null
-                    || item.userName != null
-                    || item.firstName != null
-                    || item.lastName != null;
-            });
-
-            if (looksLikeEmployeeRows) {
-                return values;
-            }
-        }
-
-        return [];
-    }
-
-    function buildEmployeeLookupCandidates(value) {
-        var normalized = normalizeEmployeeLookupValue(value);
-        if (!normalized) {
-            return [];
-        }
-
-        var candidates = [normalized];
-
-        extractEmployeeLookupHints(normalized).forEach(function(hint) {
-            candidates.push(hint);
-        });
-
-        // Strip common label decorations like "John Doe (Primary Admin)".
-        var withoutParens = normalized.replace(/\s*\([^)]*\)\s*$/, '').trim();
-        if (withoutParens && withoutParens !== normalized) {
-            candidates.push(withoutParens);
-        }
-
-        // Handle domain-qualified usernames like "VA\\jdoe".
-        if (normalized.indexOf('\\') !== -1) {
-            var slashParts = normalized.split('\\');
-            var rightMost = slashParts[slashParts.length - 1].trim();
-            if (rightMost) {
-                candidates.push(rightMost);
-            }
-        }
-
-        // Handle "Last, First" display names.
-        if (normalized.indexOf(',') !== -1) {
-            var pieces = normalized.split(',');
-            if (pieces.length >= 2) {
-                var last = pieces[0].trim();
-                var first = pieces.slice(1).join(' ').trim();
-                var firstLast = (first + ' ' + last).trim();
-                if (firstLast) {
-                    candidates.push(firstLast);
-                }
-            }
-        }
-
-        // If email is provided, also try the local-part as a login.
-        if (normalized.indexOf('@') !== -1) {
-            var emailLocalPart = normalized.split('@')[0].trim();
-            if (emailLocalPart) {
-                candidates.push(emailLocalPart);
-            }
-        }
-
-        // Handle "Name <email@example.com>".
-        var angleBracketEmail = normalized.match(/<([^>]+)>/);
-        if (angleBracketEmail && angleBracketEmail[1]) {
-            candidates.push(angleBracketEmail[1]);
-        }
-
-        // Try JSON-style metadata strings if present.
         if (/^[\[{]/.test(normalized)) {
             try {
-                var parsedValue = JSON.parse(normalized);
-                if (parsedValue && typeof parsedValue === 'object') {
-                    candidates.push(parsedValue.empUID || '');
-                    candidates.push(parsedValue.userName || '');
-                    candidates.push(parsedValue.email || '');
-                    var parsedName = String((parsedValue.firstName || '') + ' ' + (parsedValue.lastName || '')).trim();
-                    if (parsedName) {
-                        candidates.push(parsedName);
+                var parsed = JSON.parse(normalized);
+                if (parsed && parsed.empUID != null) {
+                    var parsedEmpUID = Number(parsed.empUID);
+                    if (Number.isFinite(parsedEmpUID) && parsedEmpUID > 0) {
+                        return {
+                            empUID: String(Math.trunc(parsedEmpUID)),
+                            source: 'json.empUID',
+                            reason: null
+                        };
                     }
                 }
+
+                return {
+                    empUID: null,
+                    source: 'json-without-valid-empuid',
+                    reason: 'JSON parsed but empUID missing or invalid'
+                };
             } catch (err) {
-                // Ignore non-JSON strings.
+                return {
+                    empUID: null,
+                    source: 'malformed-json',
+                    reason: 'Lookup value looks like JSON but failed to parse'
+                };
             }
         }
 
-        var deduped = [];
-        var seen = {};
-        candidates.forEach(function(item) {
-            var key = String(item || '').trim();
-            if (!key) {
-                return;
-            }
-
-            var lowered = key.toLowerCase();
-            if (seen[lowered]) {
-                return;
-            }
-
-            seen[lowered] = true;
-            deduped.push(key);
-        });
-
-        return deduped;
+        return {
+            empUID: null,
+            source: 'unsupported-format',
+            reason: 'Lookup value does not contain an immediate empUID'
+        };
     }
 
-    function getEmployeeProfileByEmpUID(empUID) {
-        var normalizedEmpUID = Number(empUID || 0);
-        if (!Number.isFinite(normalizedEmpUID) || normalizedEmpUID <= 0) {
-            return Promise.resolve(null);
-        }
-
-        var cacheKey = 'empUID:' + normalizedEmpUID;
-        if (employeeProfileCache[cacheKey]) {
-            return employeeProfileCache[cacheKey];
-        }
-
-        employeeProfileCache[cacheKey] = fetch('./api/employee/' + normalizedEmpUID, {credentials: 'same-origin'})
-            .then(function(response) {
-                if (!response.ok) {
-                    throw new Error('Employee lookup failed with status ' + response.status);
-                }
-                return response.json();
-            })
-            .then(function(data) {
-                return data && data.employee && data.employee.empUID ? data.employee : null;
-            })
-            .catch(function() {
-                return null;
-            });
-
-        return employeeProfileCache[cacheKey];
-    }
-
-    function getEmployeeProfileByLogin(login) {
-        var normalizedLogin = normalizeEmployeeLookupValue(login);
-        if (!normalizedLogin) {
-            return Promise.resolve(null);
-        }
-
-        var cacheKey = 'login:' + normalizedLogin.toLowerCase();
-        if (employeeProfileCache[cacheKey]) {
-            return employeeProfileCache[cacheKey];
-        }
-
-        function pickBestMatch(results) {
-            var list = normalizeEmployeeResults(results);
-            if (list.length === 0) {
-                return null;
-            }
-
-            function normalizeName(text) {
-                return String(text || '')
-                    .trim()
-                    .toLowerCase()
-                    .replace(/\s+/g, ' ')
-                    .replace(/[^a-z0-9 ]+/g, '');
-            }
-
-            var normalizedLookup = normalizeName(normalizedLogin);
-
-            var exactLogin = list.find(function(item) {
-                return String(item && item.userName ? item.userName : '').trim().toLowerCase() === normalizedLogin.toLowerCase();
-            });
-            if (exactLogin) {
-                return exactLogin;
-            }
-
-            var exactName = list.find(function(item) {
-                var fullName = normalizeName((item && item.firstName ? item.firstName : '') + ' ' + (item && item.lastName ? item.lastName : ''));
-                if (fullName === normalizedLookup) {
-                    return true;
-                }
-
-                var reverseName = normalizeName((item && item.lastName ? item.lastName : '') + ' ' + (item && item.firstName ? item.firstName : ''));
-                return reverseName === normalizedLookup;
-            });
-
-            if (exactName) {
-                return exactName;
-            }
-
-            var firstWithUID = list.find(function(item) {
-                return Number(item && item.empUID ? item.empUID : 0) > 0;
-            });
-
-            if (firstWithUID) {
-                return firstWithUID;
-            }
-
-            return list[0];
-        }
-
-        function fetchBySearchQuery() {
-            return fetch('./api/?a=employee/search&q=' + encodeURIComponent(normalizedLogin) + '&indicatorID=&noLimit=0', {credentials: 'same-origin'})
-                .then(function(response) {
-                    if (!response.ok) {
-                        throw new Error('Employee fallback search failed with status ' + response.status);
-                    }
-                    return response.json();
-                })
-                .then(function(fallbackData) {
-                    return pickBestMatch(fallbackData);
-                });
-        }
-
-        employeeProfileCache[cacheKey] = fetchBySearchQuery()
-            .catch(function() {
-                return null;
-            });
-
-        return employeeProfileCache[cacheKey];
-    }
-
-    function resolveEmployeeProfile(value) {
-        var candidates = buildEmployeeLookupCandidates(value);
-        if (candidates.length === 0) {
-            return Promise.resolve(null);
-        }
-
-        var empUIDCandidates = candidates.filter(function(candidate) {
-            return /^#?\d+$/.test(candidate);
-        });
-        var loginCandidates = candidates.filter(function(candidate) {
-            return !/^#?\d+$/.test(candidate);
-        });
-
-        var chain = Promise.resolve(null);
-        empUIDCandidates.forEach(function(candidate) {
-            chain = chain.then(function(found) {
-                if (found && found.empUID) {
-                    return found;
-                }
-
-                return getEmployeeProfileByEmpUID(candidate.replace(/^#/, ''));
-            });
-        });
-
-        loginCandidates.forEach(function(candidate) {
-            chain = chain.then(function(found) {
-                if (found && found.empUID) {
-                    return found;
-                }
-
-                return getEmployeeProfileByLogin(candidate);
-            });
-        });
-
-        return chain;
-    }
-
-    function renderEmployeeProfileCell(cellContainerID, label, value) {
+    function renderEmployeeProfileCell(cellContainerID, label, value, context) {
         var cell = document.getElementById(cellContainerID);
         if (!cell) {
             return;
         }
 
         var displayLabel = String(label || 'N/A');
-        var normalizedLabel = normalizeEmployeeLookupValue(displayLabel).toLowerCase();
-        var normalizedValue = normalizeEmployeeLookupValue(value).toLowerCase();
+        var normalizedLabel = displayLabel.trim().toLowerCase();
+        var normalizedValue = String(value || '').trim().toLowerCase();
+        var debugContext = {
+            table: context && context.table ? context.table : 'unknown',
+            role: context && context.role ? context.role : 'unknown',
+            site_name: context && context.site_name ? context.site_name : 'N/A',
+            site_path: context && context.site_path ? context.site_path : 'N/A',
+            record_id: context && context.record_id ? context.record_id : 'N/A',
+            display_label: displayLabel,
+            lookup_value: value
+        };
+
         cell.textContent = displayLabel;
 
         // Never render profile links for explicit N/A values.
         if (normalizedLabel === 'n/a' || normalizedValue === 'n/a') {
+            console.debug('[PrivacyDashboard][EmployeeLink][SKIP_NA]', debugContext);
             return;
         }
 
-        resolveEmployeeProfile(value).then(function(employee) {
-            if ((!employee || !employee.empUID) && normalizeEmployeeLookupValue(label) !== normalizeEmployeeLookupValue(value)) {
-                return resolveEmployeeProfile(label);
-            }
+        var empUIDResult = extractEmpUIDFromLookup(value);
+        if (!empUIDResult.empUID) {
+            console.warn('[PrivacyDashboard][EmployeeLink][MISSING_EMPU_ID]', {
+                table: debugContext.table,
+                role: debugContext.role,
+                site_name: debugContext.site_name,
+                site_path: debugContext.site_path,
+                record_id: debugContext.record_id,
+                display_label: debugContext.display_label,
+                lookup_value: debugContext.lookup_value,
+                source: empUIDResult.source,
+                reason: empUIDResult.reason
+            });
 
-            return employee;
-        }).then(function(employee) {
-            if (!employee || !employee.empUID) {
-                if (displayLabel !== 'N/A') {
-                    cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
-                }
-                return;
+            if (displayLabel !== 'N/A') {
+                cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
             }
+            return;
+        }
 
-            renderEmployeeLink(cellContainerID, displayLabel, employee.empUID);
+        console.debug('[PrivacyDashboard][EmployeeLink][FOUND_EMPU_ID]', {
+            table: debugContext.table,
+            role: debugContext.role,
+            site_name: debugContext.site_name,
+            site_path: debugContext.site_path,
+            record_id: debugContext.record_id,
+            display_label: debugContext.display_label,
+            lookup_value: debugContext.lookup_value,
+            empUID: empUIDResult.empUID,
+            source: empUIDResult.source,
+            profile_url: buildEmployeeProfileUrl(empUIDResult.empUID)
         });
+
+        renderEmployeeLink(cellContainerID, displayLabel, empUIDResult.empUID);
     }
 
     function initPrivacyGrids() {
@@ -765,7 +617,13 @@
                     indicatorID: 'primary_admin',
                     callback: function(data) {
                         var row = unverifiedSitesGrid.getDataByIndex(data.index);
-                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin, {
+                            table: 'unverified',
+                            role: 'primary_admin',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
                     }
                 }
             ]);
@@ -796,7 +654,7 @@
                     indicatorID: 'dateSubmittedSort',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        setCellText(data.cellContainerID, row.dateSubmittedDisplay || 'No certification request created yet');
+                        setCellText(data.cellContainerID, row.dateSubmittedDisplay || 'N/A');
                     }
                 },
                 {
@@ -842,7 +700,13 @@
                     indicatorID: 'primary_admin',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin, {
+                            table: 'pending',
+                            role: 'primary_admin',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
                     }
                 },
                 {
@@ -850,7 +714,13 @@
                     indicatorID: 'privacy_officer',
                     callback: function(data) {
                         var row = pendingSitesGrid.getDataByIndex(data.index);
-                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer);
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer, {
+                            table: 'pending',
+                            role: 'privacy_officer',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
                     }
                 },
                 {
@@ -934,7 +804,13 @@
                     indicatorID: 'primary_admin',
                     callback: function(data) {
                         var row = certifiedSitesGrid.getDataByIndex(data.index);
-                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin, {
+                            table: 'certified',
+                            role: 'primary_admin',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
                     }
                 },
                 {
@@ -942,7 +818,117 @@
                     indicatorID: 'privacy_officer',
                     callback: function(data) {
                         var row = certifiedSitesGrid.getDataByIndex(data.index);
-                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer);
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer, {
+                            table: 'certified',
+                            role: 'privacy_officer',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
+                    }
+                }
+            ]);
+        }
+
+        if (!unsubmittedSitesGrid) {
+            unsubmittedSitesGrid = new LeafFormGrid('privacy-unsubmitted-sites-grid', {readOnly: true});
+            unsubmittedSitesGrid.hideIndex();
+            unsubmittedSitesGrid.disableVirtualHeader();
+            unsubmittedSitesGrid.setHeaders([
+                {
+                    name: 'Record ID',
+                    indicatorID: 'leaf_secure_record_id',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        if (!row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                        );
+                    }
+                },
+                {
+                    name: 'Cert Type',
+                    indicatorID: 'cert_type',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.cert_type || 'Initial');
+                    }
+                },
+                {
+                    name: 'Site Name',
+                    indicatorID: 'site_name',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.site_name || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site URL',
+                    indicatorID: 'site_url',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        if (!row.site_url) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+                        setCellHtml(data.cellContainerID,
+                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                        );
+                    }
+                },
+                {
+                    name: 'Test Site',
+                    indicatorID: 'is_test_site',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.is_test_site || 'No');
+                    }
+                },
+                {
+                    name: 'Primary Admin',
+                    indicatorID: 'primary_admin',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin, {
+                            table: 'draft',
+                            role: 'primary_admin',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
+                    }
+                },
+                {
+                    name: 'Privacy Officer',
+                    indicatorID: 'privacy_officer',
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer, {
+                            table: 'draft',
+                            role: 'privacy_officer',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
+                    }
+                },
+                {
+                    name: 'Take Action',
+                    indicatorID: 'take_action',
+                    sortable: false,
+                    callback: function(data) {
+                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
+                        if (!row.take_action || !row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>'
+                        );
                     }
                 }
             ]);
@@ -1202,8 +1188,26 @@
         var portalBasePath = await resolvePortalBasePath(sitePath);
         var query = buildLeafSecureQuery(portalBasePath);
         var payload = await query.execute();
+        var records = Object.values(payload || {});
+
+        console.debug('[PrivacyDashboard][SecureRequest][RAW_PAYLOAD]', {
+            site_path: sitePath || 'N/A',
+            portal_base_path: portalBasePath || 'N/A',
+            payload: payload
+        });
+
+        records.forEach(function(record, index) {
+            console.debug('[PrivacyDashboard][SecureRequest][RECORD]', {
+                site_path: sitePath || 'N/A',
+                portal_base_path: portalBasePath || 'N/A',
+                record_index: index,
+                record_id: record && record.recordID ? record.recordID : null,
+                secure_request: record
+            });
+        });
+
         return {
-            records: Object.values(payload || {}),
+            records: records,
             portalBasePath: portalBasePath
         };
     }
@@ -1516,7 +1520,7 @@
     }
 
     function renderPrivacyTables(rows) {
-        if (!unverifiedSitesGrid || !pendingSitesGrid || !certifiedSitesGrid) {
+        if (!unverifiedSitesGrid || !pendingSitesGrid || !certifiedSitesGrid || !unsubmittedSitesGrid) {
             return;
         }
 
@@ -1524,7 +1528,8 @@
             return row && row.has_sensitive_fields === true && row.has_leaf_secure_request !== true;
         });
 
-        var pendingRows = [];
+        var submittedPendingRows = [];
+        var unsubmittedRows = [];
         rows.forEach(function(row) {
             if (!row || row.has_current_pending_request !== true) {
                 return;
@@ -1535,7 +1540,7 @@
             }
 
             row.pending_records.forEach(function(pendingRecord) {
-                pendingRows.push({
+                var flattenedPendingRow = {
                     site_name: pendingRecord.site_name || row.site_name || 'N/A',
                     site_path: pendingRecord.site_path || row.site_path || '',
                     is_test_site: pendingRecord.is_test_site === true,
@@ -1547,7 +1552,14 @@
                     dateSubmitted: pendingRecord.dateSubmitted || null,
                     cert_type: pendingRecord.cert_type || 'Initial',
                     is_pending: pendingRecord.is_pending === true
-                });
+                };
+
+                if (flattenedPendingRow.dateSubmitted) {
+                    submittedPendingRows.push(flattenedPendingRow);
+                    return;
+                }
+
+                unsubmittedRows.push(flattenedPendingRow);
             });
         });
         var certifiedRows = [];
@@ -1583,12 +1595,12 @@
             };
         });
 
-        var pendingData = pendingRows.map(function(row, index) {
+        var pendingData = submittedPendingRows.map(function(row, index) {
             var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
             return {
                 recordID: row.leaf_secure_record_id || ('pending-' + index),
                 dateSubmittedSort: Number(row.dateSubmitted || 0),
-                dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'Not yet submitted',
+            dateSubmittedDisplay: row.dateSubmitted ? formatUnixTimestamp(row.dateSubmitted) : 'N/A',
                 cert_type: row.cert_type || 'Initial',
                 site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
@@ -1599,7 +1611,25 @@
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
                 site_path: row.site_path || '',
-                take_action: row.leaf_secure_record_id && row.dateSubmitted ? 1 : 0
+                take_action: row.leaf_secure_record_id && row.site_path ? 1 : 0
+            };
+        });
+
+        var unsubmittedData = unsubmittedRows.map(function(row, index) {
+            var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
+            return {
+                recordID: row.leaf_secure_record_id || ('unsubmitted-' + index),
+                cert_type: row.cert_type || 'Initial',
+                site_name: row.site_name || 'N/A',
+                site_url: siteUrl,
+                is_test_site: row.is_test_site === true ? 'Yes' : 'No',
+                primary_admin: row.primary_admin || 'N/A',
+                primary_admin_lookup: row.primary_admin_lookup || null,
+                privacy_officer: row.privacy_officer || 'N/A',
+                privacy_officer_lookup: row.privacy_officer_lookup || null,
+                leaf_secure_record_id: row.leaf_secure_record_id || null,
+                site_path: row.site_path || '',
+                take_action: row.leaf_secure_record_id && row.site_path ? 1 : 0
             };
         });
 
@@ -1621,9 +1651,10 @@
             };
         });
 
-        toggleEmptyMessage('privacy-unverified-sites-empty', unverifiedData.length === 0);
-        toggleEmptyMessage('privacy-pending-sites-empty', pendingData.length === 0);
-        toggleEmptyMessage('privacy-certified-sites-empty', certifiedData.length === 0);
+        toggleSectionVisibility('privacy-unverified-section', unverifiedData.length > 0);
+        toggleSectionVisibility('privacy-pending-section', pendingData.length > 0);
+        toggleSectionVisibility('privacy-certified-section', certifiedData.length > 0);
+        toggleSectionVisibility('privacy-unsubmitted-section', unsubmittedData.length > 0);
 
         unverifiedSitesGrid.setData(unverifiedData);
         unverifiedSitesGrid.renderBody();
@@ -1633,51 +1664,46 @@
 
         certifiedSitesGrid.setData(certifiedData);
         certifiedSitesGrid.renderBody();
+
+        unsubmittedSitesGrid.setData(unsubmittedData);
+        unsubmittedSitesGrid.renderBody();
     }
 
     async function hydrateSitesWithConcurrency(sites, concurrency, onProgress) {
         var hydrated = [];
-        var nextIndex = 0;
         var processedCount = 0;
-        var workerCount = Math.max(1, Math.min(Number(concurrency || 1), sites.length || 1));
+        var queue = new intervalQueue();
+        var queueConcurrency = Math.max(1, Math.min(Number(concurrency || 1), sites.length || 1));
+        queue.setConcurrency(queueConcurrency);
 
-        async function worker() {
-            while (true) {
-                var index = nextIndex;
-                nextIndex += 1;
-
-                if (index >= sites.length) {
-                    return;
-                }
-
-                var site = sites[index];
-                try {
-                    var siteData = await hydrateSiteDetails(site);
-                    if (siteData !== null) {
-                        hydrated.push(siteData);
-                    }
-                } catch (err) {
-                    console.warn('Site hydration failed:', site, err);
-                }
-
-                processedCount += 1;
-
-                if (typeof onProgress === 'function') {
-                    onProgress({
-                        rows: hydrated.slice(),
-                        processed: processedCount,
-                        total: sites.length
-                    });
-                }
+        function notifyProgress() {
+            if (typeof onProgress === 'function') {
+                onProgress({
+                    rows: hydrated.slice(),
+                    processed: processedCount,
+                    total: sites.length
+                });
             }
         }
 
-        var workers = [];
-        for (var i = 0; i < workerCount; i += 1) {
-            workers.push(worker());
-        }
+        queue.setWorker(async function(site) {
+            var siteData = await hydrateSiteDetails(site);
+            if (siteData !== null) {
+                hydrated.push(siteData);
+            }
 
-        await Promise.all(workers);
+            processedCount += 1;
+            notifyProgress();
+        });
+
+        queue.setOnWorkerError(function(site, err) {
+            console.warn('Site hydration failed:', site, err);
+            processedCount += 1;
+            notifyProgress();
+        });
+
+        queue.setQueue(sites);
+        await queue.start();
         return hydrated;
     }
 
@@ -1718,6 +1744,11 @@
             return;
         }
 
+        if (typeof intervalQueue === 'undefined') {
+            console.error('intervalQueue is not available.');
+            return;
+        }
+
         initPrivacyGrids();
 
         setLoadingState(true, 'Loading site data...');
@@ -1725,7 +1756,7 @@
         fetchLaunchpadSitesFromReportBuilder(facilityRootDirectory)
             .then(async function(sites) {
                 // Render incrementally so users see rows as soon as site results arrive.
-                var hydrated = await hydrateSitesWithConcurrency(sites, 4, function(progress) {
+                var hydrated = await hydrateSitesWithConcurrency(sites, 3, function(progress) {
                     renderPrivacyTables(progress.rows);
                     setLoadingState(true, 'Loading site data (' + progress.rows.length + ' sites found)...');
                 });
