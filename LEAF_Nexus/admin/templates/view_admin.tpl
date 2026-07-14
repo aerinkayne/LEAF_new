@@ -115,7 +115,7 @@ function newEmployee() {
         }
         $.ajax({
         	type: 'POST',
-            url: '../api/employee/import/_' + empSel.selectionData[empSel.selection].userName,
+            url: '../api/employee/import/_' + encodeURIComponent(empSel.selectionData[empSel.selection].userName),
             dataType: 'json',
             data: {CSRFToken: '<!--{$CSRFToken}-->'},
             success: function(response) {

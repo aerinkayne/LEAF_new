@@ -360,7 +360,7 @@
             return new Promise(function(resolve, reject){
                 $.ajax({
                     type: 'GET',
-                    url: '../api/employee/search?q=' + email + '&noLimit=0',
+                    url: '../api/employee/search?q=' + encodeURIComponent(email) + '&noLimit=0',
                     dataType: 'json',
                     data: {CSRFToken: CSRFToken},
                     success: function(response) {
@@ -429,7 +429,7 @@
             return new Promise(function(resolve){
                 $.ajax({
                     type: 'POST',
-                    url: '../api/employee/import/_' + employee.userName,
+                    url: '../api/employee/import/_' + encodeURIComponent(employee.userName),
                     dataType: 'json',
                     data: {CSRFToken: CSRFToken},
                     success: function(response) {
@@ -445,7 +445,7 @@
             return new Promise(function(resolve, reject){
                 $.ajax({
                     type: 'GET',
-                    url: '../api/national/employee/search?q=' + email + '&noLimit=0',
+                    url: '../api/national/employee/search?q=' + encodeURIComponent(email) + '&noLimit=0',
                     dataType: 'json',
                     success: function(response) {
                         if (response != null){
