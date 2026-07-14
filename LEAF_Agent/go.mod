@@ -1,6 +1,6 @@
 module leaf-agent
 
-go 1.26.4
+go 1.26.5
 
 require va.ghe.com/software/LEAF/pkg/form v0.0.0-20260304194100-125d6b3ce913 // indirect
 
