@@ -210,9 +210,9 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     antiDblClick = 0;
                 },
                 error: function (response) {
-                    if (data["dependencyID"] === null) {
+                    if (response.status === 409) {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
-                            `<div style="border: 2px solid red; text-align: center; font-size: 24px; font-weight: bold; background: white; padding: 16px; width: 95%">Error ${response.status}: ${response.responseText}</div>`
+                            `<div style="font-size: 24px; font-weight: bold; padding: 8px">Error: ${response.responseText}</div>`
                         );
                     } else {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
@@ -543,7 +543,6 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         $("#workflowbox_dep" + step.dependencyID).css({
             "background-color": step.stepBgColor,
             border: step.stepBorder,
-            "text-align": "center",
             padding: "8px",
         });
 
@@ -628,7 +627,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
             });
         } else {
             $("#workflowbox_dep" + step.dependencyID).append(
-                "<span>Pending " + step.description + "</span>"
+                "<span>Request unassigned, contact your system administrator</span>"
             );
             $("#workflowbox_dep" + step.dependencyID + " span").css({
                 "font-size": "150%",

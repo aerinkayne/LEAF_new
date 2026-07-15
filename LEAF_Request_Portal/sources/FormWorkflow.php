@@ -1032,7 +1032,7 @@ class FormWorkflow
 
         if(count($res) == 0) {
             http_response_code(409);
-            return 'Request unassigned, contact your system administrator.';
+            return 'The configuration in the Workflow Editor is incomplete.';
         }
 
         // If stepID was provided, check if the requirement has already been fulfilled
