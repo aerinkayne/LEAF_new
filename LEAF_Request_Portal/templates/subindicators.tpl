@@ -1153,7 +1153,7 @@
                             $("#"+ empSel.prefixID+"input").val("userName:" + selectedUserName);
                             $.ajax({
                                 type: 'POST',
-                                url: "<!--{$orgchartPath}-->/api/employee/import/_" + selectedUserName,
+                                url: "<!--{$orgchartPath}-->/api/employee/import/_" + encodeURIComponent(selectedUserName),
                                 data: {CSRFToken: '<!--{$CSRFToken}-->'},
                                 success: function(res) {
                                     $('#<!--{$indicator.indicatorID|strip_tags}-->').val(res);

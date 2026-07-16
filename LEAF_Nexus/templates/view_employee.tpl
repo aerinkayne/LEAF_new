@@ -217,7 +217,7 @@ function assignBackup() {
             var selectedUserName = empSel.selectionData[empSel.selection].userName;
             $.ajax({
                 type: 'POST',
-                url: './api/employee/import/_' + selectedUserName,
+                url: './api/employee/import/_' + encodeURIComponent(selectedUserName),
                 data: {CSRFToken: '<!--{$CSRFToken}-->'},
                 success: function(empUID) {
                     if(!isNaN(empUID)) {

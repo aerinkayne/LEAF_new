@@ -724,7 +724,7 @@ function getGroupList() {
                                             if (!idExists) {
                                                 $.ajax({
                                                     type: 'POST',
-                                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + selectedUserName,
+                                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + encodeURIComponent(selectedUserName),
                                                     data: {CSRFToken: '<!--{$CSRFToken}-->'},
                                                     success: function(res) {
                                                         if(!isNaN(res)) {
@@ -783,7 +783,7 @@ function getGroupList() {
                                                 let selectedUserName = cells[1].innerText;
                                                 $.ajax({
                                                     type: 'POST',
-                                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + selectedUserName,
+                                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + encodeURIComponent(selectedUserName),
                                                     data: {CSRFToken: '<!--{$CSRFToken}-->'},
                                                     success: function(res) {
                                                         if(!isNaN(res)) {
@@ -858,7 +858,7 @@ function getGroupList() {
                                 let selectedUserName = empSel.selectionData[empSel.selection].userName;
                                 $.ajax({
                                     type: 'POST',
-                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + selectedUserName,
+                                    url: '<!--{$orgchartPath}-->/api/employee/import/_' + encodeURIComponent(selectedUserName),
                                     data: {CSRFToken: '<!--{$CSRFToken}-->'},
                                     success: function(res) {
                                         if(!isNaN(res)) {
