@@ -514,7 +514,7 @@
             return;
         }
 
-        var displayLabel = String(label || 'N/A');
+        var displayLabel = String(label || 'Unassigned');
         var normalizedLabel = displayLabel.trim().toLowerCase();
         var normalizedValue = String(value || '').trim().toLowerCase();
         var debugContext = {
@@ -529,8 +529,8 @@
 
         cell.textContent = displayLabel;
 
-        // Never render profile links for explicit N/A values.
-        if (normalizedLabel === 'n/a' || normalizedValue === 'n/a') {
+        // Never render profile links for explicit unassigned values.
+        if (normalizedLabel === 'n/a' || normalizedLabel === 'unassigned' || normalizedValue === 'n/a' || normalizedValue === 'unassigned') {
             console.debug('[PrivacyDashboard][EmployeeLink][SKIP_NA]', debugContext);
             return;
         }
@@ -548,6 +548,11 @@
                 source: empUIDResult.source,
                 reason: empUIDResult.reason
             });
+
+            if (normalizedLabel === 'unassigned' || normalizedLabel === 'n/a') {
+                cell.textContent = displayLabel;
+                return;
+            }
 
             if (displayLabel !== 'N/A') {
                 cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
@@ -1215,7 +1220,12 @@
     function readQueryValue(row, indicatorID) {
         var indicatorKey = String(indicatorID);
         var sources = [row, row && row.s1, row && row.data];
-        var lookupKeys = [indicatorKey, 'id' + indicatorKey];
+        var lookupKeys = [
+            indicatorKey,
+            'id' + indicatorKey,
+            indicatorKey + '_orgchart',
+            'id' + indicatorKey + '_orgchart'
+        ];
 
         for (var i = 0; i < sources.length; i += 1) {
             var source = sources[i];
@@ -1331,13 +1341,11 @@
 
         var metadata = await Promise.all([
             fetchHasSensitiveFields(portalBasePath),
-            fetchSiteSettings(portalBasePath),
-            fetchPrimaryAdminInfo(portalBasePath)
+            fetchSiteSettings(portalBasePath)
         ]);
 
         var hasSensitiveFields = metadata[0] === true;
         var siteSettings = metadata[1] || {};
-        var primaryAdminInfo = metadata[2];
         var isTestSite = site && site.launchpad_is_test_site !== null && site.launchpad_is_test_site !== undefined
             ? site.launchpad_is_test_site === true
             : await inferIsTestSite(site, portalBasePath, siteSettings);
@@ -1346,19 +1354,12 @@
             if (defaultLabel) {
                 return {
                     label: defaultLabel,
-                    lookup: defaultLookup || defaultLabel
-                };
-            }
-
-            if (primaryAdminInfo && primaryAdminInfo.label) {
-                return {
-                    label: primaryAdminInfo.label,
-                    lookup: primaryAdminInfo.lookup || primaryAdminInfo.label
+                    lookup: defaultLookup || null
                 };
             }
 
             return {
-                label: 'N/A',
+                label: 'Unassigned',
                 lookup: null
             };
         }
@@ -1370,7 +1371,7 @@
                 site_path: portalBasePath,
                 primary_admin: fallbackAdmin.label,
                 primary_admin_lookup: fallbackAdmin.lookup,
-                privacy_officer: 'N/A',
+                privacy_officer: 'Unassigned',
                 privacy_officer_lookup: null,
                 dateSubmitted: null,
                 leaf_secure_record_id: null,
@@ -1393,7 +1394,7 @@
                 site_path: portalBasePath,
                 primary_admin: noRecordAdmin.label,
                 primary_admin_lookup: noRecordAdmin.lookup,
-                privacy_officer: 'N/A',
+                privacy_officer: 'Unassigned',
                 privacy_officer_lookup: null,
                 dateSubmitted: null,
                 leaf_secure_record_id: null,
@@ -1479,7 +1480,7 @@
                     is_test_site: isTestSite,
                     primary_admin: itemResolvedPrimaryAdmin.label,
                     primary_admin_lookup: itemResolvedPrimaryAdmin.lookup,
-                    privacy_officer: itemPrivacyOfficer || 'N/A',
+                    privacy_officer: itemPrivacyOfficer || 'Unassigned',
                     privacy_officer_lookup: itemPrivacyOfficer || null,
                     cert_type: isFirstPendingRecordForSite && !hasPriorCompletedRequest ? 'Initial' : 'Recertification',
                     is_pending: !isRecordApproved(item)
@@ -1494,7 +1495,7 @@
                 dateApproved: getApprovalTimestampFromHistory(item.action_history),
                 primary_admin: approvedResolvedPrimaryAdmin.label,
                 primary_admin_lookup: approvedResolvedPrimaryAdmin.lookup,
-                privacy_officer: approvedPrivacyOfficer || 'N/A',
+                privacy_officer: approvedPrivacyOfficer || 'Unassigned',
                 privacy_officer_lookup: approvedPrivacyOfficer || null
             };
         });
@@ -1504,7 +1505,7 @@
             site_path: portalBasePath,
             primary_admin: resolvedPrimaryAdmin.label,
             primary_admin_lookup: resolvedPrimaryAdmin.lookup,
-            privacy_officer: privacyOfficer || 'N/A',
+            privacy_officer: privacyOfficer || 'Unassigned',
             privacy_officer_lookup: privacyOfficer || null,
             dateSubmitted: submitted,
             leaf_secure_record_id: recordID,
@@ -1544,10 +1545,10 @@
                     site_name: pendingRecord.site_name || row.site_name || 'N/A',
                     site_path: pendingRecord.site_path || row.site_path || '',
                     is_test_site: pendingRecord.is_test_site === true,
-                    primary_admin: pendingRecord.primary_admin || row.primary_admin || 'N/A',
-                    primary_admin_lookup: pendingRecord.primary_admin_lookup || row.primary_admin_lookup || null,
-                    privacy_officer: pendingRecord.privacy_officer || row.privacy_officer || 'N/A',
-                    privacy_officer_lookup: pendingRecord.privacy_officer_lookup || row.privacy_officer_lookup || null,
+                    primary_admin: pendingRecord.primary_admin || 'Unassigned',
+                    primary_admin_lookup: pendingRecord.primary_admin_lookup || null,
+                    privacy_officer: pendingRecord.privacy_officer || 'Unassigned',
+                    privacy_officer_lookup: pendingRecord.privacy_officer_lookup || null,
                     leaf_secure_record_id: pendingRecord.leaf_secure_record_id || null,
                     dateSubmitted: pendingRecord.dateSubmitted || null,
                     cert_type: pendingRecord.cert_type || 'Initial',
@@ -1573,10 +1574,10 @@
                     site_name: certifiedRecord.site_name || row.site_name || 'N/A',
                     site_path: row.site_path || '',
                     is_test_site: row.is_test_site === true,
-                    primary_admin: certifiedRecord.primary_admin || row.primary_admin || 'N/A',
-                    primary_admin_lookup: certifiedRecord.primary_admin_lookup || row.primary_admin_lookup || null,
-                    privacy_officer: certifiedRecord.privacy_officer || row.privacy_officer || 'N/A',
-                    privacy_officer_lookup: certifiedRecord.privacy_officer_lookup || row.privacy_officer_lookup || null,
+                    primary_admin: certifiedRecord.primary_admin || 'Unassigned',
+                    primary_admin_lookup: certifiedRecord.primary_admin_lookup || null,
+                    privacy_officer: certifiedRecord.privacy_officer || 'Unassigned',
+                    privacy_officer_lookup: certifiedRecord.privacy_officer_lookup || null,
                     leaf_secure_record_id: certifiedRecord.leaf_secure_record_id || null,
                     dateApproved: certifiedRecord.dateApproved || null
                 });
@@ -1590,7 +1591,7 @@
                 site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
-                primary_admin: row.primary_admin || 'N/A',
+                primary_admin: row.primary_admin || 'Unassigned',
                 primary_admin_lookup: row.primary_admin_lookup || null
             };
         });
@@ -1605,9 +1606,9 @@
                 site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
-                primary_admin: row.primary_admin || 'N/A',
+                primary_admin: row.primary_admin || 'Unassigned',
                 primary_admin_lookup: row.primary_admin_lookup || null,
-                privacy_officer: row.privacy_officer || 'N/A',
+                privacy_officer: row.privacy_officer || 'Unassigned',
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
                 site_path: row.site_path || '',
@@ -1623,9 +1624,9 @@
                 site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
-                primary_admin: row.primary_admin || 'N/A',
+                primary_admin: row.primary_admin || 'Unassigned',
                 primary_admin_lookup: row.primary_admin_lookup || null,
-                privacy_officer: row.privacy_officer || 'N/A',
+                privacy_officer: row.privacy_officer || 'Unassigned',
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
                 site_path: row.site_path || '',
@@ -1644,9 +1645,9 @@
                 site_name: row.site_name || 'N/A',
                 site_url: siteUrl,
                 is_test_site: row.is_test_site === true ? 'Yes' : 'No',
-                primary_admin: row.primary_admin || 'N/A',
+                primary_admin: row.primary_admin || 'Unassigned',
                 primary_admin_lookup: row.primary_admin_lookup || null,
-                privacy_officer: row.privacy_officer || 'N/A'
+                privacy_officer: row.privacy_officer || 'Unassigned'
                 ,privacy_officer_lookup: row.privacy_officer_lookup || null
             };
         });
