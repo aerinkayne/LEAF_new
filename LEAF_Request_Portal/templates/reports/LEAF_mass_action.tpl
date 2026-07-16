@@ -710,7 +710,7 @@ async function listRequests(thisSearchID) {
                 }
             } else {
                 if (errorMessage !== null) {
-                    errorMessage.innerHTML = "No Results.";
+                    errorMessage.innerHTML = "No Results";
                     errorMessage.style.display = "block";
                 }
             }
