@@ -211,8 +211,13 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 },
                 error: function (response) {
                     if (response.status === 409) {
+                        let errorMessage = response.responseText;
+                        try {
+                            errorMessage = JSON.parse(response.responseText);
+                        } catch (e) {}
+
                         $("#workflowbox_dep" + data["dependencyID"]).html(
-                            `<div style="font-size: 24px; font-weight: bold; padding: 8px">Error: ${response.responseText}</div>`
+                            `<div style="font-size: 150%; font-weight: bold; padding: 8px">${errorMessage}</div>`
                         );
                     } else {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
@@ -239,7 +244,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         step['description'] = scrubHTML(step?.['description'] ?? '').trim();
 
         // draw frame and header
-        const stepDescription = step.description || "No requirement has been set, contact your system administrator";
+        const stepDescription = step.description || 'No requirement has been set, contact your system administrator.';
 
         $("#" + containerID).append(
             '<div id="workflowbox_dep' +
@@ -627,7 +632,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
             });
         } else {
             $("#workflowbox_dep" + step.dependencyID).append(
-                "<span>Request unassigned, contact your system administrator</span>"
+                "<span>Request unassigned, contact your system administrator.</span>"
             );
             $("#workflowbox_dep" + step.dependencyID + " span").css({
                 "font-size": "150%",

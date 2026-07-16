@@ -756,6 +756,7 @@
                         dialog_confirm.hide();
                     } else {
                         alert(res);
+                        dialog_confirm.hide();
                     }
                 },
                 error: (err) => console.log(err),
