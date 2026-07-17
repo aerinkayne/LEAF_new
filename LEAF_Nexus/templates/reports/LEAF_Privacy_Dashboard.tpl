@@ -1219,26 +1219,29 @@
 
     function readQueryValue(row, indicatorID) {
         var indicatorKey = String(indicatorID);
-        var sources = [row, row && row.s1, row && row.data];
-        var lookupKeys = [
-            indicatorKey,
-            'id' + indicatorKey,
-            indicatorKey + '_orgchart',
-            'id' + indicatorKey + '_orgchart'
-        ];
+        var source = row && row.s1 && typeof row.s1 === 'object' ? row.s1 : null;
+        if (!source) {
+            return null;
+        }
 
-        for (var i = 0; i < sources.length; i += 1) {
-            var source = sources[i];
-            if (!source || typeof source !== 'object') {
-                continue;
-            }
+        var primaryKey = 'id' + indicatorKey + '_orgchart';
+        if (source[primaryKey] != null) {
+            return source[primaryKey];
+        }
 
-            for (var j = 0; j < lookupKeys.length; j += 1) {
-                var key = lookupKeys[j];
-                if (source[key] != null) {
-                    return source[key];
-                }
-            }
+        return null;
+    }
+
+    function readQueryLabel(row, indicatorID) {
+        var indicatorKey = String(indicatorID);
+        var source = row && row.s1 && typeof row.s1 === 'object' ? row.s1 : null;
+        if (!source) {
+            return null;
+        }
+
+        var labelKey = 'id' + indicatorKey;
+        if (source[labelKey] != null) {
+            return source[labelKey];
         }
 
         return null;
@@ -1350,22 +1353,23 @@
             ? site.launchpad_is_test_site === true
             : await inferIsTestSite(site, portalBasePath, siteSettings);
 
-        function resolvePrimaryAdmin(defaultLabel, defaultLookup) {
-            if (defaultLabel) {
+        function resolveAssignee(rawLabel, rawLookup) {
+            var normalizedLabel = String(rawLabel || '').trim();
+            if (!normalizedLabel) {
                 return {
-                    label: defaultLabel,
-                    lookup: defaultLookup || null
+                    label: 'Unassigned',
+                    lookup: null
                 };
             }
 
             return {
-                label: 'Unassigned',
-                lookup: null
+                label: normalizedLabel,
+                lookup: rawLookup || null
             };
         }
 
         if (records.length === 0) {
-            var fallbackAdmin = resolvePrimaryAdmin(null, null);
+            var fallbackAdmin = resolveAssignee(null, null);
             return {
                 site_name: site.site_name || 'N/A',
                 site_path: portalBasePath,
@@ -1388,7 +1392,7 @@
 
         var latestRecord = getLatestRecord(records);
         if (!latestRecord || !latestRecord.recordID) {
-            var noRecordAdmin = resolvePrimaryAdmin(null, null);
+            var noRecordAdmin = resolveAssignee(null, null);
             return {
                 site_name: site.site_name || 'N/A',
                 site_path: portalBasePath,
@@ -1413,9 +1417,12 @@
         var lastStatus = String(latestRecord.lastStatus || latestRecord.status || '').trim();
         var certified = isApprovedStatus(lastStatus);
         var dateApproved = certified ? getApprovalTimestampFromHistory(latestRecord.action_history) : null;
-        var privacyOfficer = readQueryValue(latestRecord, -1);
-        var primaryAdmin = readQueryValue(latestRecord, -4);
-        var resolvedPrimaryAdmin = resolvePrimaryAdmin(primaryAdmin, primaryAdmin);
+        var privacyOfficerLabel = readQueryLabel(latestRecord, -1);
+        var privacyOfficerLookup = readQueryValue(latestRecord, -1);
+        var primaryAdminLabel = readQueryLabel(latestRecord, -4);
+        var primaryAdminLookup = readQueryValue(latestRecord, -4);
+        var resolvedPrimaryAdmin = resolveAssignee(primaryAdminLabel, primaryAdminLookup);
+        var resolvedPrivacyOfficer = resolveAssignee(privacyOfficerLabel, privacyOfficerLookup);
         var submitted = Number(latestRecord.submitted || 0) > 0 ? Number(latestRecord.submitted) : null;
         var submittedRecords = records.filter(function(item) {
             return item && item.recordID && Number(item.submitted || 0) > 0;
@@ -1462,9 +1469,12 @@
                 return Number(b && b.recordID ? b.recordID : 0) - Number(a && a.recordID ? a.recordID : 0);
             })
             .map(function(item) {
-                var itemPrimaryAdmin = readQueryValue(item, -4);
-                var itemResolvedPrimaryAdmin = resolvePrimaryAdmin(itemPrimaryAdmin, itemPrimaryAdmin);
-                var itemPrivacyOfficer = readQueryValue(item, -1);
+                var itemPrimaryAdminLabel = readQueryLabel(item, -4);
+                var itemPrimaryAdminLookup = readQueryValue(item, -4);
+                var itemResolvedPrimaryAdmin = resolveAssignee(itemPrimaryAdminLabel, itemPrimaryAdminLookup);
+                var itemPrivacyOfficerLabel = readQueryLabel(item, -1);
+                var itemPrivacyOfficerLookup = readQueryValue(item, -1);
+                var itemResolvedPrivacyOfficer = resolveAssignee(itemPrivacyOfficerLabel, itemPrivacyOfficerLookup);
                 var itemSubmitted = Number(item.submitted || 0) > 0 ? Number(item.submitted) : null;
                 var isFirstPendingRecordForSite = initialPendingRecordID !== null && initialPendingRecordID === item.recordID;
                 var hasPriorCompletedRequest = approvedCompletionTimes.some(function(approvedItem) {
@@ -1480,23 +1490,26 @@
                     is_test_site: isTestSite,
                     primary_admin: itemResolvedPrimaryAdmin.label,
                     primary_admin_lookup: itemResolvedPrimaryAdmin.lookup,
-                    privacy_officer: itemPrivacyOfficer || 'Unassigned',
-                    privacy_officer_lookup: itemPrivacyOfficer || null,
+                    privacy_officer: itemResolvedPrivacyOfficer.label,
+                    privacy_officer_lookup: itemResolvedPrivacyOfficer.lookup,
                     cert_type: isFirstPendingRecordForSite && !hasPriorCompletedRequest ? 'Initial' : 'Recertification',
                     is_pending: !isRecordApproved(item)
                 };
             });
         var approvedRecords = getApprovedRecords(records).map(function(item) {
-            var approvedPrimaryAdmin = readQueryValue(item, -4);
-            var approvedResolvedPrimaryAdmin = resolvePrimaryAdmin(approvedPrimaryAdmin, approvedPrimaryAdmin);
-            var approvedPrivacyOfficer = readQueryValue(item, -1);
+            var approvedPrimaryAdminLabel = readQueryLabel(item, -4);
+            var approvedPrimaryAdminLookup = readQueryValue(item, -4);
+            var approvedResolvedPrimaryAdmin = resolveAssignee(approvedPrimaryAdminLabel, approvedPrimaryAdminLookup);
+            var approvedPrivacyOfficerLabel = readQueryLabel(item, -1);
+            var approvedPrivacyOfficerLookup = readQueryValue(item, -1);
+            var approvedResolvedPrivacyOfficer = resolveAssignee(approvedPrivacyOfficerLabel, approvedPrivacyOfficerLookup);
             return {
                 leaf_secure_record_id: item.recordID,
                 dateApproved: getApprovalTimestampFromHistory(item.action_history),
                 primary_admin: approvedResolvedPrimaryAdmin.label,
                 primary_admin_lookup: approvedResolvedPrimaryAdmin.lookup,
-                privacy_officer: approvedPrivacyOfficer || 'Unassigned',
-                privacy_officer_lookup: approvedPrivacyOfficer || null
+                privacy_officer: approvedResolvedPrivacyOfficer.label,
+                privacy_officer_lookup: approvedResolvedPrivacyOfficer.lookup
             };
         });
 
@@ -1505,8 +1518,8 @@
             site_path: portalBasePath,
             primary_admin: resolvedPrimaryAdmin.label,
             primary_admin_lookup: resolvedPrimaryAdmin.lookup,
-            privacy_officer: privacyOfficer || 'Unassigned',
-            privacy_officer_lookup: privacyOfficer || null,
+            privacy_officer: resolvedPrivacyOfficer.label,
+            privacy_officer_lookup: resolvedPrivacyOfficer.lookup,
             dateSubmitted: submitted,
             leaf_secure_record_id: recordID,
             has_leaf_secure_request: hasLeafSecureRequest,
