@@ -882,7 +882,7 @@ class FormWorkflow
             ':dependencyID' => $dependencyID,
             ':userID' => $this->login->getUserID()
         );
-        $sql = 'SELECT *
+        $sql = 'SELECT * 
                 FROM `dependency_privs`
                 LEFT JOIN `users` USING (`groupID`)
                 WHERE `dependencyID` = :dependencyID
@@ -2130,7 +2130,7 @@ class FormWorkflow
             foreach ($res3 as $stepDependency)
             {
                 $vars2 = array(':recordID' => $this->recordID,
-                        ':dependencyID' => $stepDependency['dependencyID'],
+                        ':dependencyID' => $stepDependency['dependencyID'], 
                         ':time' => $now);
                 $strSQL2 = 'INSERT INTO `records_dependencies` (`recordID`, `dependencyID`, `filled`, `time`)
                     VALUES (:recordID, :dependencyID, 0, :time)
