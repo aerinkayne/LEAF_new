@@ -81,7 +81,7 @@ class Inbox
             {
                 if (!isset($out[$res[$i]['dependencyID']]['records'][$res[$i]['recordID']]))
                 {
-                    // dependencyID -1 is for a person designated
+                    // dependencyID -1 is for a person designated by the requestor
                     if ($res[$i]['dependencyID'] == -1)
                     {
                         $personDesignatedRecords[$res[$i]['indicatorID_for_assigned_empUID']][] = $res[$i]['recordID'];
@@ -188,7 +188,7 @@ class Inbox
                         }
                     }
 
-                    // dependencyID -1 is for a person designated
+                    // dependencyID -1 is for a person designated by the requestor
                     if ($res[$i]['dependencyID'] == -1)
                     {
                         $resEmpUID = null;
@@ -492,7 +492,7 @@ class Inbox
                         }
 
                         break;
-                    case -1: // dependencyID -1 is for a person designated
+                    case -1: // dependencyID -1 is for a person designated by the requestor
                         $resEmpUID = $this->form->getIndicator($record['indicatorID_for_assigned_empUID'], 1, $record['recordID']);
                         $empUID = $resEmpUID[$record['indicatorID_for_assigned_empUID']]['value'];
 
