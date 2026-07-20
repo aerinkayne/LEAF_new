@@ -164,3 +164,26 @@ $(function() {
 
     </form>
 </div>
+
+<script type="text/javascript">
+<!--{if $is_admin !== true}-->
+    fetch("api/system/primaryadmin")
+    .then(response => response.json())
+    .then(data => {
+        const fullName = ((data['Fname'] || '') + ' ' + (data['Lname'] || '')).trim();
+        const userName = data["userName"] || '';
+        const nameDisplay = fullName || userName;
+        const email = data['Email'] || '';
+
+        const adminInfo = email !== '' ?
+            'Please contact <b>' +nameDisplay + ' - <a href="mailto:' + email+ '">' + email + '</a></b> for assistance.<br><br>' :
+            '';
+
+        // Update the system admin name in the "no forms available" message
+        $('.system-admin-name').html(adminInfo);
+    })
+    .catch(error => {
+        console.error('Error fetching primary admin:', error);
+    });
+<!--{/if}-->
+</script>
