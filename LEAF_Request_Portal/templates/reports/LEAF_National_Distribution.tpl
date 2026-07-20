@@ -43,13 +43,18 @@ $(function() {
     });
 
     $('#test').on('click', function() {
+        let testDistributionStart = Date.now();
         $('#outputLog').val($('#outputLog').val() + "\r\nDistributing to test site...");
         $.ajax({
             url: sites[0] + 'utils/LEAF_importStandardConfig.php',
             dataType: 'text',
             success: function(res) {
-                $('#outputLog').val($('#outputLog').val() + "\r\nDistributed to test site.");
+                $('#outputLog').val($('#outputLog').val() + "\r\nDistributed to test site. Import elapsed time: " + formatElapsed(Date.now() - testDistributionStart));
                 $('#distribute').attr('disabled', false);
+                $('#outputLog').scrollTop($('#outputLog')[0].scrollHeight);
+            },
+            error: function(xhr, error, errorThrown) {
+                $('#outputLog').val($('#outputLog').val() + "\r\nError distributing to test site (" + errorThrown + "). Import elapsed time: " + formatElapsed(Date.now() - testDistributionStart));
                 $('#outputLog').scrollTop($('#outputLog')[0].scrollHeight);
             }
         });
@@ -58,6 +63,7 @@ $(function() {
     $('#distribute').on('click', function() {
         let totalCount = 0;
         let currCount = 0;
+        let distributionStart = Date.now();
         let queue = new intervalQueue();
         queue.setConcurrency(3);
         queue.setWorker(function(item) {
@@ -66,16 +72,18 @@ $(function() {
                 dataType: 'text',
                 success: function(res) {
                     currCount++;
+                    let elapsed = formatElapsed(Date.now() - distributionStart);
                     if(res.indexOf('ERROR') == -1) {
-                        $('#prodStatus').append(`${currCount} of ${totalCount} - Pushed to ` + item + '.<br />');
+                        $('#prodStatus').append(`${currCount} of ${totalCount} - Pushed to ` + item + `. Import elapsed time: ${elapsed}.<br />`);
                     }
                     else {
-                        $('#prodStatus').append('Error Pushing to ' + item);
+                        $('#prodStatus').append('Error Pushing to ' + item + `. Import elapsed time: ${elapsed}.<br />`);
                     }
 
                 },
                 error: function(xhr, error, errorThrown) {
-                    $('#prodStatus').append('Error Pushing to ' + item + ' ('+ errorThrown +'). ');
+                    let elapsed = formatElapsed(Date.now() - distributionStart);
+                    $('#prodStatus').append('Error Pushing to ' + item + ' ('+ errorThrown +'). Import elapsed time: ' + elapsed + '.<br />');
                 }
             });
         });
@@ -100,6 +108,18 @@ $(function() {
         $('#outputLog').val($('#outputLog').val() + "\r\nDistributing to all sites...");
         $('#outputLog').scrollTop($('#outputLog')[0].scrollHeight);
     });
+
+    function formatElapsed(ms) {
+        const totalSeconds = Math.round(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        if(minutes === 0) {
+            return `${seconds} seconds`;
+        }
+
+        return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
 
 
     var sitesLoaded = 0;
