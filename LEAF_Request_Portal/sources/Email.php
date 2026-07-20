@@ -731,7 +731,7 @@ class Email
                             }
                             break;
 
-                        // special case for a person designated
+                        // special case for a person designated by the requestor
                         case -1:
                             $form = new Form($this->portal_db, $loggedInUser);
 
