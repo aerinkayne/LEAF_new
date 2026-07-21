@@ -59,7 +59,7 @@ async function startNewRequest(categoryID, requestTitle) {
         window.location = 'index.php?a=view&recordID=' + recordID;
     }
     else {
-        alert(recordID + '\n\nPlease contact your system administrator.');
+        alert(recordID + '\n\nPlease contact your primary administrator.');
     }
 }
 

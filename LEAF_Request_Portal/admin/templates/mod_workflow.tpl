@@ -801,7 +801,7 @@
         $('.workflowStepInfo').css('display', 'none');
         dialog.setTitle('Edit Requirement');
         dialog.setContent(`<label for="description">Label:</label><input type="text" id="description" value="${inputDescription}" />
-            <div class="leaf-marginTop-1rem" style="color:#005EA2;font-weight:bold">Changing the label will impact all steps using this requirement.</div>`);
+            <div class="leaf-marginTop-1rem" style="color:#005EA2;font-weight:bold">Changing the label will impact all steps using this requirement across all workflows.</div>`);
         let saving = false;
         dialog.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
@@ -883,7 +883,7 @@
     function dependencyRevokeAccess(dependencyID, groupID, reopenStepID = null) {
         $('.workflowStepInfo').css('display', 'none');
         dialog_confirm.setTitle('Confirmation required');
-        dialog_confirm.setContent('Removing the group privileges will impact all steps using this requirement. Are you sure you want to proceed?');
+        dialog_confirm.setContent('Removing the group privileges will impact all steps using this requirement across all workflows. Are you sure you want to proceed?');
         let saving = false;
         dialog_confirm.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
@@ -1437,7 +1437,7 @@
                     ) {
                         actionTextValid = false;
                         setError("actionText", actionTextValid);
-                        actionErrorEl.text("This action type already exists, please enter a unique action name.");
+                        actionErrorEl.text("This action name is not available. Try another name.");
                     }
                 }
 

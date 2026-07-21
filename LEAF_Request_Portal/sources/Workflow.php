@@ -107,7 +107,7 @@ class Workflow
     										WHERE stepID = :stepID', $vars);
         if (count($res) > 0)
         {
-            return 'Reassignment of all requests currently on this step must be completed before this step can be deleted.';
+            return 'This step cannot be deleted while it has active requests. Requests must be processed out of this step before it can be deleted.';
         }
 
         $workflowID = $this->getWorkflowIDFromStep($stepID);

@@ -199,7 +199,7 @@ function addEmployee() {
 
 function startFTE() {
 	if('<!--{$positionSummary.services[0].groupID}-->' == '') {
-		alert('Error: <!--{$positionSummary.employeeList[0].positionTitle}--> has not been configured with a service. Please contact your system administrator.');
+		alert('Error: <!--{$positionSummary.employeeList[0].positionTitle}--> has not been configured with a service. Please contact your primary administrator.');
 		return false;
 	}
 

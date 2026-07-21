@@ -1,7 +1,7 @@
 START TRANSACTION;
 
-UPDATE `dependencies` SET `description` = 'Person Designated' WHERE `dependencyID` = '-1';
-UPDATE `dependencies` SET `description` = 'Group Designated' WHERE `dependencyID` = '-3';
+UPDATE `dependencies` SET `description` = 'Designated Person' WHERE `dependencyID` = '-1';
+UPDATE `dependencies` SET `description` = 'Designated Group' WHERE `dependencyID` = '-3';
 
 UPDATE `settings` SET `data` = '2026070200' WHERE `settings`.`setting` = 'dbversion';
 
