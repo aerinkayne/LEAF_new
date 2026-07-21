@@ -1016,6 +1016,7 @@ div[id*="xhrDialog"] {
   margin-left: 20px;
   padding-top: 4px;
   word-break: break-word;
+  white-space: pre;
 }
 
 .tools {
