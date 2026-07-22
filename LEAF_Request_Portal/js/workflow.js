@@ -210,12 +210,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     antiDblClick = 0;
                 },
                 error: function (response) {
-                    if (response.status === 409) {
-                        let errorMessage = response.responseText;
-                        try {
-                            errorMessage = JSON.parse(response.responseText);
-                        } catch (e) {}
-
+                    if (data["dependencyID"] === null) {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
                             `<div style="font-size: 150%; font-weight: bold; padding: 8px">${errorMessage}</div>`
                         );
@@ -632,7 +627,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
             });
         } else {
             $("#workflowbox_dep" + step.dependencyID).append(
-                "<span>Error: Request unassigned, contact your primary administrator.</span>"
+                "<span>Pending " + step.description + "</span>"
             );
             $("#workflowbox_dep" + step.dependencyID + " span").css({
                 "font-size": "150%",
