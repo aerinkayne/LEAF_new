@@ -212,13 +212,11 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 error: function (response) {
                     if (data["dependencyID"] === null) {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
-                            `<div style="border: 2px solid red; text-align: center; font-size: 24px; font-weight: bold; background: white; padding: 16px; width: 95%">Error ${response.status}: ${response.responseText}</div>`
+                            `<div style="font-size: 150%; font-weight: bold; padding: 8px">${errorMessage}</div>`
                         );
                     } else {
                         $("#workflowbox_dep" + data["dependencyID"]).html(
-                            `<div style="border: 2px solid red; text-align: center; font-size: 24px; font-weight: bold; background: white; padding: 16px; width: 95%">Error ${response.status}: ${response.responseText}
-                                <p>Workflow Events may not have triggered</p>
-                            </div>`
+                            `<div style="border: 2px solid red; text-align: center; font-size: 24px; font-weight: bold; background: white; padding: 16px; width: 95%">Error ${response.status}: ${response.responseText}</div>`
                         );
                     }
                 },
@@ -241,7 +239,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         step['description'] = scrubHTML(step?.['description'] ?? '').trim();
 
         // draw frame and header
-        const stepDescription = step.description || "Error: The configuration in the Workflow Editor is incomplete.";
+        const stepDescription = step.description || 'No requirement has been set, contact your primary administrator.';
 
         $("#" + containerID).append(
             '<div id="workflowbox_dep' +
@@ -545,11 +543,27 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         $("#workflowbox_dep" + step.dependencyID).css({
             "background-color": step.stepBgColor,
             border: step.stepBorder,
-            "text-align": "center",
             padding: "8px",
         });
-        // dependencyID -1 : special case for person designated by the requestor
+
+        function appendNoAccessMessage(message) {
+            $("#workflowbox_dep" + step.dependencyID).append(
+                "<span>" + message + "</span>"
+            );
+            $("#workflowbox_dep" + step.dependencyID + " span").css({
+                "font-size": "150%",
+                "font-weight": "bold",
+                color: step.stepFontColor,
+            });
+        }
+
+        // dependencyID -1 : special case for person designated
         if (step.dependencyID == -1) {
+            if (step.indicatorID_for_assigned_empUID == null || step.indicatorID_for_assigned_empUID == 0) {
+                appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
+                return;
+            }
+
             $.ajax({
                 type: "GET",
                 url:
@@ -572,21 +586,20 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                             "Pending action from " + scrubHTML(dataValue);
                     }
 
-                    $("#workflowbox_dep" + step.dependencyID).append(
-                        "<span>" + name + "</span>"
-                    );
-                    $("#workflowbox_dep" + step.dependencyID + " span").css({
-                        "font-size": "150%",
-                        "font-weight": "bold",
-                        color: step.stepFontColor,
-                    });
+                    appendNoAccessMessage(name);
                 },
                 error: function (err) {
                     console.log("Error: " + err);
+                    appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
                 },
             });
         } else if (step.dependencyID == -3) {
             // dependencyID -3 : special case for group designated by the requestor
+            if (step.indicatorID_for_assigned_groupID == null || step.indicatorID_for_assigned_groupID == 0) {
+                appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
+                return;
+            }
+
             $.ajax({
                 type: "GET",
                 url:
@@ -605,17 +618,11 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                         name = "Pending action from " + step.description;
                     }
 
-                    $("#workflowbox_dep" + step.dependencyID).append(
-                        "<span>" + name + "</span>"
-                    );
-                    $("#workflowbox_dep" + step.dependencyID + " span").css({
-                        "font-size": "150%",
-                        "font-weight": "bold",
-                        color: step.stepFontColor,
-                    });
+                    appendNoAccessMessage(name);
                 },
                 error: function (err) {
                     console.log("Error: " + err);
+                    appendNoAccessMessage("Error: Request unassigned, contact your primary administrator.");
                 },
             });
         } else {

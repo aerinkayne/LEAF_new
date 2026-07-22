@@ -1032,7 +1032,7 @@ class FormWorkflow
 
         if(count($res) == 0) {
             http_response_code(409);
-            return 'This page is out of date. Please refresh for the latest status.';
+            return 'This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.';
         }
 
         // If stepID was provided, check if the requirement has already been fulfilled
@@ -1736,7 +1736,7 @@ class FormWorkflow
                     if (!$this->isValidCustomEventID($event['eventID'])) {
                         $errors[] = 'Invalid custom event ID: ' . htmlspecialchars($event['eventID']);
                         trigger_error('Invalid custom event ID: ' . htmlspecialchars($event['eventID']));
-                        break; 
+                        break;
                     }
                     $eventFile = $this->eventFolder . 'CustomEvent_' . $event['eventID'] . '.php';
                     if (is_file($eventFile))
