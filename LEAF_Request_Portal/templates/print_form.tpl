@@ -878,7 +878,7 @@ function doSubmit(recordID) {
                         vertical-align: top;
                     }
                     #record-history-table-wrapper table.leaf_grid td div{
-                        white-space: pre;
+                        white-space: pre-wrap;
                     }
                 </style>
                 <div id="record-history-summary">
