@@ -7,6 +7,11 @@
         border-collapse: collapse;
         table-layout: fixed;
         background-color: white;
+        margin-bottom: 4px;
+    }
+
+    #privacy-dashboard-results table.leaf_grid th {
+        padding: 8px 4px;
     }
 
     #privacy-dashboard-results table.leaf_grid thead th {
@@ -14,7 +19,7 @@
         border-right: 1px solid black;
         border-bottom: 1px solid black;
         text-align: center;
-        padding: 8px 4px;
+        font-size: 18px;
         vertical-align: middle;
         white-space: normal;
     }
@@ -34,7 +39,8 @@
     #privacy-unverified-sites-table tbody td:nth-child(2),
     #privacy-pending-sites-table tbody td:nth-child(5),
     #privacy-certified-sites-table tbody td:nth-child(4),
-    #privacy-unsubmitted-sites-table tbody td:nth-child(4) {
+    #privacy-unsubmitted-sites-table tbody td:nth-child(4),
+    #privacy-history-sites-table tbody td:nth-child(4) {
         text-align: left;
     }
 
@@ -50,7 +56,8 @@
     #privacy-unverified-sites-grid,
     #privacy-pending-sites-grid,
     #privacy-certified-sites-grid,
-    #privacy-unsubmitted-sites-grid {
+    #privacy-unsubmitted-sites-grid,
+    #privacy-history-sites-grid {
         padding: 0 16px;
     }
 
@@ -144,7 +151,37 @@
         width: 13%;
     }
 
-    /* Not submitted table: 8 columns */
+    /* History table: 7 columns */
+    #privacy-history-sites-table th:nth-child(1),
+    #privacy-history-sites-table td:nth-child(1) {
+        width: 12%;
+    }
+    #privacy-history-sites-table th:nth-child(2),
+    #privacy-history-sites-table td:nth-child(2) {
+        width: 16%;
+    }
+    #privacy-history-sites-table th:nth-child(3),
+    #privacy-history-sites-table td:nth-child(3) {
+        width: 14%;
+    }
+    #privacy-history-sites-table th:nth-child(4),
+    #privacy-history-sites-table td:nth-child(4) {
+        width: 24%;
+    }
+    #privacy-history-sites-table th:nth-child(5),
+    #privacy-history-sites-table td:nth-child(5) {
+        width: 8%;
+    }
+    #privacy-history-sites-table th:nth-child(6),
+    #privacy-history-sites-table td:nth-child(6) {
+        width: 13%;
+    }
+    #privacy-history-sites-table th:nth-child(7),
+    #privacy-history-sites-table td:nth-child(7) {
+        width: 13%;
+    }
+
+    /* Not submitted table: 7 columns */
     #privacy-unsubmitted-sites-table th:nth-child(1),
     #privacy-unsubmitted-sites-table td:nth-child(1) {
         width: 10%;
@@ -171,11 +208,7 @@
     }
     #privacy-unsubmitted-sites-table th:nth-child(7),
     #privacy-unsubmitted-sites-table td:nth-child(7) {
-        width: 14%;
-    }
-    #privacy-unsubmitted-sites-table th:nth-child(8),
-    #privacy-unsubmitted-sites-table td:nth-child(8) {
-        width: 8%;
+        width: 22%;
     }
 
     #pageloadIndicator {
@@ -228,9 +261,15 @@
     </div>
 
     <div id="privacy-unsubmitted-section" class="privacy-table-section">
-        <h3 id="privacy-unsubmitted-sites-title">Draft Certification Requests</h3>
+        <h3 id="privacy-unsubmitted-sites-title">Certification Requests in Draft</h3>
         <div id="privacy-unsubmitted-sites-grid"></div>
         <div id="privacy-unsubmitted-sites-empty" style="display: none; margin-top: 8px;">No created requests waiting for submission.</div>
+    </div>
+
+    <div id="privacy-history-section" class="privacy-table-section">
+        <h3 id="privacy-history-sites-title">Historical Records</h3>
+        <div id="privacy-history-sites-grid"></div>
+        <div id="privacy-history-sites-empty" style="display: none; margin-top: 8px;">No historical records found.</div>
     </div>
     </div>
 </div> <!-- close main content -->
@@ -383,6 +422,7 @@
     var pendingSitesGrid = null;
     var certifiedSitesGrid = null;
     var unsubmittedSitesGrid = null;
+    var historySitesGrid = null;
 
     function setCellText(cellContainerID, value) {
         var cell = document.getElementById(cellContainerID);
@@ -574,6 +614,31 @@
         });
 
         renderEmployeeLink(cellContainerID, displayLabel, empUIDResult.empUID);
+    }
+
+    function deriveFacilityRootDirectoryFromPathname() {
+        var pathname = String(window.location.pathname || '').trim();
+        if (!pathname) {
+            return '';
+        }
+
+        var normalizedPath = pathname.replace(/\/+$/, '');
+        var lowerPath = normalizedPath.toLowerCase();
+        var orgchartSegment = '/orgchart';
+        var orgchartIndex = lowerPath.indexOf(orgchartSegment + '/');
+
+        if (orgchartIndex === -1 && lowerPath.endsWith(orgchartSegment)) {
+            orgchartIndex = lowerPath.length - orgchartSegment.length;
+        }
+
+        if (orgchartIndex <= 0) {
+            return '';
+        }
+
+        return normalizedPath
+            .slice(0, orgchartIndex)
+            .replace(/^\/+/, '')
+            .replace(/\/+$/, '');
     }
 
     function initPrivacyGrids() {
@@ -920,20 +985,94 @@
                             record_id: row.leaf_secure_record_id || row.recordID || null
                         });
                     }
+                }
+            ]);
+        }
+
+        if (!historySitesGrid) {
+            historySitesGrid = new LeafFormGrid('privacy-history-sites-grid', {readOnly: true});
+            historySitesGrid.hideIndex();
+            historySitesGrid.disableVirtualHeader();
+            historySitesGrid.setHeaders([
+                {
+                    name: 'Record ID',
+                    indicatorID: 'leaf_secure_record_id',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        if (!row.leaf_secure_record_id || !row.site_path) {
+                            setCellText(data.cellContainerID, 'N/A');
+                            return;
+                        }
+
+                        setCellHtml(data.cellContainerID,
+                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                        );
+                    }
                 },
                 {
-                    name: 'Take Action',
-                    indicatorID: 'take_action',
-                    sortable: false,
+                    name: 'Date Approved',
+                    indicatorID: 'dateApprovedSort',
                     callback: function(data) {
-                        var row = unsubmittedSitesGrid.getDataByIndex(data.index);
-                        if (!row.take_action || !row.leaf_secure_record_id || !row.site_path) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.dateApprovedDisplay || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site Name',
+                    indicatorID: 'site_name',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.site_name || 'N/A');
+                    }
+                },
+                {
+                    name: 'Site URL',
+                    indicatorID: 'site_url',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        if (!row.site_url) {
                             setCellText(data.cellContainerID, 'N/A');
                             return;
                         }
                         setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>'
+                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
                         );
+                    }
+                },
+                {
+                    name: 'Test Site',
+                    indicatorID: 'is_test_site',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        setCellText(data.cellContainerID, row.is_test_site || 'No');
+                    }
+                },
+                {
+                    name: 'Primary Admin',
+                    indicatorID: 'primary_admin',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        renderEmployeeProfileCell(data.cellContainerID, row.primary_admin || 'N/A', row.primary_admin_lookup || row.primary_admin, {
+                            table: 'history',
+                            role: 'primary_admin',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
+                    }
+                },
+                {
+                    name: 'Privacy Officer',
+                    indicatorID: 'privacy_officer',
+                    callback: function(data) {
+                        var row = historySitesGrid.getDataByIndex(data.index);
+                        renderEmployeeProfileCell(data.cellContainerID, row.privacy_officer || 'N/A', row.privacy_officer_lookup || row.privacy_officer, {
+                            table: 'history',
+                            role: 'privacy_officer',
+                            site_name: row.site_name || 'N/A',
+                            site_path: row.site_path || '',
+                            record_id: row.leaf_secure_record_id || row.recordID || null
+                        });
                     }
                 }
             ]);
@@ -1534,7 +1673,7 @@
     }
 
     function renderPrivacyTables(rows) {
-        if (!unverifiedSitesGrid || !pendingSitesGrid || !certifiedSitesGrid || !unsubmittedSitesGrid) {
+        if (!unverifiedSitesGrid || !pendingSitesGrid || !certifiedSitesGrid || !unsubmittedSitesGrid || !historySitesGrid) {
             return;
         }
 
@@ -1577,13 +1716,29 @@
             });
         });
         var certifiedRows = [];
+        var historicalRows = [];
         rows.forEach(function(row) {
             if (!row || !Array.isArray(row.certified_records) || row.certified_records.length === 0) {
                 return;
             }
 
-            row.certified_records.forEach(function(certifiedRecord) {
+            var latestCertifiedRecord = row.certified_records[0];
+            if (latestCertifiedRecord) {
                 certifiedRows.push({
+                    site_name: latestCertifiedRecord.site_name || row.site_name || 'N/A',
+                    site_path: row.site_path || '',
+                    is_test_site: row.is_test_site === true,
+                    primary_admin: latestCertifiedRecord.primary_admin || 'Unassigned',
+                    primary_admin_lookup: latestCertifiedRecord.primary_admin_lookup || null,
+                    privacy_officer: latestCertifiedRecord.privacy_officer || 'Unassigned',
+                    privacy_officer_lookup: latestCertifiedRecord.privacy_officer_lookup || null,
+                    leaf_secure_record_id: latestCertifiedRecord.leaf_secure_record_id || null,
+                    dateApproved: latestCertifiedRecord.dateApproved || null
+                });
+            }
+
+            row.certified_records.slice(1).forEach(function(certifiedRecord) {
+                historicalRows.push({
                     site_name: certifiedRecord.site_name || row.site_name || 'N/A',
                     site_path: row.site_path || '',
                     is_test_site: row.is_test_site === true,
@@ -1665,10 +1820,39 @@
             };
         });
 
+        historicalRows.sort(function(a, b) {
+            var approvedA = Number(a.dateApproved || 0);
+            var approvedB = Number(b.dateApproved || 0);
+            if (approvedA !== approvedB) {
+                return approvedB - approvedA;
+            }
+
+            return Number(b.leaf_secure_record_id || 0) - Number(a.leaf_secure_record_id || 0);
+        });
+
+        var historyData = historicalRows.map(function(row, index) {
+            var siteUrl = row.site_path ? 'https://' + window.location.host + row.site_path : '';
+            return {
+                recordID: row.leaf_secure_record_id || ('history-' + index),
+                leaf_secure_record_id: row.leaf_secure_record_id || null,
+                site_path: row.site_path || '',
+                dateApprovedSort: Number(row.dateApproved || 0),
+                dateApprovedDisplay: row.dateApproved ? formatUnixTimestamp(row.dateApproved) : 'N/A',
+                site_name: row.site_name || 'N/A',
+                site_url: siteUrl,
+                is_test_site: row.is_test_site === true ? 'Yes' : 'No',
+                primary_admin: row.primary_admin || 'Unassigned',
+                primary_admin_lookup: row.primary_admin_lookup || null,
+                privacy_officer: row.privacy_officer || 'Unassigned',
+                privacy_officer_lookup: row.privacy_officer_lookup || null
+            };
+        });
+
         toggleSectionVisibility('privacy-unverified-section', unverifiedData.length > 0);
         toggleSectionVisibility('privacy-pending-section', pendingData.length > 0);
         toggleSectionVisibility('privacy-certified-section', certifiedData.length > 0);
         toggleSectionVisibility('privacy-unsubmitted-section', unsubmittedData.length > 0);
+        toggleSectionVisibility('privacy-history-section', historyData.length > 0);
 
         unverifiedSitesGrid.setData(unverifiedData);
         unverifiedSitesGrid.renderBody();
@@ -1681,6 +1865,9 @@
 
         unsubmittedSitesGrid.setData(unsubmittedData);
         unsubmittedSitesGrid.renderBody();
+
+        historySitesGrid.setData(historyData);
+        historySitesGrid.renderBody();
     }
 
     async function hydrateSitesWithConcurrency(sites, concurrency, onProgress) {
@@ -1723,6 +1910,9 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         var facilityRootDirectory = '<!--{$facilityRootDirectory|default:""|escape:"javascript"}-->';
+        if (!facilityRootDirectory) {
+            facilityRootDirectory = deriveFacilityRootDirectoryFromPathname();
+        }
         var loadingState = document.getElementById('pageloadIndicator');
         var loadingText = document.getElementById('pageloadStatusText');
         var dashboardResults = document.getElementById('privacy-dashboard-results');
