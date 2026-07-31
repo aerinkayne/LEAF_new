@@ -145,11 +145,11 @@ $(function() {
                     <!--{/foreach}-->
                 <!--{else}-->
                     <span class="entry_info bg-blue-5v" tabindex="0">
-                    <!--{if $is_admin !== true}-->
-                            <span>There are no forms available.<br><br><span class="system-admin-name"></span>Site Administrators: To make a form available, open the Form Editor, select your form, ensure the workflow is assigned, and update the Form Status to <b>Available</b>.</span>
-                    <!--{else}-->
-                        <span>There are no forms available.<br><br>Site Administrators: To make a form available, open the Form Editor, select your form, ensure the workflow is assigned, and update the Form Status to <b>Available</b>.</span>
-                    <!--{/if}-->
+                        <!--{if $is_admin !== true}-->
+                            <span>No forms available, please contact the Primary Administrator.</span>
+                        <!--{else}-->
+                            <span>No forms available, please access the Form Editor and set your form status to Available.</span>
+                        <!--{/if}-->
                     </span>
                 <!--{/if}-->
 

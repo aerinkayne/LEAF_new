@@ -261,7 +261,7 @@ function addEmployeePosition() {
             var selectedUserName = empSel.selectionData[empSel.selection].userName;
             $.ajax({
                 type: 'POST',
-                url: './api/employee/import/_' + selectedUserName,
+                url: './api/employee/import/_' + encodeURIComponent(selectedUserName),
                 data: {CSRFToken: '<!--{$CSRFToken}-->'},
                 success: function(res) {
                     if(!isNaN(res)) {

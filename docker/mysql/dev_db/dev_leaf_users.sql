@@ -355,7 +355,8 @@ INSERT INTO `employee` (`empUID`, `userName`, `lastName`, `firstName`, `middleNa
 (347,	'VTRSJVMARTHA',	'Ortiz',	'Heath',	'Walter',	'hth',	'rtz',	'VTR-482',	0,	1623607445,	'0f449274-3a55-4e12-8dbe-fb9221dea7c8'),
 (348,	'VTREWMEMERALD',	'Little',	'Porsha',	'Kertzmann',	'prsh',	'lttl',	'VTR-8555',	0,	1623607448,	'752a0602-63e3-47b0-9b10-d26fb3957d03'),
 (349,	'VTRHOJMELIDA',	'Bergstrom',	'Nigel',	'Fadel',	'ngl',	'brgstrm',	'VTR-4144',	0,	1623607450,	'0e408f42-3a89-46f1-aa8d-fa12062b4626'),
-(350,	'VTRCFNYUONNE',	'Parisian',	'Classie',	'Ledner',	'clss',	'prsn',	'VTR-2274',	0,	1623607452,	'210d7f2f-8c7c-4e23-82e5-cd2ea29585fe');
+(350,	'VTRCFNYUONNE',	'Parisian',	'Classie',	'Ledner',	'clss',	'prsn',	'VTR-2274',	0,	1623607452,	'210d7f2f-8c7c-4e23-82e5-cd2ea29585fe'),
+(351,	'bobbert.jerry_leaf.project#ext#@microsoft.domain.com',	'Bobbert',	'Jerry',	'Testing',	'clss',	'prsn',	'VTR-9982',	0,	1623607462,	'210d7f2f-8c7c-4e23-82e5-cd2ea2fefofi');
 
 INSERT INTO `employee_data` (`empUID`, `indicatorID`, `data`, `author`, `timestamp`) VALUES
 (1,	-2,	'Yes',	'system',	1623196990),
@@ -2809,4 +2810,5 @@ INSERT INTO `employee_data` (`empUID`, `indicatorID`, `data`, `author`, `timesta
 (350,	6,	'Classie.Parisian@fake-email.com',	'system',	1623607452),
 (350,	8,	'East Kaitlyn, Louisiana',	'system',	1623607452),
 (350,	16,	'818.800.3889',	'system',	1623607452),
-(350,	23,	'Corporate Hospitality Analyst',	'system',	1623607452);
+(350,	23,	'Corporate Hospitality Analyst',	'system',	1623607452),
+(351,	6,	'bobbert.jerry@leaf.project',	'system',	1623607452);

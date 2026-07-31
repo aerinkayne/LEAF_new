@@ -179,7 +179,7 @@ function addEmployee() {
             var selectedUserName = empSel.selectionData[empSel.selection].userName;
             $.ajax({
             	type: 'POST',
-            	url: './api/employee/import/_' + selectedUserName,
+            	url: './api/employee/import/_' + encodeURIComponent(selectedUserName),
             	data: {CSRFToken: '<!--{$CSRFToken}-->'},
             	success: function(res) {
             		if(!isNaN(res)) {
@@ -199,7 +199,7 @@ function addEmployee() {
 
 function startFTE() {
 	if('<!--{$positionSummary.services[0].groupID}-->' == '') {
-		alert('Error: <!--{$positionSummary.employeeList[0].positionTitle}--> has not been configured with a service. Please contact your system administrator.');
+		alert('Error: <!--{$positionSummary.employeeList[0].positionTitle}--> has not been configured with a service. Please contact your primary administrator.');
 		return false;
 	}
 

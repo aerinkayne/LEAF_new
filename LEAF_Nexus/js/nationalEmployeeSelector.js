@@ -227,7 +227,7 @@ nationalEmployeeSelector.prototype.setDomain = function (domain) {
 
 nationalEmployeeSelector.prototype.runSearchQuery = function (query, domain) {
   var txt = query;
-  this.q = query;
+  this.q = encodeURIComponent(query);
   var t = this;
   if (domain == undefined) {
     domain = "";
@@ -523,7 +523,7 @@ nationalEmployeeSelector.prototype.search = function () {
           url: this.apiPath + apiOption,
           dataType: "json",
           data: {
-            q: this.q,
+            q: encodeURIComponent(this.q),
             noLimit: this.optionNoLimit,
             domain: domain,
             includeDisabled: true,

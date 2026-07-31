@@ -144,6 +144,20 @@ class Db
         return $this->db->commit();
     }
 
+    public function rollbackTransaction()
+    {
+        if ($this->debug)
+        {
+            $this->log[] = 'Rolling Back Transaction';
+        }
+
+        if (!$this->db->inTransaction()) {
+            return false;
+        }
+
+        return $this->db->rollBack();
+    }
+
     /**
      * Limits number of results.
      * The limit is cleared before each query, and must be reset if needed
@@ -253,7 +267,7 @@ class Db
         return TRUE;
     }
 
-    public function prepared_query($sql, $vars, $dry_run = false): array
+    public function prepared_query($sql, $vars, $dry_run = false, $throw_on_error = false): array
     {
         if ($this->limit != '') {
             $sql = "{$sql} {$this->limit}";
@@ -282,6 +296,11 @@ class Db
             try {
                 $query->execute($vars);
             } catch (\PDOException $e) {
+                if ($throw_on_error)
+                {
+                    throw $e;
+                }
+
                 if ($this->runErrors)
                 {
                     $this->show_data(["sql"=>$sql,"exception"=>$e]);
