@@ -105,9 +105,7 @@
                     <!--{/if}-->
                     <!--{$comments[i].name}-->
                 </span>
-                <div class="comments_message">
-                    <!--{$comments[i].comment|sanitize}-->
-                </div>
+                <div class="comments_message"><!--{$comments[i].comment|sanitize}--></div>
             </div>
         <!--{/section}-->
     </div>
