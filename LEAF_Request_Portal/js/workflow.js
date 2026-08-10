@@ -17,8 +17,11 @@ var LeafWorkflow = function (containerID, CSRFToken) {
     var actionSuccessCallback;
     var rootURL = "";
     let extraParams;
+    let isAdmin = false;
     const bgColorReg = /^#[0-9a-f]{6}$/i;
     const fColorReg = /^[a-z]+?$/i;
+    const unsetRequirementUserMessage = "This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.";
+    const unsetRequirementAdminMessage = "Requirement not set for this step. Go to the Workflow Editor to set the requirement in the workflow.";
 
     /**
      * @memberOf LeafWorkflow
@@ -239,7 +242,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         step['description'] = scrubHTML(step?.['description'] ?? '').trim();
 
         // draw frame and header
-        const stepDescription = step.description || 'No requirement has been set, contact your primary administrator.';
+        const stepDescription = step.description || (isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
 
         $("#" + containerID).append(
             '<div id="workflowbox_dep' +
@@ -560,7 +563,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         // dependencyID -1 : special case for person designated
         if (step.dependencyID == -1) {
             if (step.indicatorID_for_assigned_empUID == null || step.indicatorID_for_assigned_empUID == 0) {
-                appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
+                appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
                 return;
             }
 
@@ -590,13 +593,13 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 },
                 error: function (err) {
                     console.log("Error: " + err);
-                    appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
+                    appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
                 },
             });
         } else if (step.dependencyID == -3) {
             // dependencyID -3 : special case for group designated by the requestor
             if (step.indicatorID_for_assigned_groupID == null || step.indicatorID_for_assigned_groupID == 0) {
-                appendNoAccessMessage("This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.");
+                appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
                 return;
             }
 
@@ -626,8 +629,9 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 },
             });
         } else {
+            const pendingMessage = step.description === '' ? unsetRequirementUserMessage : "Pending " + step.description;
             $("#workflowbox_dep" + step.dependencyID).append(
-                "<span>Pending " + step.description + "</span>"
+                "<span>" + pendingMessage + "</span>"
             );
             $("#workflowbox_dep" + step.dependencyID + " span").css({
                 "font-size": "150%",
@@ -925,6 +929,9 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         setActionSuccessCallback: setActionSuccessCallback,
         setRootURL: function (url) {
             rootURL = url;
+        },
+        setIsAdmin: function (value) {
+            isAdmin = value === true || value === 1 || value === "1";
         },
         setExtraParams,
     };
