@@ -20,8 +20,27 @@ var LeafWorkflow = function (containerID, CSRFToken) {
     let isAdmin = false;
     const bgColorReg = /^#[0-9a-f]{6}$/i;
     const fColorReg = /^[a-z]+?$/i;
-    const unsetRequirementUserMessage = "This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.";
-    const unsetRequirementAdminMessage = "Requirement not set for this step. Go to the Workflow Editor to set the requirement in the workflow.";
+    const unsetRequirementUserMessage = "This action requires additional configuration, please contact your primary administrator.";
+
+    function getWorkflowEditorURL(step = {}) {
+        const workflowID = Number(step?.workflowID);
+        const workflowEditorURL = rootURL + "admin/?a=workflow";
+
+        if (Number.isInteger(workflowID) && workflowID !== 0) {
+            return workflowEditorURL + "&workflowID=" + workflowID;
+        }
+
+        return workflowEditorURL;
+    }
+
+    function getUnsetRequirementMessage(step = {}) {
+        if (isAdmin !== true) {
+            return unsetRequirementUserMessage;
+        }
+
+        const workflowEditorLink = `<a href="${getWorkflowEditorURL(step)}" target="_blank" rel="noopener noreferrer">Workflow Editor</a>`;
+        return `Requirement not set for this step. Go to the ${workflowEditorLink} to set the requirement in the workflow.`;
+    }
 
     /**
      * @memberOf LeafWorkflow
@@ -213,7 +232,12 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     antiDblClick = 0;
                 },
                 error: function (response) {
-                    if (data["dependencyID"] === null) {
+                    if (response.status === 409) {
+                        let errorMessage = response.responseText;
+                        try {
+                            errorMessage = JSON.parse(response.responseText);
+                        } catch (e) {}
+
                         $("#workflowbox_dep" + data["dependencyID"]).html(
                             `<div style="font-size: 150%; font-weight: bold; padding: 8px">${errorMessage}</div>`
                         );
@@ -242,7 +266,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         step['description'] = scrubHTML(step?.['description'] ?? '').trim();
 
         // draw frame and header
-        const stepDescription = step.description || (isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
+        const stepDescription = step.description || getUnsetRequirementMessage(step);
 
         $("#" + containerID).append(
             '<div id="workflowbox_dep' +
@@ -563,7 +587,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
         // dependencyID -1 : special case for person designated
         if (step.dependencyID == -1) {
             if (step.indicatorID_for_assigned_empUID == null || step.indicatorID_for_assigned_empUID == 0) {
-                appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
+                appendNoAccessMessage(getUnsetRequirementMessage(step));
                 return;
             }
 
@@ -593,13 +617,13 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 },
                 error: function (err) {
                     console.log("Error: " + err);
-                    appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
+                    appendNoAccessMessage(getUnsetRequirementMessage(step));
                 },
             });
         } else if (step.dependencyID == -3) {
             // dependencyID -3 : special case for group designated by the requestor
             if (step.indicatorID_for_assigned_groupID == null || step.indicatorID_for_assigned_groupID == 0) {
-                appendNoAccessMessage(isAdmin === true ? unsetRequirementAdminMessage : unsetRequirementUserMessage);
+                appendNoAccessMessage(getUnsetRequirementMessage(step));
                 return;
             }
 
@@ -629,7 +653,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                 },
             });
         } else {
-            const pendingMessage = step.description === '' ? unsetRequirementUserMessage : "Pending " + step.description;
+            const pendingMessage = step.description === '' ? getUnsetRequirementMessage(step) : "Pending " + step.description;
             $("#workflowbox_dep" + step.dependencyID).append(
                 "<span>" + pendingMessage + "</span>"
             );

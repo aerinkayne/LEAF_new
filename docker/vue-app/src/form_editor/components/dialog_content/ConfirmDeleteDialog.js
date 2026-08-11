@@ -128,6 +128,7 @@ export default {
                             }
                             this.closeFormDialog();
                         } else {
+                            this.closeFormDialog();
                             alert(res);
                         }
                     },
@@ -136,6 +137,7 @@ export default {
 
             } else {
                 //prevents some issues, as deleting a form with staples attached makes the stapled forms ineligible for workflow assignment
+                this.closeFormDialog();
                 alert('Please remove all stapled forms before deleting.')
             }
         }

@@ -800,8 +800,14 @@
         const inputDescription = description.replace(/"|'/g, '');
         $('.workflowStepInfo').css('display', 'none');
         dialog.setTitle('Edit Requirement');
-        dialog.setContent(`<label for="description">Label:</label><input type="text" id="description" value="${inputDescription}" />
-            <div class="leaf-marginTop-1rem" style="color:#005EA2;font-weight:bold">Changing the label will impact all steps using the same requirement across all workflows.</div>`);
+        dialog.setContent(`<div id="requirement_input_modal">
+            <label for="description">Label:</label>
+            <input type="text" id="description" value="${inputDescription}" />
+            <div class="leaf-marginTop-1rem entry_warning bg-yellow-5">
+                <span role="img">⚠️</span>
+                <span>Changing the label will impact all steps using the same requirement across all workflows.</span>
+            </div>
+        </div>`);
         let saving = false;
         dialog.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
@@ -883,7 +889,13 @@
     function dependencyRevokeAccess(dependencyID, groupID, reopenStepID = null) {
         $('.workflowStepInfo').css('display', 'none');
         dialog_confirm.setTitle('Confirmation required');
-        dialog_confirm.setContent('Removing the group privileges will impact all steps using the same requirement across all workflows. Are you sure you want to proceed?');
+        dialog_confirm.setContent(`<div id="dependency_revoke_access_modal">
+            <div class="entry_warning bg-yellow-5">
+                <span role="img">⚠️</span>
+                <span>Removing the group privileges will impact all steps using the same requirement across all workflows.</span>
+            </div>
+            <div class="leaf-marginTop-1rem">Are you sure you want to proceed?</div>
+        </div>`);
         let saving = false;
         dialog_confirm.setCancelHandler(function() {
             if(reopenStepID !== null && saving === false) {
