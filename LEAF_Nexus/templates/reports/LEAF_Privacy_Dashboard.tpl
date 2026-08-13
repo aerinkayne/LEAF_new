@@ -242,35 +242,36 @@
 
     <div id="privacy-dashboard-results">
 
-    <div id="privacy-unverified-section" class="privacy-table-section">
-        <h3 id="privacy-unverified-sites-title">Uncertified Sites with Sensitive Data Fields</h3>
-        <div id="privacy-unverified-sites-grid"></div>
-        <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
-    </div>
+        <div id="privacy-unverified-section" class="privacy-table-section">
+            <h3 id="privacy-unverified-sites-title">Uncertified Sites with Sensitive Data Fields</h3>
+            <div id="privacy-unverified-sites-grid"></div>
+            <div id="privacy-unverified-sites-empty" style="display: none; margin-top: 8px;">No unverified sensitive sites found.</div>
+        </div>
 
-    <div id="privacy-pending-section" class="privacy-table-section">
-        <h3 id="privacy-pending-sites-title">Pending Certification</h3>
-        <div id="privacy-pending-sites-grid"></div>
-        <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
-    </div>
+        <div id="privacy-pending-section" class="privacy-table-section">
+            <h3 id="privacy-pending-sites-title">Pending Certification</h3>
+            <div id="privacy-pending-sites-grid"></div>
+            <div id="privacy-pending-sites-empty" style="display: none; margin-top: 8px;">No pending sites found.</div>
+        </div>
 
-    <div id="privacy-certified-section" class="privacy-table-section">
-        <h3 id="privacy-certified-sites-title">Certified Sites</h3>
-        <div id="privacy-certified-sites-grid"></div>
-        <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
-    </div>
+        <div id="privacy-certified-section" class="privacy-table-section">
+            <h3 id="privacy-certified-sites-title">Certified Sites</h3>
+            <div id="privacy-certified-sites-grid"></div>
+            <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
+        </div>
 
-    <div id="privacy-unsubmitted-section" class="privacy-table-section">
-        <h3 id="privacy-unsubmitted-sites-title">Certification Requests in Draft</h3>
-        <div id="privacy-unsubmitted-sites-grid"></div>
-        <div id="privacy-unsubmitted-sites-empty" style="display: none; margin-top: 8px;">No created requests waiting for submission.</div>
-    </div>
+        <div id="privacy-history-section" class="privacy-table-section">
+            <h3 id="privacy-history-sites-title">Historical Records</h3>
+            <div id="privacy-history-sites-grid"></div>
+            <div id="privacy-history-sites-empty" style="display: none; margin-top: 8px;">No historical records found.</div>
+        </div>
 
-    <div id="privacy-history-section" class="privacy-table-section">
-        <h3 id="privacy-history-sites-title">Historical Records</h3>
-        <div id="privacy-history-sites-grid"></div>
-        <div id="privacy-history-sites-empty" style="display: none; margin-top: 8px;">No historical records found.</div>
-    </div>
+        <div id="privacy-unsubmitted-section" class="privacy-table-section">
+            <h3 id="privacy-unsubmitted-sites-title">Certification Requests in Draft</h3>
+            <div id="privacy-unsubmitted-sites-grid"></div>
+            <div id="privacy-unsubmitted-sites-empty" style="display: none; margin-top: 8px;">No created requests waiting for submission.</div>
+        </div>
+
     </div>
 </div> <!-- close main content -->
 
