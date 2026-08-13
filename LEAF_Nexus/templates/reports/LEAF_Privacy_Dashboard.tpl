@@ -260,16 +260,16 @@
             <div id="privacy-certified-sites-empty" style="display: none; margin-top: 8px;">No certified sites found.</div>
         </div>
 
-        <div id="privacy-history-section" class="privacy-table-section">
-            <h3 id="privacy-history-sites-title">Historical Records</h3>
-            <div id="privacy-history-sites-grid"></div>
-            <div id="privacy-history-sites-empty" style="display: none; margin-top: 8px;">No historical records found.</div>
-        </div>
-
         <div id="privacy-unsubmitted-section" class="privacy-table-section">
             <h3 id="privacy-unsubmitted-sites-title">Certification Requests in Draft</h3>
             <div id="privacy-unsubmitted-sites-grid"></div>
             <div id="privacy-unsubmitted-sites-empty" style="display: none; margin-top: 8px;">No created requests waiting for submission.</div>
+        </div>
+
+        <div id="privacy-history-section" class="privacy-table-section">
+            <h3 id="privacy-history-sites-title">Historical Records</h3>
+            <div id="privacy-history-sites-grid"></div>
+            <div id="privacy-history-sites-empty" style="display: none; margin-top: 8px;">No historical records found.</div>
         </div>
 
     </div>
