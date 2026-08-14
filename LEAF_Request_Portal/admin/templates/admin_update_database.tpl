@@ -39,10 +39,10 @@ $(function() {
     fetch('../scripts/updateDatabase.php')
         .then(res => res.text())
         .then(data => {
-            $('#groupList').html('<pre>' + data + '</pre>');
+            $('#groupList').empty().append($('<pre></pre>').text(data));
         })
         .catch(err => {
-            $('#groupList').html('Error updating database. This issue has been automatically reported.');
+            $('#groupList').text('Error updating database. This issue has been automatically reported.');
         });
 });
 

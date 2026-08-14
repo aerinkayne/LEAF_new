@@ -134,11 +134,7 @@ class DbUpdate
      */
     private function setEOL(): void
     {
-        if (php_sapi_name() == 'cli') {
-            $this->EOL = "\r\n";
-        } else {
-            $this->EOL = '<br />';
-        }
+        $this->EOL = PHP_EOL;
     }
 
     /**
