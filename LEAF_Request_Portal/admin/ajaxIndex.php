@@ -168,6 +168,8 @@ switch ($action) {
             case 'service':
                 $dataName = "All Services";
                 $type = new Portal\Service($db, $login);
+
+                $orgchartGroup = new Orgchart\Group($oc_db, $login);
                 break;
             case 'form':
                 $dataName = "All Forms";

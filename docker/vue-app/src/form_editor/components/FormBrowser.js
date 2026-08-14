@@ -75,7 +75,7 @@ export default {
                         <th id="active_name" style="width:250px">Form Name</th>
                         <th style="width:400px">Description</th>
                         <th style="width:250px">Workflow</th>
-                        <th style="width:125px">Need to Know</th>
+                        <th style="width:125px">Form Properties</th>
                         <th id="active_sort" style="width:80px">Priority</th>
                     </tr>
                 </thead>
@@ -98,7 +98,7 @@ export default {
                         <th id="inactive_name" style="width:250px">Form Name</th>
                         <th style="width:400px">Description</th>
                         <th style="width:250px">Workflow</th>
-                        <th style="width:125px">Need to Know</th>
+                        <th style="width:125px">Form Properties</th>
                         <th id="inactive_sort" style="width:80px">Priority</th>
                     </tr>
                 </thead>
@@ -119,7 +119,7 @@ export default {
                         <th id="supplemental_name" style="width:250px">Form Name</th>
                         <th style="width:400px">Description</th>
                         <th style="width:250px">Staple Status</th>
-                        <th style="width:125px">Need to Know</th>
+                        <th style="width:125px">Form Properties</th>
                         <th id="supplemental_sort" style="width:80px">Priority</th>
                     </tr>
                 </thead>

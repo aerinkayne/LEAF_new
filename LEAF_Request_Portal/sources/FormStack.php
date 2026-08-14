@@ -50,7 +50,7 @@ class FormStack
 
     public function getAllCategoriesWithStaples() {
         $strSQL = "SELECT categories.categoryID, parentID, categoryName, categoryDescription, categories.workflowID,
-            sort, needToKnow, formLibraryID, visible, categories.disabled, categories.type, destructionAge,
+            sort, needToKnow, formLibraryID, visible, categories.disabled, categories.type, destructionAge, allowRequestorCancel,
             workflows.description AS workflowDescription FROM categories
             LEFT JOIN workflows ON categories.workflowID=workflows.workflowID
             WHERE categories.workflowID >= 0 AND categories.disabled = 0
@@ -88,7 +88,7 @@ class FormStack
                                                 AND disabled=0', $vars);
         if (count($res) != 0)
         {
-            return 'Cannot delete forms that have been stapled to another.';
+            return 'This form is currently in use as a stapled form. Navigate to the main form and remove the stapled form before deletion.';
         }
 
         $vars = array(':categoryID' => $categoryID);

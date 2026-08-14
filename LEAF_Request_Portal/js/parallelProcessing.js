@@ -135,7 +135,7 @@ function parallelProcessing(recordID, orgChartPath, CSRFToken)
                         var selectedUserName = empSel.selectionData[empSel.selection].userName;
                         $.ajax({
                             type: 'POST',
-                            url: orgChartPath + '/api/employee/import/_' + selectedUserName,
+                            url: orgChartPath + '/api/employee/import/_' + encodeURIComponent(selectedUserName),
                             data: {CSRFToken: CSRFToken},
                             success: function(localEmpUID) {
                                 if(!isNaN(localEmpUID)) {

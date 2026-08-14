@@ -709,6 +709,34 @@ class FormEditor
         return $return_value;
     }
 
+    public function setFormAllowRequestorCancel(string $categoryID, string $input){
+        $isValid = in_array($input, [ '0', '1' ]);
+        $isAdmin = $this->login->checkGroup(1);
+
+        if (!($isValid && $isAdmin)) {
+            return;
+        }
+
+        $vars = array(
+            ':categoryID' => $categoryID,
+            ':input' => $input
+        );
+        $sql = 'UPDATE categories
+            SET allowRequestorCancel=:input
+            WHERE categoryID=:categoryID';
+
+        $this->db->prepared_query($sql, $vars);
+
+        $display = empty($input) ? "no" : 'yes';
+
+        $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::FORM, [
+            new LogItem("categories", "categoryID", $categoryID),
+            new LogItem("categories", "allowRequestorCancel", $input, $display)
+        ]);
+
+        return 1;
+    }
+
     /**
      * Get flag (days) for destruction records
      *

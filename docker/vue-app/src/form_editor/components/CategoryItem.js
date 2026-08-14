@@ -94,9 +94,13 @@ export default {
                 </div>
             </td>
             <td>
-                <div v-if="parseInt(categoriesRecord.needToKnow) === 1" class="need-to-know-enabled">
-                    <img :src="libsPath + 'dynicons/svg/emblem-readonly.svg'" alt="" style="width:20px;height:20px;margin-right:2px"/>
-                    &nbsp;<em>Need to Know enabled</em>
+                <div v-if="parseInt(categoriesRecord.needToKnow) === 1" class="form-properties-enabled">
+                    <img :src="libsPath + 'dynicons/svg/emblem-readonly.svg'" alt=""/>
+                    <em>Need to Know enabled</em>
+                </div>
+                <div v-if="parseInt(categoriesRecord.allowRequestorCancel) === 1" class="form-properties-enabled">
+                    <span role="img" aria-hidden="true" alt="">ℹ️</span>
+                    <em>Allow requestor cancellation is enabled</em>
                 </div>
             </td>
             <td>
@@ -118,9 +122,13 @@ export default {
                 <td>{{ categories[form.categoryID].categoryDescription }}</td>
                 <td></td>
                 <td>
-                    <div v-if="parseInt(categories[form.categoryID].needToKnow) === 1" class="need-to-know-enabled">
-                        <img :src="libsPath + 'dynicons/svg/emblem-readonly.svg'" alt="" style="width: 20px;margin-right:2px"/>
-                        &nbsp;<em>Need to Know enabled</em>
+                    <div v-if="parseInt(categories[form.categoryID].needToKnow) === 1" class="form-properties-enabled">
+                        <img :src="libsPath + 'dynicons/svg/emblem-readonly.svg'" alt=""/>
+                        <em>Need to Know enabled</em>
+                    </div>
+                    <div v-if="parseInt(categoriesRecord.allowRequestorCancel) === 1" class="form-properties-enabled">
+                        <span role="img" aria-hidden="true" alt="">ℹ️</span>
+                        <em>Allow requestor cancellation is enabled</em>
                     </div>
                 </td>
                 <td>
