@@ -274,7 +274,7 @@
 
     </div>
 </div> <!-- close main content -->
-
+<script src="/app/libs/js/dompurify/dompurify.min.js"></script>
 <script src="/app/libs/js/LEAF/formQuery.js"></script>
 <script src="/app/libs/js/LEAF/formGrid.js"></script>
 <script src="/app/libs/js/LEAF/intervalQueue.js"></script>
