@@ -314,15 +314,6 @@ class Login
     }
 
     /**
-        * Privacy access for Nexus: privacy officer group members only (groupID 4).
-     */
-    public function isPrivacyOfficer($empUID = null)
-    {
-        $membership = $this->getMembership($empUID);
-        return isset($membership['groupID'][4]);
-    }
-
-    /**
      * Retrieves current user's privileges for the specified indicatorIDs
      * The default behavior is to grant full access if the user "owns" the data
      * eg: Users have access to their own employee information by default

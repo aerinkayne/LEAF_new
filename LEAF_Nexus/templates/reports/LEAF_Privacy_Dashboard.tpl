@@ -793,21 +793,6 @@
                             record_id: row.leaf_secure_record_id || row.recordID || null
                         });
                     }
-                },
-                {
-                    name: 'Take Action',
-                    indicatorID: 'take_action',
-                    sortable: false,
-                    callback: function(data) {
-                        var row = pendingSitesGrid.getDataByIndex(data.index);
-                        if (!row.take_action || !row.leaf_secure_record_id || !row.site_path) {
-                            setCellText(data.cellContainerID, 'N/A');
-                            return;
-                        }
-                        setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" class="buttonNorm" target="_blank" rel="noopener noreferrer" style="text-align: center; font-weight: bold; white-space: normal; display: inline-block; color: inherit; text-decoration: none;">Take Action</a>'
-                        );
-                    }
                 }
             ]);
         }
@@ -1780,8 +1765,7 @@
                 privacy_officer: row.privacy_officer || 'Unassigned',
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
-                site_path: row.site_path || '',
-                take_action: row.leaf_secure_record_id && row.site_path ? 1 : 0
+                site_path: row.site_path || ''
             };
         });
 
@@ -1798,8 +1782,7 @@
                 privacy_officer: row.privacy_officer || 'Unassigned',
                 privacy_officer_lookup: row.privacy_officer_lookup || null,
                 leaf_secure_record_id: row.leaf_secure_record_id || null,
-                site_path: row.site_path || '',
-                take_action: row.leaf_secure_record_id && row.site_path ? 1 : 0
+                site_path: row.site_path || ''
             };
         });
 
