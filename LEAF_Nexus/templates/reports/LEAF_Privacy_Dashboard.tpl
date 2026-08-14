@@ -390,13 +390,8 @@
         return sites;
     }
 
-    function escapeHtml(value) {
-        return String(value || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+    function sanitizeForHtml(value) {
+        return DOMPurify.sanitize(String(value || ''), {ALLOWED_TAGS: []});
     }
 
     function formatUnixTimestamp(value) {
@@ -416,7 +411,7 @@
             return 'N/A';
         }
         var siteUrl = 'https://' + window.location.host + sitePath;
-        return '<a href="' + escapeHtml(siteUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(siteUrl) + '</a>';
+        return '<a href="' + sanitizeForHtml(siteUrl) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(siteUrl) + '</a>';
     }
 
     var unverifiedSitesGrid = null;
@@ -459,7 +454,7 @@
         }
 
         var profileUrl = buildEmployeeProfileUrl(empUID);
-        cell.innerHTML = '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label || 'N/A') + '</a>';
+        cell.innerHTML = '<a href="' + sanitizeForHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(label || 'N/A') + '</a>';
     }
 
     function toggleSectionVisibility(id, shouldShow) {
@@ -596,7 +591,7 @@
             }
 
             if (displayLabel !== 'N/A') {
-                cell.innerHTML = escapeHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
+                cell.innerHTML = sanitizeForHtml(displayLabel) + '<span class="privacy-no-uid">(Account Disabled)</span>';
             }
             return;
         }
@@ -671,7 +666,7 @@
                         }
 
                         setCellHtml(data.cellContainerID,
-                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                            '<a href="' + sanitizeForHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.site_url) + '</a>'
                         );
                     }
                 },
@@ -716,7 +711,7 @@
                         }
 
                         setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                            '<a href="https://' + sanitizeForHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.leaf_secure_record_id) + '</a>'
                         );
                     }
                 },
@@ -754,7 +749,7 @@
                             return;
                         }
                         setCellHtml(data.cellContainerID,
-                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                            '<a href="' + sanitizeForHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.site_url) + '</a>'
                         );
                     }
                 },
@@ -813,7 +808,7 @@
                         }
 
                         setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                            '<a href="https://' + sanitizeForHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.leaf_secure_record_id) + '</a>'
                         );
                     }
                 },
@@ -843,7 +838,7 @@
                             return;
                         }
                         setCellHtml(data.cellContainerID,
-                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                            '<a href="' + sanitizeForHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.site_url) + '</a>'
                         );
                     }
                 },
@@ -902,7 +897,7 @@
                         }
 
                         setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                            '<a href="https://' + sanitizeForHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.leaf_secure_record_id) + '</a>'
                         );
                     }
                 },
@@ -932,7 +927,7 @@
                             return;
                         }
                         setCellHtml(data.cellContainerID,
-                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                            '<a href="' + sanitizeForHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.site_url) + '</a>'
                         );
                     }
                 },
@@ -991,7 +986,7 @@
                         }
 
                         setCellHtml(data.cellContainerID,
-                            '<a href="https://' + escapeHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.leaf_secure_record_id) + '</a>'
+                            '<a href="https://' + sanitizeForHtml(window.location.host + row.site_path) + '/index.php?a=printview&amp;recordID=' + encodeURIComponent(row.leaf_secure_record_id) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.leaf_secure_record_id) + '</a>'
                         );
                     }
                 },
@@ -1021,7 +1016,7 @@
                             return;
                         }
                         setCellHtml(data.cellContainerID,
-                            '<a href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(row.site_url) + '</a>'
+                            '<a href="' + sanitizeForHtml(row.site_url) + '" target="_blank" rel="noopener noreferrer">' + sanitizeForHtml(row.site_url) + '</a>'
                         );
                     }
                 },
