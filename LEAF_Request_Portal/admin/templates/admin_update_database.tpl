@@ -39,7 +39,9 @@ $(function() {
     fetch('../scripts/updateDatabase.php')
         .then(res => res.text())
         .then(data => {
-            $('#groupList').empty().append($('<pre></pre>').text(data));
+            const output = document.createElement('pre');
+            output.textContent = data;
+            $('#groupList').empty().append(output);
         })
         .catch(err => {
             $('#groupList').text('Error updating database. This issue has been automatically reported.');
