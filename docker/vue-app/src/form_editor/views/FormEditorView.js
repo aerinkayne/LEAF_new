@@ -1288,7 +1288,7 @@ export default {
                     <div id="drag_drop_custom_display" ref="drag_drop_custom_display" aria-hidden="true"></div>
 
                     <div class="printformblock" :data-update-key="updateKey">
-                        <div v-if="focusedFormIndicatorsPhiTypeMissing.length > 0 && !previewMode" class="entry_info bg-blue-5v">
+                        <div v-if="focusedFormIndicatorsPhiTypeMissing.length > 0 && !previewMode" class="entry_warning bg-yellow-5">
                             <div>
                                 <b>Please identify the PHI/PII data element for the following sensitive question(s).</b>
                                 <ul :style="phiReviewStyles">
