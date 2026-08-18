@@ -7,6 +7,8 @@ use App\Leaf\XSSHelpers;
 
 require_once '/var/www/html/app/libs/loaders/Leaf_autoloader.php';
 
+header('Content-Type: text/plain; charset=UTF-8');
+
 $update = new DbUpdate($db, $setting_up, 'orgchart', PORTAL_PATH);
 
 $update->run();
