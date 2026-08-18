@@ -142,6 +142,7 @@ switch ($action) {
             $t_form->assign('empUID', (int)$login->getEmpUID());
             $t_form->assign('empMembership', $login->getMembership());
             $t_form->assign('app_js_path', APP_JS_PATH);
+            $t_form->assign('app_libs_path', LEAF_DOMAIN.'app/libs/');
 
             // since $thisRecord was already commented out above, this can probably be removed
             // if(isset($thisRecord['approval'])) {

@@ -105,9 +105,7 @@
                     <!--{/if}-->
                     <!--{$comments[i].name}-->
                 </span>
-                <div class="comments_message">
-                    <!--{$comments[i].comment|sanitize}-->
-                </div>
+                <div class="comments_message"><!--{$comments[i].comment|sanitize}--></div>
             </div>
         <!--{/section}-->
     </div>
@@ -2007,6 +2005,7 @@ function doSubmit(recordID) {
         form.setRecordID(<!--{$recordID|strip_tags|escape}-->);
 
         workflow = new LeafWorkflow('workflowcontent', '<!--{$CSRFToken}-->');
+        workflow.setIsAdmin('<!--{$is_admin}-->');
         <!--{if $submitted > 0}-->
             workflow.getWorkflow(<!--{$recordID|strip_tags|escape}-->);
         <!--{/if}-->

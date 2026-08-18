@@ -1896,12 +1896,14 @@ function deleteForm() {
 		$.ajax({
 			type: 'DELETE',
 			url: '../api/formStack/_' + currCategoryID + '?' +
-                $.param({'CSRFToken': '<!--{$CSRFToken}-->'}),
+				$.param({'CSRFToken': '<!--{$CSRFToken}-->'}),
 			success: function(res) {
-			    if(res != true) {
-			        alert(res);
-			    }
-		        window.location.reload();
+				if(res != true) {
+					dialog_confirm.hide();
+					alert(res);
+					return;
+				}
+				window.location.reload();
 			}
 		});
 	});
