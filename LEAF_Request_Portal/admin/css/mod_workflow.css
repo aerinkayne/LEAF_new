@@ -121,6 +121,29 @@ ul.workflow_actions button:not(.icon) {
   margin-bottom: -8px;
 }
 
+#requirement_input_modal,
+#dependency_revoke_access_modal {
+  box-sizing: border-box;
+  width: 32rem;
+  max-width: calc(100vw - 6rem);
+}
+#requirement_input_modal label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+#requirement_input_modal input {
+  box-sizing: border-box;
+  width: 100%;
+}
+#requirement_input_modal .entry_warning > :first-child,
+#dependency_revoke_access_modal .entry_warning > :first-child {
+  flex: 0 0 auto;
+}
+#requirement_input_modal .entry_warning span:last-child,
+#dependency_revoke_access_modal .entry_warning span:last-child {
+  min-width: 0;
+}
+
 #action_input_modal, #event_input_modal {
   display: flex;
   flex-direction:column;
