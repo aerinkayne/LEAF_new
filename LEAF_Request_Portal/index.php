@@ -118,6 +118,9 @@ switch ($action) {
                 APP_JS_PATH  . '/LEAF/XSSHelpers.js',
                 APP_JS_PATH . '/choicesjs/choices.min.js',
                 APP_JS_PATH . '/qr-code/qrcode.min.js'));
+        if ($settings['leafSecure'] == '0') {
+            $main->append('javascripts', APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js');
+        }
 
         $recordIDToView = (int)$_GET['recordID'];
         $form = new Portal\Form($db, $login);

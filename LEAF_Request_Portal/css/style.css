@@ -166,6 +166,7 @@ img {
 }
 
 #header {
+  position: relative;
   font-family: Verdana, sans-serif;
   font-weight: bold;
   background-image: url("../images/gradient.png");
@@ -725,6 +726,12 @@ table.leaf_grid>tbody>tr>td {
 .leaf_grid-loading tr td {
   background: linear-gradient(90deg, #ffffff, #dbdbdb, #ffffff);
   animation: leaf_grid-loading 30s linear infinite;
+}
+.phi_warning {
+  background-color: #d00d2d;
+  padding: 3px;
+  color: #fff;
+  width: 100%;
 }
 
 .entry_info, .entry_error, .entry_warning {
