@@ -118,9 +118,6 @@ switch ($action) {
                 APP_JS_PATH  . '/LEAF/XSSHelpers.js',
                 APP_JS_PATH . '/choicesjs/choices.min.js',
                 APP_JS_PATH . '/qr-code/qrcode.min.js'));
-        if ($settings['leafSecure'] == '0') {
-            $main->append('javascripts', APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js');
-        }
 
         $recordIDToView = (int)$_GET['recordID'];
         $form = new Portal\Form($db, $login);
@@ -557,6 +554,17 @@ switch ($action) {
 }
 
 $main->assign('leafSecure', XSSHelpers::sanitizeHTML($settings['leafSecure']));
+$currentJavascripts = $main->getTemplateVars('javascripts');
+if ($settings['leafSecure'] == '0') {
+    if(!isset($currentJavascripts)) {
+        $main->assign('javascripts', array(
+            APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js')
+        );
+    } else {
+        $main->append('javascripts', APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js');
+    }
+}
+
 $main->assign('login', $t_login->fetch('login.tpl'));
 $main->assign('empMembership', $login->getMembership());
 $t_menu->assign('action', XSSHelpers::xscrub($action));

@@ -729,8 +729,10 @@ table.leaf_grid>tbody>tr>td {
 }
 .phi_warning {
   background-color: #d00d2d;
-  padding: 3px;
+  padding: 3px 6px;
   color: #fff;
+  font-family: sans-serif;
+  letter-spacing: 0.5px;
   width: 100%;
 }
 
