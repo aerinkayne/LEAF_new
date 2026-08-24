@@ -143,10 +143,10 @@ $currentJavascripts = $main->getTemplateVars('javascripts');
 if ($settings['leafSecure'] == '0') {
     if(!isset($currentJavascripts)) {
         $main->assign('javascripts', array(
-            APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js')
+            APP_JS_PATH  . '/LEAF/LEAF_nonLeafSecureStatus.js')
         );
     } else {
-        $main->append('javascripts', APP_JS_PATH  . '/LEAF/nonLeafSecureStatus.js');
+        $main->append('javascripts', APP_JS_PATH  . '/LEAF/LEAF_nonLeafSecureStatus.js');
     }
 }
 

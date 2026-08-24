@@ -727,14 +727,6 @@ table.leaf_grid>tbody>tr>td {
   background: linear-gradient(90deg, #ffffff, #dbdbdb, #ffffff);
   animation: leaf_grid-loading 30s linear infinite;
 }
-.phi_warning {
-  background-color: #d00d2d;
-  padding: 3px 6px;
-  color: #fff;
-  font-family: sans-serif;
-  letter-spacing: 0.5px;
-  width: 100%;
-}
 
 .entry_info, .entry_error, .entry_warning {
     padding: 0.75rem 1rem;
