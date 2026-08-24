@@ -1478,7 +1478,7 @@ class Form
             }
 
             if (!$hasInitialStep) {
-                $return_value = array('status' => 1, 'errors' => array('Workflow is configured incorrectly'));
+                $return_value = array('status' => 1, 'errors' => array('Request unassigned, contact your system administrator.'));
             } else {
                 $vars = array(':recordID' => $recordID,
                             ':time' => time(), );

@@ -27,10 +27,12 @@ $(function() {
     fetch('../scripts/updateDatabase.php')
         .then(res => res.text())
         .then(data => {
-            $('#groupList').html('<pre>' + data + '</pre>');
+            const output = document.createElement('pre');
+            output.textContent = data;
+            $('#groupList').empty().append(output);
         })
         .catch(err => {
-            $('#groupList').html('Error updating database. This issue has been automatically reported.');
+            $('#groupList').text('Error updating database. This issue has been automatically reported.');
         });
 });
 

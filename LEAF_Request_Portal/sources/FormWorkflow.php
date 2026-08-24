@@ -1032,7 +1032,7 @@ class FormWorkflow
 
         if(count($res) == 0) {
             http_response_code(409);
-            return 'This action requires a requirement that has not been defined. Contact your primary administrator to resolve this in the Workflow Editor.';
+            return 'Requirement not set for this step. Go to the Workflow Editor to set the requirement in the workflow.';
         }
 
         // If stepID was provided, check if the requirement has already been fulfilled
