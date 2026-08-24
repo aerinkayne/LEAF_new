@@ -289,8 +289,34 @@ var LeafSecureReviewDialog = function(domId) {
         });
     };
 
+    // --- Ultimate fallback: pull directly from indicator list API ---
+    const fetchFromIndicatorList = () => new Promise((resolve, reject) => {
+        $.ajax({
+            type: 'GET',
+            url: 'api/form/indicator/list',
+            cache: false
+        })
+        .done((res) => {
+            var sensitiveFields = [];
+            var nonSensitiveFields = [];
+            for (const item of res) {
+                var temp = item;
+                temp.recordID = item.indicatorID;
+                if (item.is_sensitive == '1') {
+                    sensitiveFields.push(temp);
+                } else {
+                    if (item.categoryID.indexOf('leaf_') == -1) {
+                        nonSensitiveFields.push(temp);
+                    }
+                }
+            }
+            resolve({ sensitiveFields, nonSensitiveFields });
+        })
+        .fail(reject);
+    });
+
     // --- Textarea fallback handler ---
-    const handleTextareaFallback = () => {
+    const handleTextareaFallback = () => new Promise((resolve) => {
         const el = document.getElementById(textareaID);
         const cachedValue = el && el.value && el.value.trim() ? el.value.trim() : '';
 
@@ -299,16 +325,45 @@ var LeafSecureReviewDialog = function(domId) {
                 pendingSensitiveFields = JSON.parse(cachedValue.replace(/<br\s*\/?>/gi, '').trim());
                 maybeBuildSensitiveGrid();
                 console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
+                resolve({ sensitiveFields: pendingSensitiveFields, nonSensitiveFields: [] });
+                return;
             } catch (e) {
                 console.warn('Failed to parse cached sensitive fields:', e);
             }
         }
 
-        if (!pendingSensitiveFields) {
-            $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
-            $('#' + prefixID + 'nonSensitiveFields').html('');
-        }
-    };
+        // Textarea had nothing — ultimate fallback: indicator list API
+        fetchFromIndicatorList()
+            .then((result) => {
+                if (result.sensitiveFields.length > 0) {
+                    const serialized = JSON.stringify(result.sensitiveFields, null, 2);
+                    const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
+                        ? DOMPurify.sanitize(serialized)
+                        : serialized;
+                    const el = document.getElementById(textareaID);
+                    if (el) {
+                        el.value = safe;
+                    }
+                    pendingSensitiveFields = result.sensitiveFields;
+                    maybeBuildSensitiveGrid();
+                } else {
+                    $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+                    $('#' + prefixID + 'nonSensitiveFields').html('');
+                }
+                if (result.nonSensitiveFields.length > 0) {
+                    createNonSensitiveModal(result.nonSensitiveFields);
+                } else {
+                    $('#' + prefixID + 'nonSensitiveFields').html('');
+                }
+                resolve(result);
+            })
+            .catch(err => {
+                console.error('Error loading from indicator list:', err);
+                $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+                $('#' + prefixID + 'nonSensitiveFields').html('');
+                resolve({ sensitiveFields: [], nonSensitiveFields: [] });
+            });
+    });
 
     // --- Main data resolution flow ---
     const textareaID = '-9';
@@ -343,8 +398,35 @@ var LeafSecureReviewDialog = function(domId) {
             }
 
             if (!pendingSensitiveFields) {
-                $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
-                $('#' + prefixID + 'nonSensitiveFields').html('');
+                // Textarea had nothing — ultimate fallback: indicator list API
+                fetchFromIndicatorList()
+                    .then((result) => {
+                        if (result.sensitiveFields.length > 0) {
+                            const serialized = JSON.stringify(result.sensitiveFields, null, 2);
+                            const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
+                                ? DOMPurify.sanitize(serialized)
+                                : serialized;
+                            const el = document.getElementById(textareaID);
+                            if (el) {
+                                el.value = safe;
+                            }
+                            pendingSensitiveFields = result.sensitiveFields;
+                            maybeBuildSensitiveGrid();
+                        } else {
+                            $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+                            $('#' + prefixID + 'nonSensitiveFields').html('');
+                        }
+                        if (result.nonSensitiveFields.length > 0) {
+                            createNonSensitiveModal(result.nonSensitiveFields);
+                        } else {
+                            $('#' + prefixID + 'nonSensitiveFields').html('');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error loading from indicator list:', err);
+                        $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+                        $('#' + prefixID + 'nonSensitiveFields').html('');
+                    });
             }
         }
 
@@ -355,7 +437,7 @@ var LeafSecureReviewDialog = function(domId) {
         }
     }).catch(err => {
         console.error('Error fetching dataset:', err);
-        // API failed — fall back to textarea
+        // API failed — fall back to textarea, which will cascade to indicator list if needed
         handleTextareaFallback();
     });
     // Fetch LEAF-S status context; build the sensitive grid once both sources are ready.
