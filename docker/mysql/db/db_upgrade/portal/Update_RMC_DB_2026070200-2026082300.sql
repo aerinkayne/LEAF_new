@@ -21,7 +21,7 @@ VALUES
 (
     -9,	
     'Snapshot of Form Fields',	
-    'textarea',	
+    'raw_data',	
     -2,	
     'leaf_secure',	
     '<script>$(function() { $(\".blockIndicator_-9\").hide(); });</script>',	
