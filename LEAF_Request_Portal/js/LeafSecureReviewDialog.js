@@ -205,75 +205,159 @@ var LeafSecureReviewDialog = function(domId) {
         updateSensitiveLegend();
     };
 
-    $.ajax({
-        type: 'GET',
-        url: 'api/form/indicator/list',
-        cache: false
-    })
-    .then(function(res) {
+    // --- Single API call to fetch full dataset ---
+    const fetchFullDataset = () => new Promise((resolve, reject) => {
+        const currentRecordID = (typeof recordID !== 'undefined') ? recordID : null;
+        if (!currentRecordID) {
+            reject(new Error('No recordID available'));
+            return;
+        }
 
+        $.ajax({
+            type: 'GET',
+            url: './api/form/' + currentRecordID + '/data',
+            cache: false,
+            timeout: 10000
+        })
+        .done((res) => resolve(res))
+        .fail(reject);
+    });
+
+    // --- Extract sensitive/non-sensitive fields from the full dataset ---
+    const processFullDataset = (dataset) => {
         var sensitiveFields = [];
         var nonSensitiveFields = [];
-        for (const item of res) {
-            var temp = item;
-            temp.recordID = item.indicatorID;
-            if(item.is_sensitive == '1') {
-                sensitiveFields.push(temp);
-            }
-            else {
-                if(temp.categoryID.indexOf('leaf_') == -1) {
-                    nonSensitiveFields.push(temp);
+        // The -9 entry contains the snapshot of form fields (sensitive fields data)
+        if (dataset && dataset['-9'] && dataset['-9']['1']) {
+            const rawValue = dataset['-9']['1'].value || '';
+            if (rawValue) {
+                try {
+                    const parsed = JSON.parse(rawValue.replace(/<br\s*\/?>/gi, '').replace(/&quot;/g, '"')
+.trim());
+                    sensitiveFields = Array.isArray(parsed) ? parsed : [parsed];
+                } catch (e) {
+                    console.warn('Failed to parse -9 value:', e);
                 }
             }
         }
 
-        if(sensitiveFields.length > 0) {
-            pendingSensitiveFields = sensitiveFields;
-            maybeBuildSensitiveGrid();
-        }
-        else {
-            $('#'+ prefixID +'sensitiveFields').html('<h2>No data fields have been marked as sensitive.</h2>');
-            if($('#'+ prefixID).val() == '') {
-                $('#'+ prefixID).val('N/A');
+        // Extract all non-sensitive fields from the dataset (excluding leaf_* categories)
+        if (dataset) {
+            for (const indicatorKey in dataset) {
+                const seriesObj = dataset[indicatorKey];
+                for (const seriesKey in seriesObj) {
+                    const item = seriesObj[seriesKey];
+                    if (item.is_sensitive != '1' && item.categoryID && item.categoryID.indexOf('leaf_') == -1) {
+                        var temp = item;
+                        temp.recordID = item.indicatorID;
+                        nonSensitiveFields.push(temp);
+                    }
+                }
             }
         }
 
-        if(nonSensitiveFields.length > 0) {
-            const linkID = prefixID + 'viewNonSensitiveLink';
-            $('#'+ prefixID +'nonSensitiveFields').html('<div class="leaf-nonsens-link-spacer"></div><a href="#" id="' + linkID + '" style="font-size:20px;">View Non-Sensitive Fields</a>');
-            $('#'+ linkID).on('click', function(e) {
-                e.preventDefault();
-                $('#leafNonSensitiveModal, #leafNonSensitiveModalOverlay').remove();
-                const overlay = $('<div id="leafNonSensitiveModalOverlay"></div>');
-                const modal = $('<div id="leafNonSensitiveModal" class="ui-dialog ui-widget ui-widget-content ui-corner-all"></div>');
-                const header = $('<div class="leaf-nonsens-header"></div>');
-                const xBtn = $('<button type="button" class="leaf-nonsens-close-x" aria-label="Close" tabindex="0">×</button>');
-                xBtn.on('click', function() { modal.remove(); overlay.remove(); });
-                const title = $('<h2>Non-Sensitive Fields</h2>');
-                header.append(title, xBtn);
-                const closeBtn = $('<button type="button" class="buttonNorm leaf-nonsens-close-btn">Close</button>');
-                closeBtn.on('click', function() { modal.remove(); overlay.remove(); });
-                const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
-                const gridDivID = popupPrefix + 'nonSensitiveFields';
-                const gridDiv = $('<div class="leaf-nonsens-grid"></div>').attr('id', gridDivID);
-                const rowCount = nonSensitiveFields.length;
-                const rowCountDiv = $('<div class="leaf-nonsens-row-count">Showing ' + rowCount + ' Non-Sensitive Fields</div>');
-                modal.append(header, rowCountDiv, gridDiv, closeBtn);
-                $('body').append(overlay, modal);
-                buildNonSensitiveGrid(nonSensitiveFields, gridDivID);
-            });
+        return { sensitiveFields, nonSensitiveFields };
+    };
+
+    // --- Deduplicated non-sensitive modal creation ---
+    const createNonSensitiveModal = (nonSensitiveFields) => {
+        const linkID = prefixID + 'viewNonSensitiveLink';
+        $('#' + prefixID + 'nonSensitiveFields').html(
+            '<div class="leaf-nonsens-link-spacer"></div>' +
+            '<a href="#" id="' + linkID + '" style="font-size:20px;">View Non-Sensitive Fields</a>'
+        );
+        $('#' + linkID).on('click', function(e) {
+            e.preventDefault();
+            $('#leafNonSensitiveModal, #leafNonSensitiveModalOverlay').remove();
+            const overlay = $('<div id="leafNonSensitiveModalOverlay"></div>');
+            const modal = $('<div id="leafNonSensitiveModal" class="ui-dialog ui-widget ui-widget-content ui-corner-all"></div>');
+            const header = $('<div class="leaf-nonsens-header"></div>');
+            const xBtn = $('<button type="button" class="leaf-nonsens-close-x" aria-label="Close" tabindex="0">×</button>');
+            xBtn.on('click', function() { modal.remove(); overlay.remove(); });
+            const title = $('<h2>Non-Sensitive Fields</h2>');
+            header.append(title, xBtn);
+            const closeBtn = $('<button type="button" class="buttonNorm leaf-nonsens-close-btn">Close</button>');
+            closeBtn.on('click', function() { modal.remove(); overlay.remove(); });
+            const popupPrefix = 'LeafFormGridPopup_' + Math.floor(Math.random() * 1000) + '_';
+            const gridDivID = popupPrefix + 'nonSensitiveFields';
+            const gridDiv = $('<div class="leaf-nonsens-grid"></div>').attr('id', gridDivID);
+            const rowCount = nonSensitiveFields.length;
+            const rowCountDiv = $('<div class="leaf-nonsens-row-count">Showing ' + rowCount + ' Non-Sensitive Fields</div>');
+            modal.append(header, rowCountDiv, gridDiv, closeBtn);
+            $('body').append(overlay, modal);
+            buildNonSensitiveGrid(nonSensitiveFields, gridDivID);
+        });
+    };
+
+    // --- Textarea fallback handler ---
+    const handleTextareaFallback = () => {
+        const el = document.getElementById(textareaID);
+        const cachedValue = el && el.value && el.value.trim() ? el.value.trim() : '';
+
+        if (cachedValue) {
+            try {
+                pendingSensitiveFields = JSON.parse(cachedValue.replace(/<br\s*\/?>/gi, '').trim());
+                maybeBuildSensitiveGrid();
+                console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
+            } catch (e) {
+                console.warn('Failed to parse cached sensitive fields:', e);
+            }
         }
-        else {
-            $('#'+ prefixID +'nonSensitiveFields').html('');
+
+        if (!pendingSensitiveFields) {
+            $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+            $('#' + prefixID + 'nonSensitiveFields').html('');
+        }
+    };
+
+    // --- Main data resolution flow ---
+    const textareaID = '-9';
+
+    fetchFullDataset().then((dataset) => {
+        const { sensitiveFields, nonSensitiveFields } = processFullDataset(dataset);
+
+        if (sensitiveFields.length > 0) {
+            const serialized = JSON.stringify(sensitiveFields, null, 2);
+            const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
+                ? DOMPurify.sanitize(serialized)
+                : serialized;
+            const el = document.getElementById(textareaID);
+            if (el) {
+                el.value = safe;
+            }
+            pendingSensitiveFields = sensitiveFields;
+            maybeBuildSensitiveGrid();
+        } else {
+            // No data from API — fall back to textarea
+            const el = document.getElementById(textareaID);
+            const cachedValue = el && el.value && el.value.trim() ? el.value.trim() : '';
+
+            if (cachedValue) {
+                try {
+                    pendingSensitiveFields = JSON.parse(cachedValue.replace(/<br\s*\/?>/gi, '').trim());
+                    maybeBuildSensitiveGrid();
+                    console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
+                } catch (e) {
+                    console.warn('Failed to parse cached sensitive fields:', e);
+                }
+            }
+
+            if (!pendingSensitiveFields) {
+                $('#' + prefixID + 'sensitiveFields').html('<h2>No sensitive field data available.</h2>');
+                $('#' + prefixID + 'nonSensitiveFields').html('');
+            }
+        }
+
+        if (nonSensitiveFields.length > 0) {
+            createNonSensitiveModal(nonSensitiveFields);
+        } else {
+            $('#' + prefixID + 'nonSensitiveFields').html('');
         }
     }).catch(err => {
-        console.error('Error loading indicators:', err);
-        const sensitiveFieldsEl = document.getElementById(prefixID + 'sensitiveFields');
-        if (sensitiveFieldsEl) {
-            sensitiveFieldsEl.innerHTML = '<h2>Error loading field list.</h2>';
-        }
+        console.error('Error fetching dataset:', err);
+        // API failed — fall back to textarea
+        handleTextareaFallback();
     });
-
     // Fetch LEAF-S status context; build the sensitive grid once both sources are ready.
     fetchLeafSecureStatusContext().then(function(statusContext) {
         pendingStatusContext = statusContext;
