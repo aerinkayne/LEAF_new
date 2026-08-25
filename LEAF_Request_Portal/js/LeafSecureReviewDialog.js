@@ -232,8 +232,7 @@ var LeafSecureReviewDialog = function(domId) {
             const rawValue = dataset['-9']['1'].value || '';
             if (rawValue) {
                 try {
-                    const parsed = JSON.parse(rawValue.replace(/<br\s*\/?>/gi, '').replace(/&quot;/g, '"')
-.trim());
+                    const parsed = JSON.parse(decodeHTMLEntities(rawValue).trim());
                     sensitiveFields = Array.isArray(parsed) ? parsed : [parsed];
                 } catch (e) {
                     console.warn('Failed to parse -9 value:', e);
@@ -322,7 +321,7 @@ var LeafSecureReviewDialog = function(domId) {
 
         if (cachedValue) {
             try {
-                pendingSensitiveFields = JSON.parse(cachedValue.replace(/<br\s*\/?>/gi, '').trim());
+                    pendingSensitiveFields = JSON.parse(decodeHTMLEntities(cachedValue).trim());
                 maybeBuildSensitiveGrid();
                 console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
                 resolve({ sensitiveFields: pendingSensitiveFields, nonSensitiveFields: [] });
@@ -389,7 +388,7 @@ var LeafSecureReviewDialog = function(domId) {
 
             if (cachedValue) {
                 try {
-                    pendingSensitiveFields = JSON.parse(cachedValue.replace(/<br\s*\/?>/gi, '').trim());
+                pendingSensitiveFields = JSON.parse(decodeHTMLEntities(cachedValue).trim());
                     maybeBuildSensitiveGrid();
                     console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
                 } catch (e) {
