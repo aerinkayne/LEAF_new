@@ -232,7 +232,7 @@ var LeafSecureReviewDialog = function(domId) {
             const rawValue = dataset['-9']['1'].value || '';
             if (rawValue) {
                 try {
-                    const parsed = JSON.parse(decodeHTMLEntities(rawValue).trim());
+                    const parsed = JSON.parse(decodeURIComponent(rawValue).trim());
                     sensitiveFields = Array.isArray(parsed) ? parsed : [parsed];
                 } catch (e) {
                     console.warn('Failed to parse -9 value:', e);
@@ -321,7 +321,7 @@ var LeafSecureReviewDialog = function(domId) {
 
         if (cachedValue) {
             try {
-                    pendingSensitiveFields = JSON.parse(decodeHTMLEntities(cachedValue).trim());
+                    pendingSensitiveFields = JSON.parse(decodeURIComponent(cachedValue).trim());
                 maybeBuildSensitiveGrid();
                 console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
                 resolve({ sensitiveFields: pendingSensitiveFields, nonSensitiveFields: [] });
@@ -336,12 +336,10 @@ var LeafSecureReviewDialog = function(domId) {
             .then((result) => {
                 if (result.sensitiveFields.length > 0) {
                     const serialized = JSON.stringify(result.sensitiveFields, null, 2);
-                    const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
-                        ? DOMPurify.sanitize(serialized)
-                        : serialized;
+                    const encoded = encodeURIComponent(serialized);
                     const el = document.getElementById(textareaID);
                     if (el) {
-                        el.value = safe;
+                        el.value = encoded;
                     }
                     pendingSensitiveFields = result.sensitiveFields;
                     maybeBuildSensitiveGrid();
@@ -372,12 +370,10 @@ var LeafSecureReviewDialog = function(domId) {
 
         if (sensitiveFields.length > 0) {
             const serialized = JSON.stringify(sensitiveFields, null, 2);
-            const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
-                ? DOMPurify.sanitize(serialized)
-                : serialized;
+            const encoded = encodeURIComponent(serialized);
             const el = document.getElementById(textareaID);
             if (el) {
-                el.value = safe;
+                el.value = encoded;
             }
             pendingSensitiveFields = sensitiveFields;
             maybeBuildSensitiveGrid();
@@ -388,7 +384,7 @@ var LeafSecureReviewDialog = function(domId) {
 
             if (cachedValue) {
                 try {
-                pendingSensitiveFields = JSON.parse(decodeHTMLEntities(cachedValue).trim());
+                pendingSensitiveFields = JSON.parse(decodeURIComponent(cachedValue).trim());
                     maybeBuildSensitiveGrid();
                     console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
                 } catch (e) {
@@ -402,12 +398,10 @@ var LeafSecureReviewDialog = function(domId) {
                     .then((result) => {
                         if (result.sensitiveFields.length > 0) {
                             const serialized = JSON.stringify(result.sensitiveFields, null, 2);
-                            const safe = typeof DOMPurify !== 'undefined' && DOMPurify.sanitize
-                                ? DOMPurify.sanitize(serialized)
-                                : serialized;
+                            const encoded = encodeURIComponent(serialized);
                             const el = document.getElementById(textareaID);
                             if (el) {
-                                el.value = safe;
+                                el.value = encoded;
                             }
                             pendingSensitiveFields = result.sensitiveFields;
                             maybeBuildSensitiveGrid();
