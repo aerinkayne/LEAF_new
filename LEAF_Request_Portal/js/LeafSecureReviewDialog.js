@@ -208,19 +208,11 @@ var LeafSecureReviewDialog = function(domId) {
     // --- Single API call to fetch full dataset ---
     const fetchFullDataset = () => new Promise((resolve, reject) => {
         const currentRecordID = (typeof recordID !== 'undefined') ? recordID : null;
-        if (!currentRecordID) {
-            reject(new Error('No recordID available'));
-            return;
-        }
-
-        $.ajax({
-            type: 'GET',
-            url: './api/form/' + currentRecordID + '/data',
-            cache: false,
-            timeout: 10000
-        })
-        .done((res) => resolve(res))
-        .fail(reject);
+        if (!currentRecordID) { reject(new Error('No recordID available')); return; }
+        fetch('./api/form/' + currentRecordID + '/data', { cache: 'no-cache' })
+            .then(res => { if (!res.ok) throw new Error(res.statusText); return res.json(); })
+            .then(resolve)
+            .catch(reject);
     });
 
     // --- Extract sensitive/non-sensitive fields from the full dataset ---
@@ -305,28 +297,18 @@ var LeafSecureReviewDialog = function(domId) {
 
     // --- Ultimate fallback: pull directly from indicator list API ---
     const fetchFromIndicatorList = () => new Promise((resolve, reject) => {
-        $.ajax({
-            type: 'GET',
-            url: 'api/form/indicator/list',
-            cache: false
-        })
-        .done((res) => {
-            var sensitiveFields = [];
-            var nonSensitiveFields = [];
-            for (const item of res) {
-                var temp = item;
-                temp.recordID = item.indicatorID;
-                if (item.is_sensitive == '1') {
-                    sensitiveFields.push(temp);
-                } else {
-                    if (item.categoryID.indexOf('leaf_') == -1) {
-                        nonSensitiveFields.push(temp);
-                    }
+        fetch('api/form/indicator/list', { cache: 'no-cache' })
+            .then(res => { if (!res.ok) throw new Error(res.statusText); return res.json(); })
+            .then(res => {
+                var sensitiveFields = [], nonSensitiveFields = [];
+                for (const item of res) {
+                    var temp = item; temp.recordID = item.indicatorID;
+                    if (item.is_sensitive == '1') { sensitiveFields.push(temp); }
+                    else { if (item.categoryID.indexOf('leaf_') == -1) { nonSensitiveFields.push(temp); } }
                 }
-            }
-            resolve({ sensitiveFields, nonSensitiveFields });
-        })
-        .fail(reject);
+                resolve({ sensitiveFields, nonSensitiveFields });
+            })
+            .catch(reject);
     });
 
     // --- Textarea fallback handler ---
