@@ -53,6 +53,10 @@ var LeafSecureReviewDialog = function(domId) {
         if (el) {
             el.value = JSON.stringify(decoded, null, 2);
         }
+        const printTextarea = document.getElementById('data_' + textareaID + '_1');
+        if (printTextarea) {
+            printTextarea.value = JSON.stringify(decoded, null, 2);
+        }
     };
 
     const handleIndicatorListResult = (result) => {
@@ -178,14 +182,6 @@ var LeafSecureReviewDialog = function(domId) {
         });
     });
 
-    const fetchFullDataset = () => new Promise((resolve, reject) => {
-        const currentRecordID = (typeof recordID !== 'undefined') ? recordID : null;
-        if (!currentRecordID) { reject(new Error('No recordID available')); return; }
-        fetch('./api/form/' + currentRecordID + '/data', { cache: 'no-cache' })
-            .then(res => { if (!res.ok) throw new Error(res.statusText); return res.json(); })
-            .then(resolve).catch(reject);
-    });
-
     const fetchFromIndicatorList = () => new Promise((resolve, reject) => {
         fetch('api/form/indicator/list', { cache: 'no-cache' })
             .then(res => { if (!res.ok) throw new Error(res.statusText); return res.json(); })
@@ -200,33 +196,6 @@ var LeafSecureReviewDialog = function(domId) {
             })
             .catch(reject);
     });
-
-    const processFullDataset = (dataset) => {
-        var sensitiveFields = [], nonSensitiveFields = [];
-        if (dataset && dataset['-9'] && dataset['-9']['1']) {
-            const rawValue = dataset['-9']['1'].value || '';
-            if (rawValue) {
-                try {
-                    const parsed = JSON.parse(decodeHTMLEntities(rawValue).trim());
-                    sensitiveFields = Array.isArray(parsed) ? parsed : [parsed];
-                } catch (e) {
-                    console.warn('Failed to parse -9 value:', e);
-                }
-            }
-        }
-        if (dataset) {
-            for (const indicatorKey in dataset) {
-                const seriesObj = dataset[indicatorKey];
-                for (const seriesKey in seriesObj) {
-                    const item = seriesObj[seriesKey];
-                    if (item.is_sensitive != '1' && item.categoryID && item.categoryID.indexOf('leaf_') == -1) {
-                        nonSensitiveFields.push(Object.assign({}, item, { recordID: item.indicatorID }));
-                    }
-                }
-            }
-        }
-        return { sensitiveFields, nonSensitiveFields };
-    };
 
     const createNonSensitiveModal = (nonSensitiveFields) => {
         const linkID = prefixID + 'viewNonSensitiveLink';
@@ -423,7 +392,6 @@ var LeafSecureReviewDialog = function(domId) {
     };
 
     // --- Init ---
-    const textareaID = '-9';
     let pendingSensitiveFields = null;
     let pendingStatusContext = null;
 
@@ -439,46 +407,38 @@ var LeafSecureReviewDialog = function(domId) {
     }
 
     // --- Data resolution ---
-    fetchFullDataset()
-        .then((dataset) => {
-            const { sensitiveFields, nonSensitiveFields } = processFullDataset(dataset);
-            if (sensitiveFields.length > 0) {
-                saveSensitiveFieldsToTextarea(sensitiveFields);
-                pendingSensitiveFields = sensitiveFields;
-                maybeBuildSensitiveGrid();
-            } else {
-                const el = document.getElementById(textareaID);
-                const cachedValue = el && el.value && el.value.trim() ? el.value.trim() : '';
-                if (cachedValue) {
-                    try {
-                        pendingSensitiveFields = JSON.parse(decodeHTMLEntities(cachedValue));
-                        maybeBuildSensitiveGrid();
-                        console.log('LEAF Secure: loaded sensitive fields from cached textarea.');
-                    } catch (e) {
-                        console.warn('Failed to parse cached sensitive fields:', e);
-                    }
-                }
-                if (!pendingSensitiveFields) {
-                    fetchFromIndicatorList().then(handleIndicatorListResult).catch(err => {
-                        console.error('Error loading from indicator list:', err);
-                        showNoDataError();
-                    });
-                }
-            }
-            if (nonSensitiveFields.length > 0) {
-                createNonSensitiveModal(nonSensitiveFields);
-            } else {
-                $('#' + prefixID + 'nonSensitiveFields').html('');
-            }
-        })
-        .catch((err) => {
-            console.error('Error fetching dataset:', err);
-            // Fallback to textarea, which cascades to indicator list if empty
-            fetchFromIndicatorList().then(handleIndicatorListResult).catch(err2 => {
-                console.error('Error in fallback:', err2);
-                showNoDataError();
-            });
+    const getTextAreaValue = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return '';
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+            return (el.value || '').trim();
+        }
+        return (el.textContent || el.innerText || '').trim();
+    };
+
+    const textareaID = '-9';
+    const printTextareaID = 'data_' + textareaID + '_1';
+    const textareaValue = getTextAreaValue(textareaID) || getTextAreaValue(printTextareaID);
+
+    if (textareaValue) {
+        try {
+            pendingSensitiveFields = JSON.parse(decodeHTMLEntities(textareaValue));
+            pendingStatusContext = EMPTY_STATUS_CONTEXT;
+            statusContextLoaded = true;
+            saveSensitiveFieldsToTextarea(pendingSensitiveFields);
+            maybeBuildSensitiveGrid();
+            console.log('LEAF Secure: loaded sensitive fields from textarea.');
+        } catch (e) {
+            console.warn('Failed to parse sensitive fields from textarea:', e);
+        }
+    }
+
+    if (!pendingSensitiveFields) {
+        fetchFromIndicatorList().then(handleIndicatorListResult).catch(err => {
+            console.error('Error loading from indicator list:', err);
+            showNoDataError();
         });
+    }
 
     fetchLeafSecureStatusContext()
         .then((statusContext) => {
