@@ -139,17 +139,6 @@ switch ($action) {
 }
 
 $main->assign('leafSecure', XSSHelpers::sanitizeHTML($settings['leafSecure']));
-$currentJavascripts = $main->getTemplateVars('javascripts');
-if ($settings['leafSecure'] == '0') {
-    if(!isset($currentJavascripts)) {
-        $main->assign('javascripts', array(
-            APP_JS_PATH  . '/LEAF/LEAF_nonLeafSecureStatus.js')
-        );
-    } else {
-        $main->append('javascripts', APP_JS_PATH  . '/LEAF/LEAF_nonLeafSecureStatus.js');
-    }
-}
-
 $main->assign('login', $t_login->fetch('login.tpl'));
 $main->assign('empMembership', $login->getMembership());
 $t_menu->assign('action', $action);
