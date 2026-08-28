@@ -1154,10 +1154,7 @@
     </div>
 </div>
 
-<h2 style="text-align: center; padding-top: 5em">No more items in your inbox. Have a good day!</h2>
-
-
-<div id="holdingArea" style="width: 95%; margin: auto; display: none; padding-top: 7rem">
+<div id="holdingArea" style="width: 95%; margin: auto; display: none; padding-top: 3rem">
     <div style="box-shadow: 0 2px 3px #a7a9aa; border: 1px solid black; background-color: #b9d2e6; margin: 0px auto 1.5rem">
         <div style="padding:0.5rem;font-weight:bold;font-size:200%;line-height: 240%; background-color: #b9d2e6; color: black; "><img src="../libs/dynicons/svg/emblem-parking.svg" alt="icon for Inbox" style="vertical-align: middle; width: 76px; height:76px;"> On Hold </div>
     <div class="siteFormContainers"><div class="depContainer">
@@ -1167,5 +1164,7 @@
         </button>
     </div></div>
 </div>
+
+<h2 style="text-align: center;">No more items in your inbox. Have a good day!</h2>
 
 </div>
