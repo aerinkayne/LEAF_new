@@ -10,7 +10,7 @@ var LeafSecureReviewDialog = function(domId) {
     let isCurrentLeafSecureCompleted = false;
     let statusContextLoaded = false;
     const privacyDataElementIndicatorID = 1;
-    const privacyPortalRootURL = '../platform/privacy/';
+    const privacyPortalRootURL = `https://${window.location.host}/platform/privacy/`;
     const EMPTY_STATUS_CONTEXT = {
         latestApprovedSubmittedTime: null,
         isCurrentLeafSecureCompleted: false
