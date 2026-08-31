@@ -197,6 +197,17 @@ var LeafSecureReviewDialog = function(domId) {
             .catch(reject);
     });
 
+    const fetchRecordInfo = () => new Promise((resolve, reject) => {
+        if (typeof recordID === 'undefined' || !recordID) {
+            resolve({ submitted: 0 });
+            return;
+        }
+        fetch(`./api/form/${recordID}/recordinfo`)
+            .then(res => res.json())
+            .then(data => resolve({ submitted: parseInt(data.submitted ?? 0, 10) }))
+            .catch(() => resolve({ submitted: 0 }));
+    });
+
     const createNonSensitiveModal = (nonSensitiveFields) => {
         const linkID = prefixID + 'viewNonSensitiveLink';
         $('#' + prefixID + 'nonSensitiveFields').html(
@@ -366,45 +377,11 @@ var LeafSecureReviewDialog = function(domId) {
         $('#' + gridDivID).prepend('<br /><h2 style="color:#c00;">Please verify the remaining fields are not sensitive.</h2>');
     }
 
-    const validateForm = () => {
-        const textArea = document.getElementById('-2');
-        const errorMessage = document.getElementById('-2_required');
-        if (!textArea) return;
-        const val = textArea.value ?? '';
-        const buttons = Array.from(document.querySelectorAll('button'));
-        const saveBtn = buttons.find(button => button.textContent.trim() === "Save Change");
-        if (val.length < 25) {
-            if (saveBtn) saveBtn.disabled = true;
-            errorMessage.textContent = `Please provide a more detailed justification. Minimum 25 characters required. `;
-            $('.nextQuestion').off('click');
-            $('.nextQuestion').on('click', function() { $('#-2_required').addClass('input-required-error'); });
-        } else {
-            if (saveBtn) saveBtn.disabled = false;
-            errorMessage.textContent = "";
-            $('#-2_required').removeClass('input-required-error');
-            $('.nextQuestion').off('click');
-            $('.nextQuestion').on('click', function() {
-                form.dialog().indicateBusy();
-                form.setPostModifyCallback(function() { getNext(); updateProgress(true); });
-                form.dialog().clickSave();
-            });
-        }
-    };
-
     // --- Init ---
     let pendingSensitiveFields = null;
     let pendingStatusContext = null;
 
     $('#' + domId).html('<div id="'+ prefixID +'sensitiveFields">Loading field list for review...</div><div id="'+ prefixID +'nonSensitiveFields"></div>');
-
-    $('#-2').trumbowyg('destroy');
-    $('#textarea_format_button_-2').hide();
-
-    const textArea = document.getElementById('-2');
-    if (textArea) {
-        validateForm();
-        textArea.addEventListener('input', validateForm);
-    }
 
     // --- Data resolution ---
     const getTextAreaValue = (id) => {
@@ -420,25 +397,32 @@ var LeafSecureReviewDialog = function(domId) {
     const printTextareaID = 'data_' + textareaID + '_1';
     const textareaValue = getTextAreaValue(textareaID) || getTextAreaValue(printTextareaID);
 
-    if (textareaValue) {
-        try {
-            pendingSensitiveFields = JSON.parse(decodeHTMLEntities(textareaValue));
-            pendingStatusContext = EMPTY_STATUS_CONTEXT;
-            statusContextLoaded = true;
-            saveSensitiveFieldsToTextarea(pendingSensitiveFields);
-            maybeBuildSensitiveGrid();
-            console.log('LEAF Secure: loaded sensitive fields from textarea.');
-        } catch (e) {
-            console.warn('Failed to parse sensitive fields from textarea:', e);
-        }
-    }
+    // Fetch submission status to determine data source
+    fetchRecordInfo().then((recordInfo) => {
+        const isSubmitted = recordInfo.submitted > 0;
 
-    if (!pendingSensitiveFields) {
-        fetchFromIndicatorList().then(handleIndicatorListResult).catch(err => {
-            console.error('Error loading from indicator list:', err);
-            showNoDataError();
-        });
-    }
+        // When submitted > 0, prefer data from the textarea (what was there when page loaded)
+        if (isSubmitted && textareaValue) {
+            try {
+                pendingSensitiveFields = JSON.parse(decodeHTMLEntities(textareaValue));
+                pendingStatusContext = EMPTY_STATUS_CONTEXT;
+                statusContextLoaded = true;
+                saveSensitiveFieldsToTextarea(pendingSensitiveFields);
+                maybeBuildSensitiveGrid();
+                console.log('LEAF Secure: loaded sensitive fields from textarea.');
+            } catch (e) {
+                console.warn('Failed to parse sensitive fields from textarea:', e);
+            }
+        }
+
+        // Always ensure pendingSensitiveFields is populated (API fallback)
+        if (!pendingSensitiveFields) {
+            fetchFromIndicatorList().then(handleIndicatorListResult).catch(err => {
+                console.error('Error loading from indicator list:', err);
+                showNoDataError();
+            });
+        }
+    });
 
     fetchLeafSecureStatusContext()
         .then((statusContext) => {
