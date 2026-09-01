@@ -125,8 +125,11 @@ var LeafSecureReviewDialog = function(domId) {
         latestApprovedSubmittedTime = pendingStatusContext.latestApprovedSubmittedTime;
         isCurrentLeafSecureCompleted = pendingStatusContext.isCurrentLeafSecureCompleted;
         statusContextLoaded = true;
-        sensitiveFieldsCache = pendingSensitiveFields.slice();
-        buildSensitiveGrid(pendingSensitiveFields);
+        sensitiveFieldsCache = pendingSensitiveFields.map(field => ({
+            ...field,
+            isNew: shouldHighlightSensitiveRow(field)
+        }));
+        buildSensitiveGrid(sensitiveFieldsCache);
         updateSensitiveLegend();
     };
 
@@ -299,13 +302,20 @@ var LeafSecureReviewDialog = function(domId) {
         gridSensitive.hideIndex();
         gridSensitive.setData(sensitiveFields);
         gridSensitive.setDataBlob(sensitiveFields);
-        gridSensitive.setHeaders([
+        const hasNewFields = sensitiveFieldsCache.some(f => f.isNew);
+        const headers = [
+            ...(hasNewFields ? [{ name: '*', indicatorID: 'isNew', editable: false, callback: function(data, blob) {
+                const field = gridSensitive.getDataByIndex(data.index);
+                const cellContainer = document.getElementById(data.cellContainerID);
+                console.log(cellContainer && field.isNew);
+                if (cellContainer && field.isNew) {
+                    cellContainer.innerHTML = asteriskMarkerHtml;
+                }
+            }}] : []),
             { name: 'Form', indicatorID: 'formName', editable: false, callback: function(data, blob) {
                 const formConfig = gridSensitive.getDataByIndex(data.index);
                 const formName = formConfig.categoryName;
-                const showAsterisk = shouldHighlightSensitiveRow(formConfig);
                 const safeFormName = sanitizeForHtml(formName);
-                const markedFormHtml = showAsterisk ? asteriskMarkerHtml + safeFormName : safeFormName;
                 if (domId === 'leafSecureDialogContentPrint') {
                     const formID = formConfig.categoryID;
                     const listener = makeScopedPreviewFormListener(formID, formName);
@@ -313,7 +323,7 @@ var LeafSecureReviewDialog = function(domId) {
                     const container = document.createElement('div');
                     container.className = 'leaf-form-preview-row';
                     const labelSpan = document.createElement('span');
-                    labelSpan.innerHTML = markedFormHtml;
+                    labelSpan.innerHTML = safeFormName;
                     const previewBtn = document.createElement('button');
                     previewBtn.type = 'button';
                     previewBtn.className = 'buttonNorm';
@@ -325,7 +335,7 @@ var LeafSecureReviewDialog = function(domId) {
                     document.getElementById(btnID)?.addEventListener('click', listener);
                 } else {
                     const cellContainer = document.getElementById(data.cellContainerID);
-                    if (cellContainer) cellContainer.innerHTML = markedFormHtml;
+                    if (cellContainer) cellContainer.innerHTML = safeFormName;
                 }
             }},
             { name: 'Field Name', indicatorID: 'fieldName', editable: false, callback: function(data, blob) {
@@ -335,8 +345,9 @@ var LeafSecureReviewDialog = function(domId) {
                     cellContainer.style.fontSize = '14px';
                 }
             }}
-        ]);
-        gridSensitive.sort('fieldName', 'desc');
+        ];
+        gridSensitive.setHeaders(headers);
+        gridSensitive.sort('isNew', 'desc');
         gridSensitive.renderBody();
         $('#'+ prefixID +'sensitiveFields').prepend(
             '<h2>The following fields have been marked as sensitive.</h2>' +
