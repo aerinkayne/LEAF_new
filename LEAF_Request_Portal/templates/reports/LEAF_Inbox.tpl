@@ -1073,7 +1073,7 @@
     });
 </script>
 <style>
-    #inboxContainer {
+    #inboxContainer, #holdingContainer {
         display: grid;
         margin-top: 25px;
         grid-template-columns: min-content 1fr;
@@ -1154,17 +1154,23 @@
     </div>
 </div>
 
-<div id="holdingArea" style="width: 95%; margin: auto; display: none; padding-top: 3rem">
-    <div style="box-shadow: 0 2px 3px #a7a9aa; border: 1px solid black; background-color: #b9d2e6; margin: 0px auto 1.5rem">
-        <div style="padding:0.5rem;font-weight:bold;font-size:200%;line-height: 240%; background-color: #b9d2e6; color: black; "><img src="../libs/dynicons/svg/emblem-parking.svg" alt="icon for Inbox" style="vertical-align: middle; width: 76px; height:76px;"> On Hold </div>
-    <div class="siteFormContainers"><div class="depContainer">
-        <button type="button" style="background-color: #b9d2e6; display: flex; justify-content: space-between; cursor: pointer; padding: 8px; width: 100%; border: 1px solid black" onclick="location.href='./?a=reports&v=3&query=N4IgLgpgTgtgziAXAbVASwCZJHSAHASQBEQAaEAez2gEMwKpsBeMkGOgYwAtsuKAbDGgB2Ac1ai6EbAEEAciQC pdFkQgMEfhEhZyVWvUbqW5dmG5IADOUmRZCkIoC65AFYURCFCA5TRDACecjQw0uS4dACuCK44DGBIwMog/GgwaImIAIxWeeRpGWAA8gBmpXA61opAA===&indicators=NobwRAlgdgJhDGBDALgewE4EkAiYBcYyEyANgKZgA0YUiAthQVWAM4bL4AMAvpeNHCRosuAsgCeABwrVaDfGGZt0HPDz6RYCFBhwKWyFAFcWzOY0XVlqngF0gA==&title=UmVjb3JkcyBPbiBIb2xk'">
-            <span style="font-size: 130%; font-weight: bold; color: black">Requests in an "On Hold" status</span>
-            <span style="text-align:end;text-decoration: underline; font-weight: bold; color: black">View requests</span>
-        </button>
-    </div></div>
+<div id="holdingContainer">
+    <div style="padding:1rem;border:1px solid transparent;"></div>
+    <div id="holdingArea" style="width: 95%; display: none;">
+        <div style="box-shadow: 0 2px 3px #a7a9aa; border: 1px solid black; background-color: #b9d2e6; margin: 0px auto 1.5rem">
+            <div style="padding:0.5rem;font-weight:bold;font-size:200%;line-height: 240%; background-color: #b9d2e6; color: black; ">
+                <img src="../libs/dynicons/svg/emblem-parking.svg" alt="icon for Inbox" style="vertical-align: middle; width: 76px; height:76px;"> On Hold 
+            </div>
+            <div class="siteFormContainers">
+                <div class="depContainer">
+                    <button type="button" style="background-color: #b9d2e6; display: flex; justify-content: space-between; cursor: pointer; padding: 8px; width: 100%; border: 1px solid black" onclick="location.href='./?a=reports&v=3&query=N4IgLgpgTgtgziAXAbVASwCZJHSAHASQBEQAaEAez2gEMwKpsBeMkGOgYwAtsuKAbDGgB2Ac1ai6EbAEEAciQC pdFkQgMEfhEhZyVWvUbqW5dmG5IADOUmRZCkIoC65AFYURCFCA5TRDACecjQw0uS4dACuCK44DGBIwMog/GgwaImIAIxWeeRpGWAA8gBmpXA61opAA===&indicators=NobwRAlgdgJhDGBDALgewE4EkAiYBcYyEyANgKZgA0YUiAthQVWAM4bL4AMAvpeNHCRosuAsgCeABwrVaDfGGZt0HPDz6RYCFBhwKWyFAFcWzOY0XVlqngF0gA==&title=UmVjb3JkcyBPbiBIb2xk'">
+                        <span style="font-size: 130%; font-weight: bold; color: black">Requests in an "On Hold" status</span>
+                        <span style="text-align:end;text-decoration: underline; font-weight: bold; color: black">View requests</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <h2 style="text-align: center;">No more items in your inbox. Have a good day!</h2>
-
-</div>
