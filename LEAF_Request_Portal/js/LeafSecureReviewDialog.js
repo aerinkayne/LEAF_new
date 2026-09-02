@@ -9,6 +9,8 @@ var LeafSecureReviewDialog = function(domId) {
     let latestApprovedSubmittedTime = null;
     let isCurrentLeafSecureCompleted = false;
     let statusContextLoaded = false;
+    const privacyDataElementIndicatorID = 1;
+    const privacyPortalRootURL = `https://${window.location.host}/platform/privacy/`;
     const EMPTY_STATUS_CONTEXT = {
         latestApprovedSubmittedTime: null,
         isCurrentLeafSecureCompleted: false
@@ -61,9 +63,23 @@ var LeafSecureReviewDialog = function(domId) {
 
     const handleIndicatorListResult = (result) => {
         if (result.sensitiveFields.length > 0) {
-            saveSensitiveFieldsToTextarea(result.sensitiveFields);
-            pendingSensitiveFields = result.sensitiveFields;
+            // Render the grid immediately using fallback PHI/PII labels so grid/preview
+            // rendering is not gated on the privacy-portal round trip (master's timing).
+            // Resolved data element names are fetched asynchronously and patched in only
+            // when they actually differ, avoiding a needless re-render for records with
+            // no privacy assignments.
+            const fallbackFields = withDataElementNames(result.sensitiveFields, {});
+            saveSensitiveFieldsToTextarea(fallbackFields);
+            pendingSensitiveFields = fallbackFields;
             maybeBuildSensitiveGrid();
+
+            applyPrivacyDataElementNames(result.sensitiveFields).then(fields => {
+                if (dataElementNamesDiffer(fallbackFields, fields)) {
+                    saveSensitiveFieldsToTextarea(fields);
+                    pendingSensitiveFields = fields;
+                    maybeBuildSensitiveGrid();
+                }
+            });
         } else {
             showNoDataError();
         }
@@ -91,6 +107,53 @@ var LeafSecureReviewDialog = function(domId) {
         if (sensitiveTimeMs === null) return false;
         if (latestApprovedSubmittedTime === null) return true;
         return sensitiveTimeMs > latestApprovedSubmittedTime;
+    };
+
+    const getPrivacyRequestID = (field) => String(field?.privacyRequestID ?? '').trim();
+    const hasPrivacyDataElement = (field) => {
+        const privacyRequestID = getPrivacyRequestID(field);
+        return /^\d+$/.test(privacyRequestID) && parseInt(privacyRequestID, 10) > 0;
+    };
+    const fetchPrivacyDataElementNames = (privacyRequestIDs) => {
+        if (privacyRequestIDs.length === 0) return Promise.resolve({});
+        const requestIDList = privacyRequestIDs.map(encodeURIComponent).join(',');
+        return fetch(`${privacyPortalRootURL}api/?a=form/customData/_${requestIDList}/_${privacyDataElementIndicatorID}`, { cache: 'no-store' })
+            .then(res => {
+                if (!res.ok) throw new Error(`Unable to load PHI/PII data elements. Status: ${res.status}`);
+                return res.json();
+            })
+            .then(data => {
+                const lookup = {};
+                privacyRequestIDs.forEach(id => {
+                    const value = data?.[id]?.s1?.[`id${privacyDataElementIndicatorID}`];
+                    if (typeof value === 'string' && value.trim() !== '') lookup[id] = value.trim();
+                });
+                return lookup;
+            });
+    };
+    const fallbackDataElementName = (field) => {
+        const id = getPrivacyRequestID(field);
+        return id !== '' ? `Data element #${id}` : '';
+    };
+    const withDataElementNames = (fields, lookup) => fields.map(field => {
+        const id = getPrivacyRequestID(field);
+        return { ...field, privacyDataElementName: lookup[id] || fallbackDataElementName(field) };
+    });
+    const dataElementNamesDiffer = (a, b) => {
+        if (a.length !== b.length) return true;
+        for (let i = 0; i < a.length; i++) {
+            if ((a[i].privacyDataElementName || '') !== (b[i].privacyDataElementName || '')) return true;
+        }
+        return false;
+    };
+    const applyPrivacyDataElementNames = (fields) => {
+        const privacyRequestIDs = Array.from(new Set(fields.filter(hasPrivacyDataElement).map(getPrivacyRequestID)));
+        return fetchPrivacyDataElementNames(privacyRequestIDs)
+            .catch(err => {
+                console.error('Error loading PHI/PII data elements:', err);
+                return {};
+            })
+            .then(lookup => withDataElementNames(fields, lookup));
     };
 
     const updateSensitiveLegend = () => {
@@ -346,6 +409,16 @@ var LeafSecureReviewDialog = function(domId) {
                 }
             }}
         ];
+        if (sensitiveFields.some(hasPrivacyDataElement)) {
+            headers.push({ name: 'PHI/PII Data Element', indicatorID: 'privacyDataElement', editable: false, callback: function(data) {
+                const fieldConfig = gridSensitive.getDataByIndex(data.index);
+                const cellContainer = document.getElementById(data.cellContainerID);
+                if (cellContainer) {
+                    cellContainer.innerHTML = sanitizeForHtml(fieldConfig.privacyDataElementName);
+                    cellContainer.style.fontSize = '14px';
+                }
+            }});
+        }
         gridSensitive.setHeaders(headers);
         gridSensitive.sort('isNew', 'desc');
         gridSensitive.renderBody();
