@@ -35,7 +35,7 @@ class Platform
 
     public function getLaunchpadSites(): array
     {
-        $orgchart_path = strpos(LEAF_NEXUS_URL, HTTP_HOST) ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/')) : trim(PORTAL_PATH, '/');
+        $orgchart_path = strpos(LEAF_NEXUS_URL, HTTP_HOST) !== false ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/')) : trim(PORTAL_PATH, '/');
         $vars = array(':orgchart_path' => '/' . $orgchart_path);
         $sql = 'SELECT `launchpadID`, `site_path`, `portal_database`
                 FROM `sites`
@@ -55,7 +55,12 @@ class Platform
                 WHERE `setting` = :tag';
 
         $tags = $portal_db->prepared_query($sql, $vars);
+        if (empty($tags) || !isset($tags[0]['data'])) {
+            return array();
+        }
 
-        return json_decode($tags[0]['data'], true) ?? array();
+        $decodedTags = json_decode($tags[0]['data'], true);
+
+        return is_array($decodedTags) ? $decodedTags : array();
     }
 }

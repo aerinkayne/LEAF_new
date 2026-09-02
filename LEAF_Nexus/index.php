@@ -598,7 +598,9 @@ switch ($action) {
             }
             $t_form->assign('groupLeader', $groupLeader);
 
-            $t_form->assign('is_admin', $oc_login->getMembership()['groupID'][1]);
+            $membership = $oc_login->getMembership();
+            $t_form->assign('is_admin', $membership['groupID'][1]);
+            $t_form->assign('is_privacy_officer', isset($membership['groupID'][4]));
 
             $main->assign('javascripts', array(
                 APP_JS_PATH . '/dompurify/dompurify.min.js',
