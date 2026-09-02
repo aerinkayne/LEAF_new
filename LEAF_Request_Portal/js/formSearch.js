@@ -23,6 +23,7 @@ var LeafFormSearch = function (containerID) {
     // constants
     var ALL_DATA_FIELDS = "0";
     var ALL_OC_EMPLOYEE_DATA_FIELDS = "0.0";
+    var CURRENT_USER_EMPUID = "CURRENT_USER_EMPUID";
 
     function renderUI() {
         $("#" + containerID).html(
@@ -1061,6 +1062,23 @@ var LeafFormSearch = function (containerID) {
                     url,
                     dataType: "json",
                     success: function (res) {
+                        const handleOrgchartCondition = (event) => {
+                            const empElID = prefixID + 'widgetEmp_' + widgetID;
+                            const empSelectorEl = document.getElementById(empElID);
+
+                            const condEl = event?.currentTarget;
+                            const condition = condEl?.value ?? '';
+                            if(condition === CURRENT_USER_EMPUID) {
+                                if(empSelectorEl) {
+                                    empSelectorEl.style.display = 'none';
+                                }
+                            } else {
+                                if(empSelectorEl?.style?.display === 'none') {
+                                    empSelectorEl.style.display = 'block';
+                                }
+                            }
+                        }
+
                         var indicators =
                             '<select id="' +
                             prefixID +
@@ -1278,21 +1296,21 @@ var LeafFormSearch = function (containerID) {
                                                 chosenOptions();
                                                 break;
                                             case "orgchart_employee":
+                                                const orgchartConditionSelectID = prefixID + "widgetCod_" + widgetID;
                                                 $(
                                                     "#" +
                                                         prefixID +
                                                         "widgetCondition_" +
                                                         widgetID
                                                 ).html(
-                                                    '<select id="' +
-                                                        prefixID +
-                                                        "widgetCod_" +
-                                                        widgetID +
+                                                    '<select id="' + orgchartConditionSelectID +
                                                         '" class="chosen" aria-label="condition" style="width: 120px">\
 								            		<option value="=">IS</option>\
 													<option value="!=">IS NOT</option>\
+                                                    <option value="' + CURRENT_USER_EMPUID + '">IS Current User</option>\
 								            	</select>'
                                                 );
+                                                $('#' + orgchartConditionSelectID).on('change', handleOrgchartCondition);
                                                 $(
                                                     "#" +
                                                         prefixID +
@@ -1738,6 +1756,10 @@ var LeafFormSearch = function (containerID) {
                     ).innerHTML; // Assign Operator
                     if (cod == "LIKE") {
                         match = "*" + match + "*";
+                    }
+                    if (cod === CURRENT_USER_EMPUID) {
+                        cod = '=';
+                        match = CURRENT_USER_EMPUID;
                     }
                     leafFormQuery.addDataTerm(
                         id,

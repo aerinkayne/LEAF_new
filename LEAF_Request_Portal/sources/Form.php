@@ -3345,6 +3345,9 @@ class Form
                 case '!=':
                     $operator = $q['operator'];
                     $q['match'] = str_replace('*', '%', $q['match']);
+                    if($q['match'] === 'CURRENT_USER_EMPUID') {
+                        $q['match'] = $this->login->getEmpUID();
+                    }
 
                     break;
                 case 'LIKE':
