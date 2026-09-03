@@ -274,7 +274,19 @@ var LeafFormSearch = function (containerID) {
                                 ).trigger("chosen:updated");
 
                                 if(operator.indexOf('MATCH') == -1) {
-                                    $("#" + prefixID + "widgetMat_" + widgetID).val(match.replace(/\*/g, ""));
+                                    const matchValue = match.replace(/\*/g, "");
+                                    if(matchValue !== CURRENT_USER_EMPUID) {
+                                        $("#" + prefixID + "widgetMat_" + widgetID).val(matchValue);
+                                    } else {
+                                        const empElID = prefixID + 'widgetEmp_' + widgetID;
+                                        let selectorEl = document.getElementById(empElID);
+                                        if(selectorEl !== null) {
+                                            selectorEl.style.display = 'none';
+                                        }
+                                        const condElID = prefixID + "widgetCod_" + widgetID;
+                                        $("#" + condElID).val(CURRENT_USER_EMPUID);
+                                        $("#" + condElID).trigger("chosen:updated");
+                                    }
                                 }
                                 else {
                                     $("#" + prefixID + "widgetMat_" + widgetID).val(match);
