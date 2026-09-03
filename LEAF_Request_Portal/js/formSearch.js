@@ -1176,18 +1176,20 @@ var LeafFormSearch = function (containerID) {
                                     chosenOptions();
                                 } else if (iID == ALL_OC_EMPLOYEE_DATA_FIELDS) {
                                     // set conditions for orgchart employee fields
+                                    const orgchartConditionSelectID = prefixID + "widgetCod_" + widgetID;
                                     $(
                                         "#" +
                                             prefixID +
                                             "widgetCondition_" +
                                             widgetID
                                     ).html(
-                                        '<input type="hidden" id="' +
-                                            prefixID +
-                                            "widgetCod_" +
-                                            widgetID +
-                                            '" value="=" /> CONTAINS'
+                                        '<select id="' + orgchartConditionSelectID +
+                                            '" class="chosen" aria-label="condition" style="width: 120px">\
+                                        <option value="=">CONTAINS</option>\
+                                        <option value="' + CURRENT_USER_EMPUID + '">IS Current User</option>\
+                                    </select>'
                                     );
+                                    $('#' + orgchartConditionSelectID).on('change', handleOrgchartCondition);
                                     $(
                                         "#" +
                                             prefixID +
@@ -1204,6 +1206,7 @@ var LeafFormSearch = function (containerID) {
                                             widgetID +
                                             '" />'
                                     );
+                                    chosenOptions();
                                     createEmployeeSelectorWidget(
                                         widgetID,
                                         "empUID"
