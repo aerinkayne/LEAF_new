@@ -413,6 +413,7 @@ var LeafFormGrid = function (containerID, options) {
     var array = [];
     var isIndicatorID = $.isNumeric(key);
     var isDate = false;
+    var dateCount = 0;
     var isNumeric = true;
     var idKey = "id" + key;
     var tDate;
@@ -447,8 +448,9 @@ var LeafFormGrid = function (containerID, options) {
         ) {
           tDate = Date.parse(currentData[i].s1[idKey]);
         }
-        if (isDate || (tDate != null && !isNaN(tDate))) {
+        if (tDate != null && !isNaN(tDate)) {
           isDate = true;
+          dateCount++;
           if (currentData[i].sDate == undefined) {
             currentData[i].sDate = {};
           }
@@ -470,12 +472,10 @@ var LeafFormGrid = function (containerID, options) {
             currentData[i][key].indexOf("/") != -1)
         ) {
           tDate = Date.parse(currentData[i][key]);
-        }
-        if (isDate || (tDate != null && !isNaN(tDate))) {
-          isDate = true;
-
-          currentData[i].sDate[key] =
-            !isNaN(tDate) && tDate != null ? tDate : 0;
+          if (!isNaN(tDate)) {
+            currentData[i].sDate[key] = tDate;
+            dateCount++;
+          }
         }
       }
 
@@ -487,7 +487,7 @@ var LeafFormGrid = function (containerID, options) {
 
       array.push(currentData[i]);
     }
-    if (isDate) {
+    if (dateCount > currentData.length / 2) {
       array.sort(function (a, b) {
         if (b.sDate[key] > a.sDate[key]) {
           return 1;
