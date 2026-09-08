@@ -412,8 +412,7 @@ var LeafFormGrid = function (containerID, options) {
     $(headerSelector + "_sort").css("display", "inline");
     var array = [];
     var isIndicatorID = $.isNumeric(key);
-    var isDate = false;
-    var dateCount = 0;
+    var isDate = true;
     var isNumeric = true;
     var idKey = "id" + key;
     var tDate;
@@ -450,31 +449,28 @@ var LeafFormGrid = function (containerID, options) {
         }
         if (tDate != null && !isNaN(tDate)) {
           isDate = true;
-          dateCount++;
           if (currentData[i].sDate == undefined) {
             currentData[i].sDate = {};
           }
           currentData[i].sDate[key] = 0;
           currentData[i].sDate[key] = !isNaN(tDate) ? tDate : 0;
+        } else if (currentData[i].s1[idKey] != undefined && currentData[i].s1[idKey] !== "") {
+          isDate = false;
         }
       }
       // detect date fields for other non-indicatorID columns
       else {
-        tDate = null;
         if (currentData[i].sDate == undefined) {
           currentData[i].sDate = {};
         }
         currentData[i].sDate[key] = 0;
 
-        if (
-          isNaN(currentData[i][key]) &&
-          (currentData[i][key].indexOf("-") != -1 ||
-            currentData[i][key].indexOf("/") != -1)
-        ) {
+        if (currentData[i][key] != undefined && currentData[i][key] !== "") {
           tDate = Date.parse(currentData[i][key]);
           if (!isNaN(tDate)) {
             currentData[i].sDate[key] = tDate;
-            dateCount++;
+          } else {
+            isDate = false;
           }
         }
       }
@@ -487,7 +483,7 @@ var LeafFormGrid = function (containerID, options) {
 
       array.push(currentData[i]);
     }
-    if (dateCount > currentData.length / 2) {
+    if (isDate) {
       array.sort(function (a, b) {
         if (b.sDate[key] > a.sDate[key]) {
           return 1;
