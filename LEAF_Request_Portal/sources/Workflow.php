@@ -1228,7 +1228,7 @@ class Workflow
         return true;
     }
 
-    public function deleteWorkflow($workflowID)
+    private function validateWorkflowDeletion($workflowID)
     {
         if (!$this->login->checkGroup(1))
         {
@@ -1256,11 +1256,94 @@ class Workflow
             return 'Forms must be disconnected from this workflow first.';
         }
 
-        $res = $this->db->prepared_query('DELETE FROM workflows
-    										WHERE workflowID = :workflowID', $vars);
+        $routes = $this->db->prepared_query('SELECT stepID, nextStepID, actionType
+                                            FROM workflow_routes
+                                            WHERE workflowID = :workflowID', $vars);
+
+        if (count($routes) > 0) {
+            $isOnlySubmitRoute = count($routes) === 1
+                && (int) $routes[0]['stepID'] === -1
+                && (int) $routes[0]['nextStepID'] === 0
+                && strtolower((string) $routes[0]['actionType']) === 'submit';
+
+            if (!$isOnlySubmitRoute) {
+                return 'Routes within the workflow must be deleted first.';
+            }
+        }
+
+        return true;
+    }
+
+    public function canDeleteWorkflow($workflowID)
+    {
+        return $this->validateWorkflowDeletion($workflowID);
+    }
+
+    public function deleteWorkflow($workflowID)
+    {
+        $deletionCheck = $this->validateWorkflowDeletion($workflowID);
+
+        if ($deletionCheck !== true) {
+            return $deletionCheck;
+        }
+
+        $vars = array(':workflowID' => $workflowID);
+        $routes = $this->db->prepared_query('SELECT stepID, nextStepID, actionType
+                                            FROM workflow_routes
+                                            WHERE workflowID = :workflowID', $vars);
+
+        try {
+            if (count($routes) === 1) {
+                $this->db->beginTransaction();
+
+                $routeVars = array(
+                    ':workflowID' => $workflowID,
+                    ':stepID' => -1,
+                    ':nextStepID' => 0,
+                    ':actionType' => 'submit'
+                );
+
+                $this->db->prepared_query('DELETE FROM route_events
+                                            WHERE workflowID = :workflowID
+                                            AND stepID = :stepID
+                                            AND actionType = :actionType', $routeVars, false, true);
+
+                $this->dataActionLogger->logAction(DataActions::DELETE, LoggableTypes::ROUTE_EVENTS, [
+                    new LogItem("route_events", "workflowID", $workflowID),
+                    new LogItem("route_events", "stepID", -1),
+                    new LogItem("route_events", "action", 'submit')
+                ]);
+
+                $this->db->prepared_query('DELETE FROM workflow_routes
+                                            WHERE workflowID = :workflowID
+                                            AND stepID = :stepID
+                                            AND nextStepID = :nextStepID
+                                            AND actionType = :actionType', $routeVars, false, true);
+
+                $this->dataActionLogger->logAction(DataActions::DELETE, LoggableTypes::WORKFLOW_ROUTE, [
+                    new LogItem("workflow_routes", "workflowID", $workflowID),
+                    new LogItem("workflow_routes", "stepID", -1),
+                    new LogItem("workflow_routes", "nextStepID", 0),
+                    new LogItem("workflow_routes", "actionType", 'submit')
+                ]);
+
+                $this->db->prepared_query('DELETE FROM workflows
+                                            WHERE workflowID = :workflowID', $vars, false, true);
+
+                $this->db->commitTransaction();
+            } else {
+                $this->db->prepared_query('DELETE FROM workflows
+                                            WHERE workflowID = :workflowID', $vars, false, true);
+            }
+        } catch (\Throwable $e) {
+            $this->db->rollbackTransaction();
+            error_log($e->getMessage());
+
+            return 'Unable to delete the workflow. No changes were made.';
+        }
 
         $this->dataActionLogger->logAction(DataActions::DELETE, LoggableTypes::WORKFLOW, [
-            new LogItem("workflows", "workflowID",  $this->workflowID)
+            new LogItem("workflows", "workflowID",  $workflowID)
         ]);
 
         return true;
