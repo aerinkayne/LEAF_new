@@ -139,6 +139,10 @@
         leaf_showWorkflowDeletionError(message);
     }
 
+    function leaf_workflowDeletionAllowed(response) {
+        return response === true || response === 1 || response === '1';
+    }
+
     function leaf_workflowRequest(method, url) {
         return fetch(url, {
             method,
@@ -197,7 +201,7 @@
 
         leaf_workflowRequest('GET', `../api/workflow/${currentWorkflow}/canDelete`)
             .then(res => {
-                if (res === true) {
+                if (leaf_workflowDeletionAllowed(res)) {
                     leaf_confirmWorkflowDeletion();
                 } else {
                     leaf_showWorkflowDeletionError(res);
