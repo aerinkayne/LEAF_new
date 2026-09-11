@@ -370,6 +370,12 @@ class Form
             return 'Error: No forms selected. Please Select a form and try again.';
         }
 
+        if (in_array('leaf_secure', $categoryIDsArr, true)
+            && !$this->login->checkGroup(1))
+        {
+            return 'Error: LEAF-S certification requests can only be created or copied by administrators.';
+        }
+
         //check category visible status.  unpublished forms (visibility -1) should not be created.
         $pubVars = array(
             ":categoryIDs" => implode(',', $categoryIDsArr)
@@ -4384,6 +4390,7 @@ class Form
             $temp['categoryName'] = $item['categoryName'];
             $temp['categoryID'] = $item['categoryID'];
             $temp['is_sensitive'] = $item['is_sensitive'];
+            $temp['privacyRequestID'] = $item['privacyRequestID'] ?? null;
             $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
             $isActiveIndicator[$item['indicatorID']] = $temp;
             $isActiveCategory[$item['categoryID']] = 1;
@@ -4414,6 +4421,7 @@ class Form
                     $temp['categoryName'] = $item['categoryName'];
                     $temp['categoryID'] = $item['categoryID'];
                     $temp['is_sensitive'] = $item['is_sensitive'];
+                    $temp['privacyRequestID'] = $item['privacyRequestID'] ?? null;
                     $temp['timeAdded'] = $item['timeAdded'] . ' GMT';
                     $temp['parentCategoryID'] = $item['parentCategoryID'];
                     $temp['parentStaples'] = $dataStaples[$item['categoryID']];

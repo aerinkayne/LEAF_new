@@ -73,9 +73,11 @@
                 <img src="dynicons/?img=bookmark-new.svg&amp;w=32" alt=""
                     style="vertical-align: middle" /> <span role="status" aria-live="polite">Delete Bookmark</span></button>
         <!--{/if}-->
-        <button  type="button" class="tools" onclick="copyRequest()" title="Copy Request"
-            style="vertical-align: middle; background-image: url(dynicons/?img=edit-copy.svg&amp;w=32); background-repeat: no-repeat; background-position: left; text-align: left; text-indent: 35px; height: 38px">
-            Copy Request</button>
+        <!--{if $is_admin || !isset($categories.leaf_secure)}-->
+            <button  type="button" class="tools" onclick="copyRequest()" title="Copy Request"
+                style="vertical-align: middle; background-image: url(dynicons/?img=edit-copy.svg&amp;w=32); background-repeat: no-repeat; background-position: left; text-align: left; text-indent: 35px; height: 38px">
+                Copy Request</button>
+        <!--{/if}-->
         <br />
         <br />
         <!--{if $submitted == 0 || $is_admin || $allowCancel}-->
