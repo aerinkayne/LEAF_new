@@ -48,10 +48,6 @@ class WorkflowController extends RESTfulResponse
             return $workflow->getCategories();
         });
 
-        $this->index['GET']->register('workflow/[digit]/canDelete', function ($args) use ($workflow) {
-            return $workflow->canDeleteWorkflow($args[0]);
-        });
-
         $this->index['GET']->register('workflow/[digit]/route', function ($args) use ($workflow) {
             $workflow->setWorkflowID($args[0]);
 

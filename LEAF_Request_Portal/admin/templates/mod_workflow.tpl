@@ -145,17 +145,13 @@
         leaf_showWorkflowDeletionError(message);
     }
 
-    function leaf_workflowDeletionAllowed(response) {
-        return response === true || response === 1 || response === '1';
-    }
+    function leaf_deleteWorkflowAfterConfirmation() {
+        const url = `../api/workflow/${currentWorkflow}?` +
+            new URLSearchParams({ CSRFToken }).toString();
 
-    function leaf_workflowRequest(method, url) {
-        return fetch(url, {
-            method,
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+        fetch(url, {
+            method: 'DELETE',
+            credentials: 'same-origin'
         }).then(response => response.text().then(text => {
             let data = text;
 
@@ -170,14 +166,7 @@
             }
 
             return data;
-        }));
-    }
-
-    function leaf_deleteWorkflowAfterConfirmation() {
-        const url = `../api/workflow/${currentWorkflow}?` +
-            new URLSearchParams({ CSRFToken }).toString();
-
-        leaf_workflowRequest('DELETE', url).then(res => {
+        })).then(res => {
             if (res != true) {
                 dialog_confirm.hide();
                 leaf_showWorkflowDeletionError(res);
@@ -205,15 +194,31 @@
             return;
         }
 
-        leaf_workflowRequest('GET', `../api/workflow/${currentWorkflow}/canDelete`)
-            .then(res => {
-                if (leaf_workflowDeletionAllowed(res)) {
-                    leaf_confirmWorkflowDeletion();
-                } else {
-                    leaf_showWorkflowDeletionError(res);
-                }
-            })
-            .catch(leaf_workflowDeletionError);
+        const workflow = workflows[currentWorkflow] || {};
+        const workflowRoutes = Array.isArray(routes) ? routes : Object.values(routes || {});
+
+        if (Object.keys(steps).length > 0) {
+            leaf_showWorkflowDeletionError('Steps within the workflow must be deleted first.');
+            return;
+        }
+
+        if (Number(workflow.activeCategoryCount || 0) > 0) {
+            leaf_showWorkflowDeletionError('Forms must be disconnected from this workflow first.');
+            return;
+        }
+
+        const hasInvalidRoute = workflowRoutes.some(route => !(
+            Number(route.stepID) === -1
+            && Number(route.nextStepID) === 0
+            && String(route.actionType).toLowerCase() === 'submit'
+        ));
+
+        if (hasInvalidRoute || workflowRoutes.length > 1) {
+            leaf_showWorkflowDeletionError('Routes within the workflow must be deleted first.');
+            return;
+        }
+
+        leaf_confirmWorkflowDeletion();
     }
 
     function unlinkEvent(workflowID, stepID, actionType, eventID) {

@@ -202,6 +202,23 @@ class Workflow
                                             ORDER BY description ASC', $vars);*/
         $res = $this->db->prepared_query('SELECT * FROM workflows ORDER BY description ASC', $vars);
 
+        $categoryCounts = $this->db->prepared_query('SELECT workflowID, COUNT(*) AS activeCategoryCount
+                                                     FROM categories
+                                                     WHERE disabled = 0
+                                                     GROUP BY workflowID', $vars);
+
+        $activeCategoryCounts = array();
+        foreach ($categoryCounts as $categoryCount) {
+            $activeCategoryCounts[(int) $categoryCount['workflowID']] =
+                (int) $categoryCount['activeCategoryCount'];
+        }
+
+        foreach ($res as &$workflow) {
+            $workflow['activeCategoryCount'] =
+                $activeCategoryCounts[(int) $workflow['workflowID']] ?? 0;
+        }
+        unset($workflow);
+
         return $res;
     }
 
@@ -1228,7 +1245,7 @@ class Workflow
         return true;
     }
 
-    private function validateWorkflowDeletion($workflowID)
+    public function deleteWorkflow($workflowID)
     {
         if (!$this->login->checkGroup(1))
         {
@@ -1270,27 +1287,6 @@ class Workflow
                 return 'Routes within the workflow must be deleted first.';
             }
         }
-
-        return true;
-    }
-
-    public function canDeleteWorkflow($workflowID)
-    {
-        return $this->validateWorkflowDeletion($workflowID);
-    }
-
-    public function deleteWorkflow($workflowID)
-    {
-        $deletionCheck = $this->validateWorkflowDeletion($workflowID);
-
-        if ($deletionCheck !== true) {
-            return $deletionCheck;
-        }
-
-        $vars = array(':workflowID' => $workflowID);
-        $routes = $this->db->prepared_query('SELECT stepID, nextStepID, actionType
-                                            FROM workflow_routes
-                                            WHERE workflowID = :workflowID', $vars);
 
         try {
             if (count($routes) === 1) {
