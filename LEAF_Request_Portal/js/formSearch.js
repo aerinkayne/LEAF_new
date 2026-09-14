@@ -1186,7 +1186,6 @@ var LeafFormSearch = function (containerID) {
                                     chosenOptions();
                                 } else if (iID == ALL_OC_EMPLOYEE_DATA_FIELDS) {
                                     // set conditions for orgchart employee fields
-                                    const orgchartConditionSelectID = prefixID + "widgetCod_" + widgetID;
                                     $(
                                         "#" +
                                             prefixID +
@@ -1199,7 +1198,6 @@ var LeafFormSearch = function (containerID) {
                                             widgetID +
                                             '" value="=" /> CONTAINS'
                                     );
-
                                     $(
                                         "#" +
                                             prefixID +
