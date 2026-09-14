@@ -278,14 +278,12 @@ var LeafFormSearch = function (containerID) {
                                     if(matchValue !== CURRENT_USER_EMPUID) {
                                         $("#" + prefixID + "widgetMat_" + widgetID).val(matchValue);
                                     } else {
-                                        const empElID = prefixID + 'widgetEmp_' + widgetID;
-                                        let selectorEl = document.getElementById(empElID);
-                                        if(selectorEl !== null) {
-                                            selectorEl.style.display = 'none';
+                                        const checkEl_ID = `${prefixID}widgetCurrentUserEmpUID_${widgetID}`;
+                                        let checkEl = document.getElementById(checkEl_ID);
+                                        if(checkEl !== null) {
+                                            checkEl.checked = true;
+                                            checkEl.dispatchEvent(new Event('change'));
                                         }
-                                        const condElID = prefixID + "widgetCod_" + widgetID;
-                                        $("#" + condElID).val(CURRENT_USER_EMPUID);
-                                        $("#" + condElID).trigger("chosen:updated");
                                     }
                                 }
                                 else {
@@ -1074,13 +1072,13 @@ var LeafFormSearch = function (containerID) {
                     url,
                     dataType: "json",
                     success: function (res) {
-                        const handleOrgchartCondition = (event) => {
+                        const handleOrgchartCurrentUser = (event) => {
                             const empElID = prefixID + 'widgetEmp_' + widgetID;
                             const empSelectorEl = document.getElementById(empElID);
 
-                            const condEl = event?.currentTarget;
-                            const condition = condEl?.value ?? '';
-                            if(condition === CURRENT_USER_EMPUID) {
+                            const inputEl = event?.currentTarget;
+                            const useCurrentUserEmpUID = inputEl?.checked;
+                            if(useCurrentUserEmpUID === true) {
                                 if(empSelectorEl) {
                                     empSelectorEl.style.display = 'none';
                                 }
@@ -1195,34 +1193,35 @@ var LeafFormSearch = function (containerID) {
                                             "widgetCondition_" +
                                             widgetID
                                     ).html(
-                                        '<select id="' + orgchartConditionSelectID +
-                                            '" class="chosen" aria-label="condition" style="width: 120px">\
-                                        <option value="=">CONTAINS</option>\
-                                        <option value="' + CURRENT_USER_EMPUID + '">IS Current User</option>\
-                                    </select>'
+                                        '<input type="hidden" id="' +
+                                            prefixID +
+                                            "widgetCod_" +
+                                            widgetID +
+                                            '" value="=" /> CONTAINS'
                                     );
-                                    $('#' + orgchartConditionSelectID).on('change', handleOrgchartCondition);
+
                                     $(
                                         "#" +
                                             prefixID +
                                             "widgetMatch_" +
                                             widgetID
                                     ).html(
-                                        '<div id="' +
-                                            prefixID +
-                                            "widgetEmp_" +
-                                            widgetID +
-                                            '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
-                                            prefixID +
-                                            "widgetMat_" +
-                                            widgetID +
-                                            '" />'
+                                        '<div style="display:flex;flex-direction:column;">' +
+                                            `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                style="width:275px;display:flex;align-items:center;justify-content:flex-end;margin-left:auto;padding-right:0.25rem;">
+                                                Current User:
+                                                <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">
+                                            </label>` +
+                                            `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                            `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
+                                        `</div>`
                                     );
-                                    chosenOptions();
                                     createEmployeeSelectorWidget(
                                         widgetID,
                                         "empUID"
                                     );
+                                    document.getElementById(`${prefixID}widgetCurrentUserEmpUID_${widgetID}`)
+                                        .addEventListener('change', handleOrgchartCurrentUser);
                                 }
 
                                 for (var i in res) {
@@ -1311,42 +1310,45 @@ var LeafFormSearch = function (containerID) {
                                                 chosenOptions();
                                                 break;
                                             case "orgchart_employee":
-                                                const orgchartConditionSelectID = prefixID + "widgetCod_" + widgetID;
                                                 $(
                                                     "#" +
                                                         prefixID +
                                                         "widgetCondition_" +
                                                         widgetID
                                                 ).html(
-                                                    '<select id="' + orgchartConditionSelectID +
+                                                    '<select id="' +
+                                                        prefixID +
+                                                        "widgetCod_" +
+                                                        widgetID +
                                                         '" class="chosen" aria-label="condition" style="width: 120px">\
 								            		<option value="=">IS</option>\
 													<option value="!=">IS NOT</option>\
-                                                    <option value="' + CURRENT_USER_EMPUID + '">IS Current User</option>\
 								            	</select>'
                                                 );
-                                                $('#' + orgchartConditionSelectID).on('change', handleOrgchartCondition);
                                                 $(
                                                     "#" +
                                                         prefixID +
                                                         "widgetMatch_" +
                                                         widgetID
                                                 ).html(
-                                                    '<div id="' +
-                                                        prefixID +
-                                                        "widgetEmp_" +
-                                                        widgetID +
-                                                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
-                                                        prefixID +
-                                                        "widgetMat_" +
-                                                        widgetID +
-                                                        '" />'
+                                                    '<div style="display:flex;flex-direction:column;">' +
+                                                        `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                            style="width:275px;display:flex;align-items:center;justify-content:flex-end;margin-left:auto;padding-right:0.25rem;">
+                                                            Current User:
+                                                            <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">
+                                                        </label>` +
+                                                        `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                                        `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
+                                                    `</div>`
                                                 );
+
                                                 chosenOptions();
                                                 createEmployeeSelectorWidget(
                                                     widgetID,
                                                     "empUID"
                                                 );
+                                                document.getElementById(`${prefixID}widgetCurrentUserEmpUID_${widgetID}`)
+                                                    .addEventListener('change', handleOrgchartCurrentUser);
                                                 break;
                                             case "orgchart_position":
                                                 $(
@@ -1772,8 +1774,8 @@ var LeafFormSearch = function (containerID) {
                     if (cod == "LIKE") {
                         match = "*" + match + "*";
                     }
-                    if (cod === CURRENT_USER_EMPUID) {
-                        cod = '=';
+                    const useCurrentUserEmpUID = document.getElementById(prefixID + "widgetCurrentUserEmpUID_" + i)?.checked;
+                    if (useCurrentUserEmpUID === true) {
                         match = CURRENT_USER_EMPUID;
                     }
                     leafFormQuery.addDataTerm(
