@@ -100,7 +100,7 @@ export default {
             <label :for="dropdownElID">Type of PHI/PII</label>
             <div v-show="selectedTypeID===null && !markedForArchiveOrDelete" class="entry_warning bg-yellow-5" style="margin-bottom:0.5rem;">
                 <span role="img" aria-hidden="true" alt="">⚠️</span>
-                Please select PHI/PII Type.
+                Please specify the type of sensitive data element.
             </div>
             <select :id="dropdownElID" v-model.number="selectedTypeID" style="width:100%;">
                 <option :value="null" disabled>Select Type of PHI/PII</option>
