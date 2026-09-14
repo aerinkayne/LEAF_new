@@ -118,9 +118,15 @@
     }
 
     function leaf_showWorkflowDeletionError(message) {
+        const dialogElement = document.getElementById('ok_xhrDialog');
+
+        if (dialogElement !== null) {
+            dialogElement.style.backgroundColor = '#fff';
+        }
+
         dialog_ok.setTitle('Workflow cannot be deleted');
         dialog_ok.setContent(`<div class="entry_warning bg-yellow-5">
-            <img src="../dynicons/?img=dialog-warning.svg&amp;w=32" alt="" style="vertical-align: middle; margin-right: 0.5rem;" />
+            <span role="img" aria-label="Warning">⚠️</span>
             <span>${leaf_escapeWorkflowMessage(message)}</span>
         </div>`);
         dialog_ok.setSaveHandler(function() {
