@@ -16,7 +16,6 @@ export default {
     inject: [
         'libsPath',
         'newQuestion',
-        'shortIndicatorNameStripped',
         'focusedFormID',
         'focusedIndicatorID',
         'editQuestion',
@@ -26,6 +25,8 @@ export default {
         'listTracker',
         'previewMode',
         'makePreviewKey',
+        'portalNewDataElementRequests',
+        'decodeAndStripHTML',
     ],
     computed: {
         indicatorID() {
@@ -60,7 +61,8 @@ export default {
                     <span role="img" alt="warning">⚠️</span>
                 </div>`
             }
-            const name = indSSN_warn + '<span class="name">' + indName + '</span>';
+
+            const name = '<span class="name">' + indName + '</span>';
 
             return `${page}${staple}${name}${shortLabel}${contentRequired}`;
         },
@@ -73,8 +75,47 @@ export default {
         sensitive() {
             return parseInt(this.formNode.is_sensitive) === 1;
         },
+        showSensitiveTypeConfigInfo() {
+            return parseInt(this.formNode.is_sensitive) === 1 && this.formNode.privacyRequestID < 2;
+        },
+        phiTypeConfigBlockStyles() {
+            let styles = {};
+            if(this.showSensitiveTypeConfigInfo === true && !this.previewMode) {
+                const borderColor = this.hasPrivacyTypeRequest ? '#00bde3' : '#ffbe2e';
+                const bgColor = this.hasPrivacyTypeRequest ? '#e8f5ff' : '#faf3d1';
+                styles = {
+                    borderLeft: `4px solid ${borderColor}`,
+                    borderRadius: 0,
+                    backgroundColor: bgColor,
+                }
+            }
+            return styles;
+        },
+        phiTypeConfigIcon() {
+            const icon = this.hasPrivacyTypeRequest === true ? 'ℹ️' : '⚠️';
+            return icon;
+        },
+        phiTypeConfigTitle() {
+            let title = '';
+            if(this.formNode?.privacyRequestID === null) {
+                title = "Missing PHI/PII type, Edit and select one from the dropdown menu.";
+            }
+            if(this.formNode?.privacyRequestID === 1) {
+                if(!this.hasPrivacyTypeRequest) {
+                    title = "'Other' PHI/PII type is selected but the field is empty.";
+                } else {
+                    const req = this.portalNewDataElementRequests[this.indicatorID];
+                    const typeName = this.decodeAndStripHTML(req?.s1?.id42 ?? '');
+                    title = `Your PHI/PII type request for '${typeName}' is processing.`;
+                }
+            }
+            return title;
+        },
+        hasPrivacyTypeRequest() {
+            return (this.portalNewDataElementRequests?.[this.indicatorID] ?? null) !== null;
+        }
     },
-    template:`<div class="form_editing_area">
+    template:`<div class="form_editing_area" :style="phiTypeConfigBlockStyles">
             <div class="name_and_toolbar" :class="{'form-header': isHeader, preview: previewMode}">
                 <!-- TOOLBAR -->
                 <div v-show="!previewMode"
@@ -107,6 +148,10 @@ export default {
                             + Sub-question
                         </button>
                         <div style="margin-left: auto; grid-area: 1 / 3 / 2 / 4">
+                            <span v-if="showSensitiveTypeConfigInfo" role="img" style="cursor:help"
+                                :alt="phiTypeConfigTitle" :title="phiTypeConfigTitle">
+                                {{ phiTypeConfigIcon }}
+                            </span>
                             <span v-if="sensitive">
                                 <img :src="libsPath + 'dynicons/svg/eye_invisible.svg'" style="width: 16px; vertical-align: middle; margin: 0 4px 2px 0" alt="" class="sensitive-icon" title="This field is sensitive" />
                             </span>

@@ -102,6 +102,8 @@ class FormEditorController extends RESTfulResponse
                 $package['required'] = (int)$_POST['required'];
                 $package['is_sensitive'] = $_POST['is_sensitive'];
                 $package['sort'] = (int)$_POST['sort'];
+                $package['privacyRequestID'] = isset($_POST['privacyRequestID']) && (int)$_POST['privacyRequestID'] > 0 ?
+                    (int)$_POST['privacyRequestID'] : null;
 
                 return $formEditor->addIndicator($package);
             });
@@ -171,6 +173,14 @@ class FormEditorController extends RESTfulResponse
             // Set Conditional Formatting for Indicator
             $this->index['POST']->register('formEditor/[digit]/conditions', function ($args) use ($formEditor) {
                 return $formEditor->setCondition((int)$args[0], $_POST['conditions']);
+            });
+
+            $this->index['POST']->register('formEditor/[digit]/privacyRequestID', function ($args) use ($formEditor) {
+                return $formEditor->setPrivacyRequestID(
+                    (int)$args[0],
+                    (int)$_POST['privacyRequestID'],
+                    XSSHelpers::xscrub($_POST['privacyTypeText'] ?? '')
+                );
             });
 
             $this->index['POST']->register('formEditor/new', function ($args) use ($formEditor) {

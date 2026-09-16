@@ -37,6 +37,9 @@ export default {
             ariaStatusFormDisplay: '',
             focusAfterFormUpdateSelector: null,
             indicatorsInWorkflow: {},
+            indicatorList: [],
+            sortedPrivacyElementRequests: [],
+            portalNewDataElementRequests: {},
         }
     },
     components: {
@@ -61,6 +64,7 @@ export default {
         'CSRFToken',
         'getSiteSettings',
         'setDefaultAjaxResponseMessage',
+        'privacyOfficerUsername',
         'appIsLoadingCategories',
         'categories',
         'showLastUpdate',
@@ -71,6 +75,7 @@ export default {
         'allStapledFormCatIDs',
         'decodeAndStripHTML',
         'truncateText',
+        'scrollToElement',
 
         'showFormDialog',
         'dialogFormContent'
@@ -81,6 +86,7 @@ export default {
             vm.setDefaultAjaxResponseMessage();
             vm.getFileManagerTextFiles();
             vm.getWorkflowIndicators();
+            vm.getPrivacyRequests();
             if(!vm.appIsLoadingCategories && vm.queryID) {
                 vm.getFormFromQueryParam();
             }
@@ -108,6 +114,8 @@ export default {
             noForm: computed(() => this.noForm),
             mainFormID: computed(() => this.mainFormID),
             indicatorsInWorkflow: computed(() => this.indicatorsInWorkflow),
+            sortedPrivacyElementRequests: computed(() => this.sortedPrivacyElementRequests),
+            portalNewDataElementRequests: computed(() => this.portalNewDataElementRequests),
 
             getFormByCategoryID: this.getFormByCategoryID,
             editAdvancedOptions: this.editAdvancedOptions,
@@ -123,9 +131,10 @@ export default {
             onDragLeave: this.onDragLeave,
             onDrop: this.onDrop,
             clickToMoveListItem: this.clickToMoveListItem,
-            shortIndicatorNameStripped: this.shortIndicatorNameStripped,
             makePreviewKey: this.makePreviewKey,
             getWorkflowIndicators: this.getWorkflowIndicators,
+            platformPrivacyBaseURL: this.platformPrivacyBaseURL,
+            getNewPhiTypeRequests: this.getNewPhiTypeRequests,
         }
     },
     computed: {
@@ -165,6 +174,34 @@ export default {
                 }
             });
             return isSensitive;
+        },
+        focusedFormIndicatorsPhiTypeMissing() {
+            let inds = [];
+            const checkPhiType = (tree) => {
+                for (let i = 0; i < tree.length; i++) {
+                    const node = tree[i];
+                    if (node.indicatorID && +node.is_sensitive > 0 && +node.privacyRequestID < 2) {
+                        inds.push(node);
+                    }
+
+                    // Recursively check children
+                    if (node.child && Array.isArray(node.child)) {
+                        checkPhiType(node.child);
+                    } else if (node.child && typeof node.child === 'object') {
+                        // Handle object-style children
+                        const childArray = Object.values(node.child);
+                        checkPhiType(childArray);
+                    }
+                };
+            };
+            checkPhiType(this.focusedFormTree);
+            return inds;
+        },
+        /**
+         * @returns boolean, whether form contains an indicator with 'Other/1' as a PHI type
+         */
+        focusedFormHasOtherPhiType() {
+            return this.focusedFormIndicatorsPhiTypeMissing.some(ind => ind.privacyRequestID === 1);
         },
         /**
          * @returns {array} of categories records for queried form and any staples
@@ -251,8 +288,95 @@ export default {
             }
             return indsToUpdate;
         },
+        platformPrivacyBaseURL() {
+            return '/platform/privacy/';
+        },
+        phiReviewStyles() {
+            return {
+                listStyleType: 'disc',
+                paddingInlineStart: '1.5rem',
+                marginTop: '0.5rem',
+                lineHeight: '1.5',
+            }
+        }
     },
     methods: {
+        /**
+         * @returns {Object} of records from platform report.
+         * Keeping this separate from getNewPhiTypeRequests, since requests at this
+         * step are always needed, but new type requests are rare and per portal.
+         */
+        getPrivacyRequests() {
+            const typeCategoryID = "form_3ae23";
+            const typeIndicatorID = 44;
+            const activeStepID = 25;
+            const otherRequestID = 1;
+            const url = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
+                `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
+                `{"id":"stepID","operator":"=","match":${activeStepID},"gate":"AND"},` +
+                '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
+                `"joins":[],"sort":{},"getData":[${typeIndicatorID}]}&x-filterData=recordID`;
+            try {
+                fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    let arrRequests = [];
+                    for (const record of Object.values(data)) {
+                        if (record.recordID !== otherRequestID) {
+                            record.s1['id' + typeIndicatorID] = this.decodeAndStripHTML(record.s1['id' + typeIndicatorID]);
+                            arrRequests.push(record)
+                        }
+                    }
+                    arrRequests.sort((a, b) => a.s1['id' + typeIndicatorID].localeCompare(b.s1['id' + typeIndicatorID]));
+                    /* arrRequests.push({
+                        recordID: 1,
+                        s1: {
+                            id44: "Other (not listed)",
+                        },
+                    }); */
+                    this.sortedPrivacyElementRequests = arrRequests;
+                });
+
+            } catch(error) {
+                console.error('error getting platform report', error);
+            }
+        },
+        /**
+         * @returns {Object} platform data element requests associated with this portal and indicator.
+         */
+        getNewPhiTypeRequests() {
+            const typeCategoryID = "form_3ae23";
+            const requestedTypeIndID = "42";
+            const requestedPortalIndID = "45";
+            const requestedIndicatorIndID = "47";
+
+            const portalURL = window.location.href;
+            const portalAdminIdx = portalURL.indexOf('/admin/');
+            const portalMatch = portalURL.slice(0, portalAdminIdx).replace(/^https:\/\//i, "");
+
+            const xFilter = 'x-filterData=recordID,stepID,stepTitle,lastStatus,submitted';
+            const platformUrl = `${this.platformPrivacyBaseURL}api/form/query/?q={"terms":[` +
+                `{"id":"categoryID","operator":"=","match":"${typeCategoryID}","gate":"AND"},` +
+                `{"id":"data","indicatorID":${requestedPortalIndID},"operator":"MATCH ALL","match":"${portalMatch}","gate":"AND"},` +
+                '{"id":"deleted","operator":"=","match":0,"gate":"AND"}],' +
+                `"joins":["status"],"sort":{},"getData":[${requestedTypeIndID},${requestedIndicatorIndID}]}&${xFilter}`;
+
+            try {
+                fetch(platformUrl)
+                .then(res => res.json())
+                .then(data => {
+                    let recs = {};
+                    for (const recID in data) {
+                        const indicator = data[recID]?.s1?.[`id${requestedIndicatorIndID}`];
+                        recs[indicator] = data[recID];
+                    }
+                    this.portalNewDataElementRequests = recs;
+                });
+
+            } catch(error) {
+                console.error('error getting privacy requests', error);
+            }
+        },
         /*
          * Backward compatibility: certain properties are pre-sanitized server-side, and must be decoded before rendering
          * TODO: Migrate to markdown
@@ -713,7 +837,7 @@ export default {
                     if(elReplacementImg !== null) {
                         event.dataTransfer.setDragImage(elReplacementImg, 0, 0);
                         let text = document.querySelector(`#${event.target.id} .name`)?.textContent;
-                        text = this.shortIndicatorNameStripped(text);
+                        text = this.shorterTextStripped(text);
                         const targetHasSublist = event.target.querySelector('ul > li') !== null;
                         if (targetHasSublist) {
                             text += ' (includes sub-questions)';
@@ -858,7 +982,7 @@ export default {
             const name = this.decodeAndStripHTML(form?.categoryName || 'Untitled');
             return this.truncateText(name, len).trim();
         },
-        shortIndicatorNameStripped(text = '', len = 35) {
+        shorterTextStripped(text = '', len = 35) {
             const name = this.decodeAndStripHTML(text);
             return this.truncateText(name, len).trim() || '[ blank ]';
         },
@@ -869,32 +993,6 @@ export default {
         makePreviewKey(node) {
             return `${node.format}${node?.options?.join() || ''}_${node?.default || ''}`;
         },
-        /**
-         * Recursively extract all indicator IDs from form tree
-         * @param {Array} tree - form tree structure
-         * @returns {Array} array of indicator IDs
-         */
-        getAllIndicatorIDs(tree) {
-            let indicatorIDs = [];
-
-            tree.forEach(node => {
-                if (node.indicatorID) {
-                    indicatorIDs.push(node.indicatorID);
-                }
-
-                // Recursively check children
-                if (node.child && Array.isArray(node.child)) {
-                    indicatorIDs = indicatorIDs.concat(this.getAllIndicatorIDs(node.child));
-                } else if (node.child && typeof node.child === 'object') {
-                    // Handle object-style children
-                    const childArray = Object.values(node.child);
-                    indicatorIDs = indicatorIDs.concat(this.getAllIndicatorIDs(childArray));
-                }
-            });
-
-            return indicatorIDs;
-        },
-
         /**
          * Check if a specific indicator is in workflow
          * @param {number} indicatorID
@@ -910,6 +1008,13 @@ export default {
          * Fetch workflow steps and build indicatorsInWorkflow object
          */
         async getWorkflowIndicators() {
+            try {
+                const response = await fetch(`${this.APIroot}form/indicator/list`);
+                this.indicatorList = await response.json();
+            } catch (error) {
+                console.error('Error fetching indicators:', error);
+            }
+
             try {
                 const response = await fetch(`${this.APIroot}workflow/workflowSteps`);
                 const result = await response.json();
@@ -928,7 +1033,12 @@ export default {
          */
         async processWorkflowSteps(workflowSteps) {
             const indicatorsInWorkflow = {};
-            const indicatorNames = await this.getIndicatorNameList() || {};
+            let indicatorNames = {};
+            this.indicatorList.forEach(ind => {
+                if(+ind?.indicatorID > 0) {
+                    indicatorNames[ind.indicatorID] = ind?.name ?? '';
+                }
+            });
 
             // Process each step sequentially to get dependencies
             for (const step of workflowSteps) {
@@ -962,7 +1072,7 @@ export default {
                             };
                         }
 
-                        const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                        const name = indicatorNames[indicatorID];
 
                         indicatorsInWorkflow[indicatorID].inWorkflow = true;
                         indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -992,7 +1102,7 @@ export default {
                             };
                         }
 
-                        const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                        const name = indicatorNames[indicatorID];
 
                         indicatorsInWorkflow[indicatorID].inWorkflow = true;
                         indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -1023,7 +1133,7 @@ export default {
                                     };
                                 }
 
-                                const name = this.getIndicatorName(indicatorID, Object.values(indicatorNames));
+                                const name = indicatorNames[indicatorID];
 
                                 indicatorsInWorkflow[indicatorID].stepInWorkflow = true;
                                 indicatorsInWorkflow[indicatorID].indicatorTitle = name || '';
@@ -1048,16 +1158,6 @@ export default {
 
             this.indicatorsInWorkflow = indicatorsInWorkflow;
         },
-        async getIndicatorNameList() {
-            const response = await fetch(`${this.APIroot}form/indicator/list`);
-            const result = await response.json();
-
-            return result;
-        },
-        getIndicatorName(indicatorID, list) {
-            const indicator = list.find(item => item.indicatorID === indicatorID);
-            return indicator ? indicator.name : null;
-        }
     },
     watch: {
         appIsLoadingCategories(newVal, oldVal) {
@@ -1085,6 +1185,9 @@ export default {
                     }
                 });
             }
+        },
+        focusedFormHasOtherPhiType(newVal, oldVal) {
+            this.getNewPhiTypeRequests();
         }
     },
     template:`<section id="formEditor_content">
@@ -1173,7 +1276,7 @@ export default {
                             class="form_menu_preview">
                             {{ i + 1}}.
                             <span v-if="page.categoryID !== focusedFormID" role="img" aria-hidden="true" alt="">📌</span>
-                            {{ shortIndicatorNameStripped(page.description || page.name) }}
+                            {{ shorterTextStripped(page.description || page.name) }}
                         </li>
                     </ul>
                 </div>
@@ -1185,7 +1288,19 @@ export default {
                     <div id="drag_drop_custom_display" ref="drag_drop_custom_display" aria-hidden="true"></div>
 
                     <div class="printformblock" :data-update-key="updateKey">
-
+                        <div v-if="focusedFormIndicatorsPhiTypeMissing.length > 0 && !previewMode" class="entry_warning bg-yellow-5">
+                            <div>
+                                <b>Please edit the question(s) below to specify the type of sensitive data element.</b>
+                                <ul :style="phiReviewStyles">
+                                    <li v-for="i in focusedFormIndicatorsPhiTypeMissing">
+                                    <a :href="'#' + dragLI_Prefix + i.indicatorID"
+                                    @click.prevent="scrollToElement(dragLI_Prefix + i.indicatorID)">
+                                        {{ shorterTextStripped(i.name, 60) }}
+                                    </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                         <!-- FORM DISPLAY WITH DRAG-DROP ZONE -->
                         <ul v-if="focusedFormTree.length > 0"
                             :id="'base_drop_area_' + focusedFormRecord.categoryID"
