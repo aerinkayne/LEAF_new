@@ -488,6 +488,14 @@ var LeafFormSearch = function (containerID) {
                         }
                     });
                     empSel.initialize();
+
+                    let searchEl = document.getElementById(empSel.prefixID + "input");
+                    let currentUserLabel = document.querySelector("label[for='" + prefixID + "widgetCurrentUserEmpUID_" + widgetID + "']");
+                    searchEl?.addEventListener("input", () => {
+                        if(currentUserLabel) {
+                            currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
+                        }
+                    });
                     let previousSelectedEmp = $("#" + prefixID + "widgetMat_" + widgetID).val();
                     if(previousSelectedEmp != '') {
                         if(type == 'empUID') {
@@ -495,6 +503,9 @@ var LeafFormSearch = function (containerID) {
                         }
                         else {
                             empSel.forceSearch(previousSelectedEmp);
+                        }
+                        if(currentUserLabel) {
+                            currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
                         }
                     }
                 },
@@ -529,6 +540,13 @@ var LeafFormSearch = function (containerID) {
                 }
             });
             empSel.initialize();
+            let searchEl = document.getElementById(empSel.prefixID + "input");
+            let currentUserLabel = document.querySelector("label[for='" + prefixID + "widgetCurrentUserEmpUID_" + widgetID + "']");
+            searchEl?.addEventListener("input", () => {
+                if(currentUserLabel) {
+                    currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
+                }
+            });
             let previousSelectedEmp = $("#" + prefixID + "widgetMat_" + widgetID).val();
             if(previousSelectedEmp != '') {
                 if(type == 'empUID') {
@@ -536,6 +554,9 @@ var LeafFormSearch = function (containerID) {
                 }
                 else {
                     empSel.forceSearch(previousSelectedEmp);
+                }
+                if(currentUserLabel) {
+                    currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
                 }
             }
         }
@@ -1204,10 +1225,10 @@ var LeafFormSearch = function (containerID) {
                                             "widgetMatch_" +
                                             widgetID
                                     ).html(
-                                        '<div style="display:flex;align-items:baseline;">' +
+                                        '<div style="display:flex;min-width:380px;">' +
                                             `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
                                             `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
-                                                style="display:flex;align-items:center;">
+                                                style="display:flex;align-items:center;margin-left:auto;">
                                                 <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
                                             </label>` +
                                             `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
@@ -1328,10 +1349,10 @@ var LeafFormSearch = function (containerID) {
                                                         "widgetMatch_" +
                                                         widgetID
                                                 ).html(
-                                                    '<div style="display:flex;align-items:baseline;">' +
+                                                    '<div style="display:flex;min-width:380px;">' +
                                                         `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
                                                         `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
-                                                            style="display:flex;align-items:center;">
+                                                            style="display:flex;align-items:center;margin-left:auto;">
                                                             <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
                                                         </label>` +
                                                         `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
