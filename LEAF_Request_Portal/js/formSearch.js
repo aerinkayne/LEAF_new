@@ -1204,13 +1204,12 @@ var LeafFormSearch = function (containerID) {
                                             "widgetMatch_" +
                                             widgetID
                                     ).html(
-                                        '<div style="display:flex;flex-direction:column;">' +
-                                            `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
-                                                style="width:275px;display:flex;align-items:center;justify-content:flex-end;margin-left:auto;padding-right:0.25rem;">
-                                                Current User:
-                                                <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">
-                                            </label>` +
+                                        '<div style="display:flex;align-items:baseline;">' +
                                             `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                            `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                style="display:flex;align-items:center;">
+                                                <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
+                                            </label>` +
                                             `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
                                         `</div>`
                                     );
@@ -1329,13 +1328,12 @@ var LeafFormSearch = function (containerID) {
                                                         "widgetMatch_" +
                                                         widgetID
                                                 ).html(
-                                                    '<div style="display:flex;flex-direction:column;">' +
-                                                        `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
-                                                            style="width:275px;display:flex;align-items:center;justify-content:flex-end;margin-left:auto;padding-right:0.25rem;">
-                                                            Current User:
-                                                            <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">
-                                                        </label>` +
+                                                    '<div style="display:flex;align-items:baseline;">' +
                                                         `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                                        `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                            style="display:flex;align-items:center;">
+                                                            <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
+                                                        </label>` +
                                                         `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
                                                     `</div>`
                                                 );
