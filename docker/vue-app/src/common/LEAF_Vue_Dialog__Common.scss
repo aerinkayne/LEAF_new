@@ -109,6 +109,11 @@ input[type="color"] {
     &:not(.disabled):hover, &:not(.disabled):focus, &:not(.disabled):active {
         outline: 2px solid #20a0f0;
     }
+    &:disabled {
+        cursor: not-allowed !important;
+        background-color: #c9c9c9;
+        color: #454545;
+    }
 }
 button.btn-general, a.btn-general, button.btn-confirm {
     background-color: $lt_cyan;
@@ -191,6 +196,10 @@ td a.router-link {
     background-color: white;
     box-shadow: 0 0 5px 1px rgba(0,0,25,0.25);
     overflow: visible;
+    .entry_error, .entry_warning, .entry_info {
+        padding-left: 0.75em;
+        max-width: 500px;
+    }
 
     p {
         margin: 0;

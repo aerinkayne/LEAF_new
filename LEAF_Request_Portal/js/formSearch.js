@@ -23,6 +23,7 @@ var LeafFormSearch = function (containerID) {
     // constants
     var ALL_DATA_FIELDS = "0";
     var ALL_OC_EMPLOYEE_DATA_FIELDS = "0.0";
+    var CURRENT_USER_EMPUID = "CURRENT_USER_EMPUID";
 
     function renderUI() {
         $("#" + containerID).html(
@@ -273,7 +274,17 @@ var LeafFormSearch = function (containerID) {
                                 ).trigger("chosen:updated");
 
                                 if(operator.indexOf('MATCH') == -1) {
-                                    $("#" + prefixID + "widgetMat_" + widgetID).val(match.replace(/\*/g, ""));
+                                    const matchValue = match.replace(/\*/g, "");
+                                    if(matchValue !== CURRENT_USER_EMPUID) {
+                                        $("#" + prefixID + "widgetMat_" + widgetID).val(matchValue);
+                                    } else {
+                                        const checkEl_ID = `${prefixID}widgetCurrentUserEmpUID_${widgetID}`;
+                                        let checkEl = document.getElementById(checkEl_ID);
+                                        if(checkEl !== null) {
+                                            checkEl.checked = true;
+                                            checkEl.dispatchEvent(new Event('change'));
+                                        }
+                                    }
                                 }
                                 else {
                                     $("#" + prefixID + "widgetMat_" + widgetID).val(match);
@@ -477,6 +488,14 @@ var LeafFormSearch = function (containerID) {
                         }
                     });
                     empSel.initialize();
+
+                    let searchEl = document.getElementById(empSel.prefixID + "input");
+                    let currentUserLabel = document.querySelector("label[for='" + prefixID + "widgetCurrentUserEmpUID_" + widgetID + "']");
+                    searchEl?.addEventListener("input", () => {
+                        if(currentUserLabel) {
+                            currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
+                        }
+                    });
                     let previousSelectedEmp = $("#" + prefixID + "widgetMat_" + widgetID).val();
                     if(previousSelectedEmp != '') {
                         if(type == 'empUID') {
@@ -484,6 +503,9 @@ var LeafFormSearch = function (containerID) {
                         }
                         else {
                             empSel.forceSearch(previousSelectedEmp);
+                        }
+                        if(currentUserLabel) {
+                            currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
                         }
                     }
                 },
@@ -518,6 +540,13 @@ var LeafFormSearch = function (containerID) {
                 }
             });
             empSel.initialize();
+            let searchEl = document.getElementById(empSel.prefixID + "input");
+            let currentUserLabel = document.querySelector("label[for='" + prefixID + "widgetCurrentUserEmpUID_" + widgetID + "']");
+            searchEl?.addEventListener("input", () => {
+                if(currentUserLabel) {
+                    currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
+                }
+            });
             let previousSelectedEmp = $("#" + prefixID + "widgetMat_" + widgetID).val();
             if(previousSelectedEmp != '') {
                 if(type == 'empUID') {
@@ -525,6 +554,9 @@ var LeafFormSearch = function (containerID) {
                 }
                 else {
                     empSel.forceSearch(previousSelectedEmp);
+                }
+                if(currentUserLabel) {
+                    currentUserLabel.style.display = searchEl.value.trim() ? "none" : "block";
                 }
             }
         }
@@ -1061,6 +1093,23 @@ var LeafFormSearch = function (containerID) {
                     url,
                     dataType: "json",
                     success: function (res) {
+                        const handleOrgchartCurrentUser = (event) => {
+                            const empElID = prefixID + 'widgetEmp_' + widgetID;
+                            const empSelectorEl = document.getElementById(empElID);
+
+                            const inputEl = event?.currentTarget;
+                            const useCurrentUserEmpUID = inputEl?.checked;
+                            if(useCurrentUserEmpUID === true) {
+                                if(empSelectorEl) {
+                                    empSelectorEl.style.display = 'none';
+                                }
+                            } else {
+                                if(empSelectorEl?.style?.display === 'none') {
+                                    empSelectorEl.style.display = 'block';
+                                }
+                            }
+                        }
+
                         var indicators =
                             '<select id="' +
                             prefixID +
@@ -1176,20 +1225,21 @@ var LeafFormSearch = function (containerID) {
                                             "widgetMatch_" +
                                             widgetID
                                     ).html(
-                                        '<div id="' +
-                                            prefixID +
-                                            "widgetEmp_" +
-                                            widgetID +
-                                            '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
-                                            prefixID +
-                                            "widgetMat_" +
-                                            widgetID +
-                                            '" />'
+                                        '<div style="display:flex;min-width:380px;">' +
+                                            `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                            `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                style="display:flex;align-items:center;margin-left:auto;">
+                                                <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
+                                            </label>` +
+                                            `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
+                                        `</div>`
                                     );
                                     createEmployeeSelectorWidget(
                                         widgetID,
                                         "empUID"
                                     );
+                                    document.getElementById(`${prefixID}widgetCurrentUserEmpUID_${widgetID}`)
+                                        .addEventListener('change', handleOrgchartCurrentUser);
                                 }
 
                                 for (var i in res) {
@@ -1299,21 +1349,23 @@ var LeafFormSearch = function (containerID) {
                                                         "widgetMatch_" +
                                                         widgetID
                                                 ).html(
-                                                    '<div id="' +
-                                                        prefixID +
-                                                        "widgetEmp_" +
-                                                        widgetID +
-                                                        '" class="employeeSelectorWidgetMicro"></div><input type="hidden" id="' +
-                                                        prefixID +
-                                                        "widgetMat_" +
-                                                        widgetID +
-                                                        '" />'
+                                                    '<div style="display:flex;min-width:380px;">' +
+                                                        `<div id="${prefixID}widgetEmp_${widgetID}" class="employeeSelectorWidgetMicro"></div>` +
+                                                        `<label for="${prefixID}widgetCurrentUserEmpUID_${widgetID}"
+                                                            style="display:flex;align-items:center;margin-left:auto;">
+                                                            <input type="checkbox" id="${prefixID}widgetCurrentUserEmpUID_${widgetID}">Current User
+                                                        </label>` +
+                                                        `<input type="hidden" id="${prefixID}widgetMat_${widgetID}">` +
+                                                    `</div>`
                                                 );
+
                                                 chosenOptions();
                                                 createEmployeeSelectorWidget(
                                                     widgetID,
                                                     "empUID"
                                                 );
+                                                document.getElementById(`${prefixID}widgetCurrentUserEmpUID_${widgetID}`)
+                                                    .addEventListener('change', handleOrgchartCurrentUser);
                                                 break;
                                             case "orgchart_position":
                                                 $(
@@ -1738,6 +1790,10 @@ var LeafFormSearch = function (containerID) {
                     ).innerHTML; // Assign Operator
                     if (cod == "LIKE") {
                         match = "*" + match + "*";
+                    }
+                    const useCurrentUserEmpUID = document.getElementById(prefixID + "widgetCurrentUserEmpUID_" + i)?.checked;
+                    if (useCurrentUserEmpUID === true) {
+                        match = CURRENT_USER_EMPUID;
                     }
                     leafFormQuery.addDataTerm(
                         id,

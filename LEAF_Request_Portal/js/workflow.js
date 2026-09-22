@@ -766,7 +766,8 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     if (response.dependencyID != submittedDepID) {
                         $("#workflowbox_lastAction").append(
                             '<span style="font-weight: bold; color: ' +
-                                response.stepFontColor +
+                                response.stepFontColor + 
+                                ((/[ ]{3,}/.test(text)) ? '; font-family:monospace; ': '') +
                                 '">' +
                                 text +
                                 "</span>"
@@ -821,9 +822,10 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                     $("#workflowbox_lastAction").append(
                         '<span style="font-size: 150%; font-weight: bold", color: ' +
                             response.stepFontColor +
+                            ((/[ ]{3,}/.test(text)) ? '; font-family:monospace; ': '') +
                             ">" +
                             text +
-                            "</span>"
+                            "asd</span>"
                     );
                 }
 

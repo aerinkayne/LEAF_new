@@ -2,6 +2,7 @@ import { computed } from 'vue';
 
 import GridCell from "../GridCell";
 import IndicatorPrivileges from "../IndicatorPrivileges";
+import SensitiveIndicator from "../form_editor_view/SensitiveIndicator";
 
 export default {
     name: 'indicator-editing-dialog',
@@ -62,10 +63,17 @@ export default {
             name: this.removeScriptTags(this.decodeHTMLEntities(this.dialogData?.indicator?.name || '')),
             options: this.dialogData?.indicator?.options || [],//array of choices for radio, dropdown, etc.  1 ele w JSON for grids
             format: this.dialogData?.indicator?.format || '',  //base format (eg 'radio')
-            description: this.dialogData?.indicator?.description || '',
+            description: this.decodeAndStripHTML(this.dialogData?.indicator?.description || ''),
             defaultValue: this.decodeAndStripHTML(this.dialogData?.indicator?.default || ''),
             required: parseInt(this.dialogData?.indicator?.required) === 1 || false,
             is_sensitive: parseInt(this.dialogData?.indicator?.is_sensitive) === 1 || false,
+
+            savedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
+            selectedPrivacyRequestID: this.dialogData?.indicator?.privacyRequestID ?? null,
+            selectedPrivacyTypeText: '',
+            newDataElementTypeTextInput: '',
+            existingNewDataElementRequest: null,
+
             parentID: this.dialogData?.parentID || null,
             //used here for new questions.  compared against undefined since it can be 0
             sort: this.dialogData?.indicator?.sort !== undefined ? parseInt(this.dialogData?.indicator.sort) : null,
@@ -86,6 +94,7 @@ export default {
     },
     inject: [
         'APIroot',
+        'abs_portal_path',
         'CSRFToken',
         'dialogData',
         'checkRequiredData',
@@ -102,20 +111,36 @@ export default {
         'decodeAndStripHTML',
         'orgchartFormats',
         'indicatorsInWorkflow',
+        'sortedPrivacyElementRequests',
+        'portalNewDataElementRequests',
+        'getNewPhiTypeRequests',
+        'platformPrivacyBaseURL',
+        'processPlatformPrivacyPO',
+        'privacyOfficerUsername',
+        'platformPO_EmpUID',
     ],
     created() {
         this.setDialogSaveFunction(this.onSave);
         this.checkRequiredData(this.requiredDataProperties);
+        this.existingNewDataElementRequest = this.portalNewDataElementRequests?.[this.indicatorID] ?? null;
+        if(this.selectedPrivacyRequestID === 1) {
+            this.processPlatformPrivacyPO();
+        }
     },
     provide() {
         return {
             gridJSON: computed(() => this.gridJSON),
-            updateGridJSON: this.updateGridJSON
+            updateGridJSON: this.updateGridJSON,
+
+            updatePrivacyRequestID: this.updatePrivacyRequestID,
+            updateNewDataElementTypeTextInput: this.updateNewDataElementTypeTextInput,
+            markedForArchiveOrDelete: computed(() => this.markedForArchiveOrDelete),
         }
     },
     components: {
         GridCell,
-        IndicatorPrivileges
+        IndicatorPrivileges,
+        SensitiveIndicator
     },
     mounted() {
         if (this.isEditingModal === true) {
@@ -170,7 +195,7 @@ export default {
                 }
             }
             const return_value = this.parentID !== null || this.advancedMode === true || this.format !== '' || (typeof hasDevConsoleAccess !== 'undefined' && hasDevConsoleAccess);
-            console.log('showFormatSelect', return_value);
+
             return return_value;
         },
         showDefaultTextarea() {
@@ -305,6 +330,15 @@ export default {
 
             return `This field is used in a workflow and must be removed from there before you can change its format.<br /><br />${messageParts.join('<br />')}`;
         },
+        newTypeFormData() {
+            const catName = 'Form Name: ' + this.decodeAndStripHTML(this.focusedFormRecord.categoryName);
+            const catDesc = 'Form Description: ' + this.decodeAndStripHTML(this.focusedFormRecord?.categoryDescription ?? '');
+            const fieldName = 'Field Name: ' + this.name;
+            return `${catName}<br><br>${catDesc}<br><br>${fieldName}`;
+        },
+        markedForArchiveOrDelete() {
+            return this.archived === true || this.deleted === true;
+        }
     },
     methods: {
         containsRichText(txt) {
@@ -339,7 +373,7 @@ export default {
             return new Promise((resolve, reject)=> {
                 $.ajax({
                     type: 'GET',
-                    url: `${this.APIroot}/form/_${this.formID}/flat`,
+                    url: `${this.APIroot}form/_${this.formID}/flat`,
                     success: (res)=> {
                         for (let i in res) {
                             res[i]['1'].name = XSSHelpers.stripAllTags(res[i]['1'].name);
@@ -357,7 +391,9 @@ export default {
                 alert(`You can't mark a field as sensitive or required if the Input Format is "None".`);
             }
         },
-        onSave(){
+        onSave() {
+            let saveEl = document.getElementById('button_save');
+            saveEl?.setAttribute('disabled', true);
             //check for advanced text formatting for name field
             const elTrumbow = document.querySelector('.trumbowyg-editor');
             if(elTrumbow !== undefined && elTrumbow !== null){
@@ -365,9 +401,11 @@ export default {
             }
 
             let indicatorEditingUpdates = [];
+            let createDataElementRequest = this.newDataElementTypeTextInput !== '' && this.existingNewDataElementRequest === null;
+            let newIndicatorID = null;
             if (this.isEditingModal) { /* CALLS FOR EDITTING AN EXISTING QUESTION */
                 const nameChanged = this.name !== this.dialogData?.indicator.name;
-                const descriptionChanged = this.description !== this.dialogData?.indicator.description;
+                const descriptionChanged = this.description !== this.decodeAndStripHTML(this.dialogData?.indicator.description);
 
                 const options = this.dialogData?.indicator?.options ?
                                 '\n' + this.dialogData?.indicator?.options?.join('\n') : '';
@@ -379,10 +417,21 @@ export default {
                 const parentIDChanged = this.parentID !== this.dialogData?.indicator.parentID;
                 const shouldArchive = this.archived === true;
                 const shouldDelete = this.deleted === true;
+
+                /* The indicators.privacyRequestID field was initially populated with null(0) when first added.
+                Forces capture of a phi type change if sensitive is changed for an existing question but no phi type is selected.
+                */
+                const forceTypeUpdate = sensitiveChanged && this.savedPrivacyRequestID === null;
+
+                const phiTypeChanged = (this.selectedPrivacyRequestID !== this.savedPrivacyRequestID) || forceTypeUpdate;
+
                 //keeping for now for potential debugging
                 //console.log('CHANGES?: name,descr,fullFormat,default,required,sensitive,parentID,archive,delete');
                 //console.log(nameChanged,descriptionChanged,fullFormatChanged,defaultChanged,requiredChanged,sensitiveChanged,parentIDChanged,shouldArchive,shouldDelete);
 
+                if(createDataElementRequest === true) {
+                    indicatorEditingUpdates.push(Promise.resolve(1)); //new data element request creation is in promise.all().then.  This ensures the same path if nothing else changes.
+                }
                 if(nameChanged) {
                     indicatorEditingUpdates.push(
                         $.ajax({
@@ -528,6 +577,24 @@ export default {
                         })
                     );
                 }
+                if(phiTypeChanged) {
+                    indicatorEditingUpdates.push(
+                        fetch(`${this.APIroot}formEditor/${this.indicatorID}/privacyRequestID`, {
+                            method: 'POST',
+                            body: new URLSearchParams({
+                                privacyRequestID: this.selectedPrivacyRequestID,
+                                privacyTypeText: this.selectedPrivacyTypeText,
+                                CSRFToken: this.CSRFToken
+                            }),
+                        }).then(response => {
+                            if(response.ok) {
+                                return response.json();
+                            } else {
+                                throw new Error('error posting privacy requestID');
+                            }
+                        }).catch(err => console.error(err))
+                    )
+                }
 
             } else {  /* CALLS FOR CREATING A NEW QUESTION */
                 if (this.is_sensitive && +this.focusedFormRecord.needToKnow !== 1) {
@@ -566,24 +633,32 @@ export default {
                             required: this.required ? 1 : 0,
                             is_sensitive: this.is_sensitive ? 1 : 0,
                             sort: this.newQuestionSortValue,
+                            privacyRequestID: this.selectedPrivacyRequestID,
                             CSRFToken: this.CSRFToken
                         },
-                        success: (res) => {},
+                        success: (res) => {
+                            newIndicatorID = res;
+                        },
                         error: err => console.log('error posting new question', err)
                     })
                 );
             }
 
             Promise.all(indicatorEditingUpdates).then((res)=> {
+                saveEl?.removeAttribute('disabled');
                 if (res.length > 0) {
+                    if(createDataElementRequest === true) {
+                        this.submitDataElementRequest(newIndicatorID);
+                    }
                     this.getFormByCategoryID(this.formID);
                     this.showLastUpdate('form_properties_last_update');
                 }
                 this.closeFormDialog();
+
             }).catch(err => console.log('an error has occurred', err));
 
         },
-        radioBehavior(event = {}) {
+        handleArchiveOrDelete(event = {}) {
             const targetId = event?.target.id;
             if (targetId.toLowerCase() === 'archived' && this.deleted) {
                 document.getElementById('deleted').checked = false
@@ -749,7 +824,63 @@ export default {
             $('#name').trumbowyg('destroy');
             this.ariaTextEditorStatus = 'Showing formatted code.'
             document.getElementById('advNameEditor').focus();
-        }
+        },
+        updatePrivacyRequestID(requestID = 0, typeText = '') {
+            this.selectedPrivacyRequestID = requestID > 0 ? requestID : null;
+            this.selectedPrivacyTypeText = typeText;
+        },
+        updateNewDataElementTypeTextInput(dataElementDescription = '') {
+            this.newDataElementTypeTextInput = this.decodeAndStripHTML(dataElementDescription ?? '').trim();
+        },
+
+        /**
+         * Used to create and submit a privacy type request to platform/privacy
+         * after saving an existing or new form question
+         * @param {number} newIndicatorID return value of newIndicator endpoint (for new questions)
+         */
+        submitDataElementRequest(newIndicatorID = null) {
+            try {
+                const newTypeName = this.newDataElementTypeTextInput;
+                fetch(`${this.platformPrivacyBaseURL}api/form/new`, {
+                    method: 'POST',
+                    body: new URLSearchParams({
+                        CSRFToken: this.CSRFToken,
+                        numform_3ae23: 1,
+                        title: 'Privacy PHI/PII Data Request',
+                        42: newTypeName,
+                        45: this.abs_portal_path,
+                        32: this.platformPO_EmpUID ?? '',
+                        46: this.formID,
+                        47: this.indicatorID ?? newIndicatorID,
+                        48: this.newTypeFormData,
+                    }),
+                }).then(response => {
+                    if(response.ok) {
+                        response.json().then(newRequestID => {
+                            if(+newRequestID > 0) {
+                                fetch(`${this.platformPrivacyBaseURL}api/form/${newRequestID}/submit`, {
+                                    method: 'POST',
+                                    body: new URLSearchParams({
+                                        CSRFToken: this.CSRFToken,
+                                    }),
+                                }).then(res => {
+                                    if(res.ok !== true) {
+                                        throw new Error('error submitting new request');
+                                    } else {
+                                        this.getNewPhiTypeRequests();
+                                    }
+                                }).catch(err => console.error(err));
+                            }
+                        });
+                    } else {
+                        throw new Error('error creating new request');
+                    }
+                }).catch(err => console.error(err));
+
+            } catch(e) {
+                console.error(e)
+            }
+        },
     },
     watch: {
         format(newVal, oldVal) {
@@ -764,6 +895,21 @@ export default {
                             this.defaultValue = '';
                         }
                     });
+                }
+            }
+        },
+        //handle potential is senstive checkbox toggle.  If changed to not sensitive change to null / not sensitive
+        //if changed to sensitive, check if there is a saved privacy request ID value
+        is_sensitive(newVal, oldVal) {
+            if (newVal === false) {
+                this.updatePrivacyRequestID(null, "not sensitive");
+            } else {
+                if(this.savedPrivacyRequestID > 0) {
+                    const request = this.sortedPrivacyElementRequests.find(
+                        r => r.recordID === this.savedPrivacyRequestID
+                    );
+                    const text = this.decodeAndStripHTML(request?.s1?.id44 ?? '');
+                    this.updatePrivacyRequestID(this.savedPrivacyRequestID, text);
                 }
             }
         }
@@ -864,23 +1010,30 @@ export default {
                     </label>
                     <label class="checkable leaf_check" for="sensitive" style="margin-right: 4rem;">
                         <input type="checkbox" id="sensitive" v-model="is_sensitive" name="sensitive" class="icheck leaf_check"
-                            @change="preventSelectionIfFormatNone" />
+                            @change="preventSelectionIfFormatNone">
                         <span class="leaf_check"></span>Sensitive Data (PHI/PII)
                     </label>
                 </template>
                 <template v-if="isEditingModal && !isInAnyWorkflow">
                     <label class="checkable leaf_check" for="archived" style="margin-right: 1.5rem;">
                         <input type="checkbox" id="archived" name="disable_or_delete" class="icheck leaf_check"
-                            v-model="archived" @change="radioBehavior" />
+                            v-model="archived" @change="handleArchiveOrDelete" />
                         <span class="leaf_check"></span>Archive
                     </label>
                     <label class="checkable leaf_check" for="deleted">
                         <input type="checkbox" id="deleted" name="disable_or_delete" class="icheck leaf_check"
-                            v-model="deleted" @change="radioBehavior" />
+                            v-model="deleted" @change="handleArchiveOrDelete" />
                         <span class="leaf_check"></span>Delete
                     </label>
                 </template>
             </div>
+
+            <sensitive-indicator v-if="is_sensitive === true"
+                :savedPrivacyRequestID="savedPrivacyRequestID"
+                :indicatorID="indicatorID ?? 0"
+                :existingNewDataElementRequest="existingNewDataElementRequest">
+            </sensitive-indicator>
+
             <button v-if="isEditingModal" type="button" aria-controls="indicator_advanced_attributes" :aria-expanded="showAdditionalOptions"
                 class="btn-general"
                 aria-label="edit additional options"
