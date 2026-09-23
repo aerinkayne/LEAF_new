@@ -884,7 +884,7 @@ function doSubmit(recordID) {
                 <div id="record-history-summary">
                     <div class="history-request-summary">
                     <div class="history-request-meta">Service: <!--{$service|sanitize}--></div>
-                    <div class="history-request-meta">Title of Request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize}--></a></div>
+                    <div class="history-request-meta">Title of Request: <a href="?a=printview&amp;recordID=<!--{$recordID|strip_tags|escape}-->"><!--{$title|sanitize|replace:'`':'\\x60'}--></a></div>
                     </div>
                     <a class="buttonNorm history-print-button" href="?a=status&amp;recordID=<!--{$recordID|strip_tags}-->">
                         <img src="dynicons/?img=printer.svg&amp;w=16" alt="" /> Print
