@@ -825,7 +825,7 @@ var LeafWorkflow = function (containerID, CSRFToken) {
                             ((/[ ]{3,}/.test(text)) ? '; font-family:monospace; ': '') +
                             ">" +
                             text +
-                            "asd</span>"
+                            "</span>"
                     );
                 }
 
