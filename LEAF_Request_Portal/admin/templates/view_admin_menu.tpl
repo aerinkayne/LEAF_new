@@ -2,20 +2,14 @@
 
     <h3 role="heading" aria-level="1" tabindex="0">Get Help</h3>
 
-    <a href="https://leaf.va.gov/platform/service_requests_launchpad/" target="_blank" role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue">
+    <a href="../report.php?a=LEAF_Start_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library"
+       role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
+       data-action="form-modal"
+       data-modal-src="../report.php?a=LEAF_Start_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library&iframe=1"
+       data-modal-title="Consultation Request from Help Library">
         <i class="leaf-admin-btnicon fas fa-info-circle text-blue-cool-50" title="LEAF Support"></i>
         <span class="leaf-admin-btntitle">LEAF Support</span>
         <span class="leaf-admin-btndesc">Access VA LEAF Support Services</span>
-    </a>
-
-    <a href="../report.php?a=LEAF_Start_Request&id=form_18414&title=Consultation+Request+from+Help+Library"
-       role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
-       data-action="form-modal"
-       data-modal-src="../report.php?a=LEAF_Start_Request&id=form_18414&title=Consultation+Request+from+Help+Library&iframe=1"
-       data-modal-title="Consultation Request from Help Library">
-        <i class="leaf-admin-btnicon fas fa-life-ring text-blue-cool-50" title="Request Support"></i>
-        <span class="leaf-admin-btntitle">Request Support</span>
-        <span class="leaf-admin-btndesc">Open a consultation request</span>
     </a>
     <br /><br />
 
