@@ -37,6 +37,7 @@
     .supportModalBox {
         background: #fff;
         width: min(1200px, 95vw);
+        height: 88vh;
         max-height: 96vh;
         display: flex;
         flex-direction: column;
@@ -48,19 +49,35 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 5px 16px;
+        padding: 10px 16px;
         border-bottom: 1px solid #d9e8f6;
         flex-shrink: 0;
     }
-    .supportModalTitle {
-        font-weight: bold;
-        font-size: 1rem;
-        color: #1b1b1b;
+    .supportModalHeader p {
         margin: 0;
     }
+    .supportModalTitle {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
     #supportOpenNewWindow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 1.2em;
         font-weight: bold;
+    }
+    #supportOpenNewWindow img,
+    .supportFormModalOverlay .supportHomeBtn img {
+        width: 16px;
+        height: 16px;
     }
     .supportModalClose {
         position: static;
@@ -89,21 +106,26 @@
         flex-flow: row;
         justify-content: center;
         align-items: center;
+        gap: 24px;
         background: rgb(217, 232, 246);
-        padding: 20px 0;
+        padding: 20px 24px;
         border-bottom: 2px solid rgb(26, 68, 128);
+        flex-shrink: 0;
     }
-    .supportBannerArrow svg {
-        width: 1.1rem;
-        height: 1.1rem;
-        vertical-align: middle;
+    .supportBannerArrow {
+        width: 32px;
+        height: 32px;
+        background-color: rgb(26, 68, 128);
+        -webkit-mask: url(/app/libs/material_icons/info.svg) center / contain no-repeat;
+        mask: url(/app/libs/material_icons/info.svg) center / contain no-repeat;
+        flex-shrink: 0;
     }
     .supportBannerText {
         display: flex;
         flex-flow: column;
-        flex-wrap: wrap;
         justify-content: center;
         align-items: center;
+        flex: 0 1 auto;
     }
     .supportBannerHeading {
         color: rgb(26, 68, 128);
@@ -115,26 +137,34 @@
         font-size: 1.1em;
     }
     .supportFormModalOverlay .supportHomeBtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         border: 2px solid rgb(26, 68, 128);
         border-radius: 4px;
         padding: 10px 21px;
-        margin: 10px 15px;
         text-decoration: none;
         font-weight: bold;
         font-size: 1.2em;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     .supportModalFrameWrap {
         flex: 1;
-        min-height: 80vh;
+        min-height: 0;
     }
     .supportModalFrameWrap iframe {
         width: 100%;
         height: 100%;
-        min-height: 80vh;
         border: 0;
         display: block;
-        margin: 10px 15px;
+        margin: 0;
     }
+    html.supportModalOpen {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+    }
+
     @media (max-width: 640px) {
         .supportModalBox {
             max-height: 100vh;
@@ -157,13 +187,13 @@
         <div class="supportModalBox">
             <div class="supportModalHeader">
                 <p><a id="supportOpenNewWindow" class="closeAfterClick" target="_blank" href=""><span><img src="/app/libs/material_icons/call_made.svg" alt="" /></span>Open in new tab</a></p>
-                <p class="supportModalTitle" id="supportFormModalTitle"></p>
+                <h1 class="supportModalTitle" id="supportFormModalTitle"></h1>
                 <button class="supportModalClose" id="supportFormModalClose" aria-label="Close">
                     <span class="supportModalCloseIcon" aria-hidden="true">✕</span>
                 </button>
             </div>
             <div class="supportBanner">
-                <div class="supportBannerArrow"><img src="/app/libs/material_icons/info.svg" alt="" /> </div>
+                <div class="supportBannerArrow" aria-hidden="true"></div>
                 <div class="supportBannerText">
                     <span class="supportBannerHeading">By submitting this form, you are requesting a direct consultation with the<br>LEAF Support team.</span>
                     <span class="supportBannerSub">If you're looking for self-service resources, please visit the LEAF homepage.</span>
@@ -179,6 +209,58 @@
 
 <script type="text/javascript">
 let formModalTrigger = null;
+
+// Make everything outside the modal inert (unreachable to keyboard/AT) while it is open
+function setBackdropInert(inert) {
+    document.querySelectorAll('body > :not(#supportFormModal)').forEach(function(el) {
+        el.inert = inert;
+    });
+}
+
+// Keep Shift+Tab from escaping the modal; forward Tab into the frame is allowed
+// (exiting the end of the frame is handled by the frame trap below)
+function supportModalTrapFocus(e) {
+    if (e.key !== 'Tab') return;
+    var first = document.getElementById("supportOpenNewWindow");
+    var frame = document.getElementById("supportFormModalFrame");
+    if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        frame.focus();
+    }
+}
+
+// Once the form loads in the iframe, keep focus inside the modal there as well (same-origin)
+function attachFrameFocusTrap() {
+    var frame = document.getElementById("supportFormModalFrame");
+    if (!frame) return;
+    frame.addEventListener('load', function() {
+        var doc;
+        try {
+            doc = frame.contentDocument;
+        } catch (err) {
+            return; // cross-origin: nothing to trap
+        }
+        if (!doc) return;
+        doc.addEventListener('keydown', function(e) {
+            if (e.key !== 'Tab') return;
+            var focusables = Array.prototype.filter.call(
+                doc.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'),
+                function(el) { return el.offsetWidth > 0 || el.offsetHeight > 0 || el === doc.activeElement; }
+            );
+            if (focusables.length === 0) return;
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (!e.shiftKey && doc.activeElement === last) {
+                e.preventDefault();
+                document.getElementById("supportOpenNewWindow").focus();
+            }
+            else if (e.shiftKey && doc.activeElement === first) {
+                e.preventDefault();
+                document.getElementById("supportFormModalClose").focus();
+            }
+        });
+    });
+}
 
 // Open the modal
 function openFormModal(src, title, trigger) {
@@ -196,7 +278,8 @@ function openFormModal(src, title, trigger) {
     newTabUrl.searchParams.delete('iframe');
     openNewWindow.href = newTabUrl.toString();
     modal.removeAttribute("hidden");
-    document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("supportModalOpen");
+    setBackdropInert(true);
     var closeBtn = document.getElementById("supportFormModalClose");
     if (closeBtn) closeBtn.focus();
 }
@@ -208,7 +291,8 @@ function closeFormModal() {
     if (!modal || !frame || modal.hasAttribute("hidden")) return;
     frame.src = "";
     modal.setAttribute("hidden", "");
-    document.body.style.overflow = "";
+    setBackdropInert(false);
+    document.documentElement.classList.remove("supportModalOpen");
     if (formModalTrigger) {
         formModalTrigger.focus();
         formModalTrigger = null;
@@ -217,6 +301,12 @@ function closeFormModal() {
 
 document.addEventListener("DOMContentLoaded", function() {
     document.querySelector('title').innerText = 'Support - <!--{$title}-->';
+
+    // Move modal to body so page chrome can be made fully inert while open
+    var modal = document.getElementById("supportFormModal");
+    if (modal) document.body.appendChild(modal);
+    if (modal) modal.addEventListener("keydown", supportModalTrapFocus);
+    attachFrameFocusTrap();
 
     // Open modal on trigger click
     document.body.addEventListener("click", function(e) {
@@ -229,7 +319,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
     // Close on X button or clicking backdrop
-    var modal = document.getElementById("supportFormModal");
     var closeBtn = document.getElementById("supportFormModalClose");
     if (closeBtn) closeBtn.addEventListener("click", closeFormModal);
     if (modal) modal.addEventListener("click", function(e) {
