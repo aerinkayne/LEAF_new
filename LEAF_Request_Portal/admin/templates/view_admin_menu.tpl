@@ -7,6 +7,16 @@
         <span class="leaf-admin-btntitle">LEAF Support</span>
         <span class="leaf-admin-btndesc">Access VA LEAF Support Services</span>
     </a>
+
+    <a href="../report.php?a=LEAF_Start_Request&id=form_18414&title=Consultation+Request+from+Help+Library"
+       role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
+       data-action="form-modal"
+       data-modal-src="../report.php?a=LEAF_Start_Request&id=form_18414&title=Consultation+Request+from+Help+Library&iframe=1"
+       data-modal-title="Consultation Request from Help Library">
+        <i class="leaf-admin-btnicon fas fa-life-ring text-blue-cool-50" title="Request Support"></i>
+        <span class="leaf-admin-btntitle">Request Support</span>
+        <span class="leaf-admin-btndesc">Open a consultation request</span>
+    </a>
     <br /><br />
 
     <h3 role="heading" aria-level="1" tabindex="0">User Access</h3>
@@ -221,6 +231,8 @@
     </a>
 
 </div>
+
+<!--{include file="../../templates/site_elements/LEAF_Support_Form_modal.tpl"}-->
 
 <script type="text/javascript">
     /* <![CDATA[ */
