@@ -1805,65 +1805,71 @@
                 }
                 formList = formList.replace(/,$/, '');
 
-                $.ajax({
-                    type: 'GET',
-                    url: '../api/form/indicator/list' + (formList !== '' ? '?forms=' + formList : ''),
-                    success: function(res) {
-                        const indOptions = res
-                            .filter(ind => ind?.format === 'orgchart_employee' || ind?.format === 'raw_data')
-                            .sort((indA, indB ) => indA.categoryName.localeCompare(indB.categoryName));
+                const renderIndicatorList = function(res) {
+                    const indOptions = res
+                        .filter(ind => ind?.format === 'orgchart_employee' || ind?.format === 'raw_data')
+                        .sort((indA, indB ) => indA.categoryName.localeCompare(indB.categoryName));
 
-                        let indicatorHTML = '';
-                        let optGroup = null;
-                        indOptions.forEach(ind => {
-                            const catName = XSSHelpers.stripAllTags(ind.categoryName);
-                            let name = XSSHelpers.stripAllTags(ind.name);
-                            name = name.length <= 50 ? name : name.slice(0, 50) + '...';
+                    let indicatorHTML = '';
+                    let optGroup = null;
+                    indOptions.forEach(ind => {
+                        const catName = XSSHelpers.stripAllTags(ind.categoryName);
+                        let name = XSSHelpers.stripAllTags(ind.name);
+                        name = name.length <= 50 ? name : name.slice(0, 50) + '...';
 
-                            let newOptGroup = false;
-                            if (catName !== optGroup) {
-                                newOptGroup = true;
-                                optGroup = catName;
-                                if (indicatorHTML !== '') {
-                                    indicatorHTML += '</optGroup>';
-                                }
-                            }
-                            indicatorHTML += newOptGroup ? `<optGroup label="${catName}">` : '';
-                            indicatorHTML += `<option value="${ind.indicatorID}">${name} (id: ${ind.indicatorID})</option>`;
-                        });
-
-                        const currentValue = steps[stepID]?.indicatorID_for_assigned_empUID;
-                        let invalidSelected = false;
-                        if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
-                            invalidSelected = true;
-                            indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
-                        }
-                        if (indOptions.length === 0) {
-                            indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
-                        }
-                        let hintExtra = '';
-                        if ((invalidSelected || indOptions.length === 0) && formList !== '') {
-                            hintExtra = '<br>Only fields on forms using this workflow are listed.';
-                        }
-                        dialog.setContent(
-                            '<div id="set_indicator_modal"><br>' +
-                            '<div class="entry_info bg-blue-5v">' +
-                            'Select the data field that will be used to route to the selected individual.<br>' +
-                            'Your form must have a field with the "Orgchart Employee" or "Raw Data" input format.' + hintExtra + '</div><br>' +
-                            '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
-                            indicatorHTML + '</select><br><br>' +
-                            '</div>'
-                        );
-                        if(currentValue > 0) {
-                            let selEl = document.getElementById('indicatorID');
-                            if(selEl !== null) {
-                                selEl.value = currentValue;
+                        let newOptGroup = false;
+                        if (catName !== optGroup) {
+                            newOptGroup = true;
+                            optGroup = catName;
+                            if (indicatorHTML !== '') {
+                                indicatorHTML += '</optGroup>';
                             }
                         }
-                    },
-                    error: (err) => console.log(err),
-                    cache: false
-                });
+                        indicatorHTML += newOptGroup ? `<optGroup label="${catName}">` : '';
+                        indicatorHTML += `<option value="${ind.indicatorID}">${name} (id: ${ind.indicatorID})</option>`;
+                    });
+
+                    const currentValue = steps[stepID]?.indicatorID_for_assigned_empUID;
+                    let invalidSelected = false;
+                    if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
+                        invalidSelected = true;
+                        indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
+                    }
+                    if (indOptions.length === 0) {
+                        indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
+                    }
+                    let hintExtra = '';
+                    if ((invalidSelected || indOptions.length === 0) && formList !== '') {
+                        hintExtra = '<br>Only fields on forms using this workflow are listed.';
+                    }
+                    dialog.setContent(
+                        '<div id="set_indicator_modal"><br>' +
+                        '<div class="entry_info bg-blue-5v">' +
+                        'Select the data field that will be used to route to the selected individual.<br>' +
+                        'Your form must have a field with the "Orgchart Employee" or "Raw Data" input format.' + hintExtra + '</div><br>' +
+                        '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
+                        indicatorHTML + '</select><br><br>' +
+                        '</div>'
+                    );
+                    if(currentValue > 0) {
+                        let selEl = document.getElementById('indicatorID');
+                        if(selEl !== null) {
+                            selEl.value = currentValue;
+                        }
+                    }
+                };
+
+                if (formList === '') {
+                    renderIndicatorList([]);
+                } else {
+                    $.ajax({
+                        type: 'GET',
+                        url: '../api/form/indicator/list?forms=' + formList,
+                        success: renderIndicatorList,
+                        error: (err) => console.log(err),
+                        cache: false
+                    });
+                }
             }
         });
 
@@ -1892,65 +1898,71 @@
                 }
                 formList = formList.replace(/,$/, '');
 
-                $.ajax({
-                    type: 'GET',
-                    url: '../api/form/indicator/list' + (formList !== '' ? '?forms=' + formList : ''),
-                    success: function(res) {
-                        const indOptions = res
-                            .filter(ind => ind?.format === 'orgchart_group' || ind?.format === 'raw_data')
-                            .sort((indA, indB ) => indA.categoryName.localeCompare(indB.categoryName));
+                const renderIndicatorList = function(res) {
+                    const indOptions = res
+                        .filter(ind => ind?.format === 'orgchart_group' || ind?.format === 'raw_data')
+                        .sort((indA, indB ) => indA.categoryName.localeCompare(indB.categoryName));
 
-                        let indicatorHTML = '';
-                        let optGroup = null;
-                        indOptions.forEach(ind => {
-                            const catName = XSSHelpers.stripAllTags(ind.categoryName);
-                            let name = XSSHelpers.stripAllTags(ind.name);
-                            name = name.length <= 50 ? name : name.slice(0, 50) + '...';
+                    let indicatorHTML = '';
+                    let optGroup = null;
+                    indOptions.forEach(ind => {
+                        const catName = XSSHelpers.stripAllTags(ind.categoryName);
+                        let name = XSSHelpers.stripAllTags(ind.name);
+                        name = name.length <= 50 ? name : name.slice(0, 50) + '...';
 
-                            let newOptGroup = false;
-                            if (catName !== optGroup) {
-                                newOptGroup = true;
-                                optGroup = catName;
-                                if (indicatorHTML !== '') {
-                                    indicatorHTML += '</optGroup>';
-                                }
-                            }
-                            indicatorHTML += newOptGroup ? `<optGroup label="${catName}">` : '';
-                            indicatorHTML += `<option value="${ind.indicatorID}">${name} (id: ${ind.indicatorID})</option>`;
-                        });
-
-                        const currentValue = steps[stepID]?.indicatorID_for_assigned_groupID
-                        let invalidSelected = false;
-                        if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
-                            invalidSelected = true;
-                            indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
-                        }
-                        if (indOptions.length === 0) {
-                            indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
-                        }
-                        let hintExtra = '';
-                        if ((invalidSelected || indOptions.length === 0) && formList !== '') {
-                            hintExtra = '<br>Only fields on forms using this workflow are listed.';
-                        }
-                        dialog.setContent(
-                            '<div id="set_indicator_modal"><br>' +
-                            '<div class="entry_info bg-blue-5v">' +
-                            'Select the data field that will be used to route to the selected group.<br>' +
-                            'Your form must have a field with the "Orgchart Group" or "Raw Data" input format.' + hintExtra + '</div><br>' +
-                            '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
-                            indicatorHTML + '</select><br><br>' +
-                            '</div>'
-                        );
-                        if(currentValue > 0) {
-                            let selEl = document.getElementById('indicatorID');
-                            if(selEl !== null) {
-                                selEl.value = currentValue;
+                        let newOptGroup = false;
+                        if (catName !== optGroup) {
+                            newOptGroup = true;
+                            optGroup = catName;
+                            if (indicatorHTML !== '') {
+                                indicatorHTML += '</optGroup>';
                             }
                         }
-                    },
-                    error: (err) => console.log(err),
-                    cache: false
-                });
+                        indicatorHTML += newOptGroup ? `<optGroup label="${catName}">` : '';
+                        indicatorHTML += `<option value="${ind.indicatorID}">${name} (id: ${ind.indicatorID})</option>`;
+                    });
+
+                    const currentValue = steps[stepID]?.indicatorID_for_assigned_groupID
+                    let invalidSelected = false;
+                    if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
+                        invalidSelected = true;
+                        indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
+                    }
+                    if (indOptions.length === 0) {
+                        indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
+                    }
+                    let hintExtra = '';
+                    if ((invalidSelected || indOptions.length === 0) && formList !== '') {
+                        hintExtra = '<br>Only fields on forms using this workflow are listed.';
+                    }
+                    dialog.setContent(
+                        '<div id="set_indicator_modal"><br>' +
+                        '<div class="entry_info bg-blue-5v">' +
+                        'Select the data field that will be used to route to the selected group.<br>' +
+                        'Your form must have a field with the "Orgchart Group" or "Raw Data" input format.' + hintExtra + '</div><br>' +
+                        '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
+                        indicatorHTML + '</select><br><br>' +
+                        '</div>'
+                    );
+                    if(currentValue > 0) {
+                        let selEl = document.getElementById('indicatorID');
+                        if(selEl !== null) {
+                            selEl.value = currentValue;
+                        }
+                    }
+                };
+
+                if (formList === '') {
+                    renderIndicatorList([]);
+                } else {
+                    $.ajax({
+                        type: 'GET',
+                        url: '../api/form/indicator/list?forms=' + formList,
+                        success: renderIndicatorList,
+                        error: (err) => console.log(err),
+                        cache: false
+                    });
+                }
             }
         });
 
