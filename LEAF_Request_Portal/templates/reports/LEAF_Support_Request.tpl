@@ -2,18 +2,8 @@
 #content {
     margin: 1rem;
 }
-p, .card {
+p {
     font-size: 1rem;
-}
-.card {
-    padding: 1rem;
-    margin-bottom: 1rem;
-}
-code {
-    background-color: #e0e0e0;
-    border-radius: 10px;
-    padding: 4px;
-    margin: 4px;
 }
 </style>
 <script>
@@ -33,6 +23,10 @@ const iframeSuffix = new URLSearchParams(window.location.search).get('iframe') =
 
 // URL_INDICATOR_ID is the data field on this form that records the URL the request originated from
 const URL_INDICATOR_ID = 141;
+
+// SUPPORT_FORM_ID / SUPPORT_REQUEST_TITLE identify the LEAF Support consultation workflow this report is tied to
+const SUPPORT_FORM_ID = 'form_cea1d';
+const SUPPORT_REQUEST_TITLE = 'Consultation Request from Help Library';
 
 // findIncompleteRequest returns the record ID (int) of the current user's incomplete request, or 0 if none
 async function findIncompleteRequest(categoryID, requestTitle) {
@@ -84,84 +78,31 @@ async function startNewRequest(categoryID, requestTitle, sourceURL) {
     
     if(!isNaN(recordID) && isFinite(recordID) && recordID != 0) {
         await setURLField(recordID, sourceURL);
-        //window.location = 'index.php?a=view&recordID=' + recordID + iframeSuffix;
+        window.location = 'index.php?a=view&recordID=' + recordID + iframeSuffix;
     }
     else {
         alert(recordID + '\n\nPlease contact your primary administrator.');
     }
 }
 
-async function showSetup() {
-    document.querySelector('#setup').style.display = 'block';
-
-    let forms = await fetch('api/formStack/categoryList').then(res => res.json());
-    let buf = '';
-    for(let i in forms) {
-        buf += `<option value="${forms[i].categoryID}">${scrubHTML(forms[i].categoryName)}</option>`;
-    }
-
-    document.querySelector('#forms').innerHTML = buf;
-    document.querySelector('#forms').addEventListener('change', () => {
-        document.querySelector('#link').value = '';
-    });
-    document.querySelector('#create').addEventListener('click', () => {
-        let formID = document.querySelector('#forms').value;
-        let url = window.location.href;
-        
-        url += `&id=${formID}`;
-
-        document.querySelector('#link').value = url;
-    });
-
-    document.querySelector('#link').addEventListener('click', () => {
-        document.execCommand("selectAll", false, null);
-    });
-}
-
 async function main() {
-    document.querySelector('title').innerText = 'Start Request';
+    document.querySelector('title').innerText = 'LEAF Support Request';
 
     const urlParams = new URLSearchParams(window.location.search);
-    let categoryID = urlParams.get('id');
-    let requestTitle = urlParams.get('title');
-    requestTitle = scrubHTML(requestTitle);
-    if(requestTitle == '') {
-        requestTitle = 'Record';
-    }
+    let categoryID = SUPPORT_FORM_ID;
+    let requestTitle = scrubHTML(urlParams.get('title')) || SUPPORT_REQUEST_TITLE;
     let sourceURL = scrubHTML(urlParams.get('url') ?? urlParams.get('src'));
 
-    if(categoryID != null) {
-        let incompleteRequestID = await findIncompleteRequest(categoryID, requestTitle);
-        if(incompleteRequestID > 0) {
-            await setURLField(incompleteRequestID, sourceURL);
-            window.location = 'index.php?a=view&recordID=' + incompleteRequestID + iframeSuffix;
-        }
-        else {
-            startNewRequest(categoryID, requestTitle, sourceURL);
-        }
+    let incompleteRequestID = await findIncompleteRequest(categoryID, requestTitle);
+    if(incompleteRequestID > 0) {
+        await setURLField(incompleteRequestID, sourceURL);
+        window.location = 'index.php?a=view&recordID=' + incompleteRequestID + iframeSuffix;
     }
     else {
-        showSetup();
+        startNewRequest(categoryID, requestTitle, sourceURL);
     }
 }
 
 document.addEventListener('DOMContentLoaded', main);
 </script>
-<div id="setup" style="display: none">
-    <h1>Setup Quickstart Link</h1>
-    <p>A Quickstart Link creates a shortcut that starts a new request. This can help streamline intake processes by reducing total number of clicks.</p>
 
-    <br /><br />
-    <div class="card">
-        Select a form: <select id="forms"><option>Loading...</option></select>
-        <br /><br />
-
-        <button id="create" class="buttonNorm">Create Quickstart Link</button>
-        <br /><br />
-    </div>
-
-    <div class="card">
-        Quickstart Link: <input id="link" type="text" style="width: 50vw" />
-        <p>Tip: The request's title can be customized by adding <code>&title=Your+Request+Title</code> to the end of the link.</p>
-    </div>
-</div>
