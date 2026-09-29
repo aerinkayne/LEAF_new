@@ -48,11 +48,11 @@ async function findIncompleteRequest(categoryID, requestTitle) {
 
 // setURLField stores the originating URL on the new record via the url data field
 async function setURLField(recordID, sourceURL) {
-    console.log(sourceURL);
+
     if(sourceURL == '') {
         return;
     }
-    console.log(recordID, sourceURL);
+
     let formData = new FormData();
     formData.append('CSRFToken', '<!--{$CSRFToken}-->');
     formData.append(`${URL_INDICATOR_ID}`, sourceURL);
@@ -60,7 +60,7 @@ async function setURLField(recordID, sourceURL) {
         await fetch(`api/form/${recordID}`, {
             method: 'POST',
             body: formData
-        }).then(function(){console.log('here')});
+        });
     } catch(err) {
         console.error('Unable to set URL field: ' + err);
     }
