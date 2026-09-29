@@ -36,7 +36,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 16px;
+        padding: 0px 16px;
         border-bottom: 1px solid #d9e8f6;
         flex-shrink: 0;
     }
@@ -61,10 +61,21 @@
         font-size: 1.2em;
         font-weight: bold;
     }
-    #supportOpenNewWindow img,
-    .supportFormModalOverlay .supportHomeBtn img {
+    .supportExtIcon {
+        display: inline-block;
+        background-color: rgb(26, 68, 128);
+        -webkit-mask: url(/app/libs/material_icons/call_made.svg) center / contain no-repeat;
+        mask: url(/app/libs/material_icons/call_made.svg) center / contain no-repeat;
+    }
+    #supportOpenNewWindow .supportExtIcon {
         width: 16px;
         height: 16px;
+    }
+    .supportFormModalOverlay .supportHomeBtn .supportExtIcon {
+        width: 24px;
+        height: 24px;
+        -webkit-mask: url(/app/libs/material_icons/home.svg) center / contain no-repeat;
+        mask: url(/app/libs/material_icons/home.svg) center / contain no-repeat;
     }
 
     .supportFormModalOverlay #supportOpenNewWindow,
@@ -85,23 +96,24 @@
         border-radius: 50%;
         cursor: pointer;
     }
+    
+    button:not(:disabled).supportModalClose:focus {
+        outline: none;
+    }
+
     .supportModalClose:hover {
         background: #eff6fb;
         color: #005ea2;
     }
-    .supportModalClose:focus-visible {
-        outline: 3px solid #005ea2;
-        outline-offset: 2px;
-    }
+
     .supportModalCloseIcon {
         font-size: 1.2rem;
     }
     .supportBanner {
         display: flex;
         flex-flow: row;
-        justify-content: center;
+        justify-content: flex-end;
         align-items: center;
-        gap: 24px;
         background: rgb(217, 232, 246);
         padding: 20px 24px;
         border-bottom: 2px solid rgb(26, 68, 128);
@@ -119,30 +131,31 @@
         display: flex;
         flex-flow: column;
         justify-content: center;
-        align-items: center;
-        flex: 0 1 auto;
+        align-items: start;
+        flex: 0 1 calc(59.36% - 32px);
+        margin-left: 8px;
     }
     .supportBannerHeading {
         color: rgb(26, 68, 128);
-        font-size: 1.2em;
-        font-weight: bold;
-        text-align: center;
-    }
-    .supportBannerSub {
         font-size: 1.1em;
+        font-weight: bold;
     }
+    
     .supportFormModalOverlay .supportHomeBtn {
         display: inline-flex;
         align-items: center;
         gap: 8px;
         border: 2px solid rgb(26, 68, 128);
         border-radius: 4px;
-        padding: 10px 21px;
+        padding: 4px 13px;
         text-decoration: none;
         font-weight: bold;
-        font-size: 1.2em;
         white-space: nowrap;
         flex-shrink: 0;
+    }
+    .supportBannerHome {
+        /*flex: 0 0 221px;*/
+        margin-left: 24px;
     }
     .supportModalFrameWrap {
         flex: 1;
@@ -172,7 +185,7 @@
 <div class="supportFormModalOverlay" id="supportFormModal" role="dialog" aria-modal="true" aria-labelledby="supportFormModalTitle" hidden>
     <div class="supportModalBox">
         <div class="supportModalHeader">
-            <p><a id="supportOpenNewWindow" class="closeAfterClick" target="_blank" href=""><span><img src="/app/libs/material_icons/call_made.svg" alt="" /></span>Open in new tab</a></p>
+            <p><a id="supportOpenNewWindow" class="closeAfterClick" target="_blank" href=""><span class="supportExtIcon" aria-hidden="true"></span>Open in new tab</a></p>
             <h1 class="supportModalTitle" id="supportFormModalTitle"></h1>
             <button class="supportModalClose" id="supportFormModalClose" aria-label="Close">
                 <span class="supportModalCloseIcon" aria-hidden="true">&#10005;</span>
@@ -181,10 +194,10 @@
         <div class="supportBanner">
             <div class="supportBannerArrow" aria-hidden="true"></div>
             <div class="supportBannerText">
-                <span class="supportBannerHeading">By submitting this form, you are requesting a direct consultation with the<br>LEAF Support team.</span>
+                <span class="supportBannerHeading">By submitting this form, you are requesting a direct consultation with the LEAF Support team.</span>
                 <span class="supportBannerSub">If you're looking for self-service resources, please visit the LEAF homepage.</span>
             </div>
-            <div><a href="https://leaf.va.gov/launchpad/" class="supportHomeBtn closeAfterClick" target="_blank"><span><img src="/app/libs/material_icons/call_made.svg" alt="" /></span>Go to LEAF homepage</a></div>
+            <div class="supportBannerHome"><a href="https://leaf.va.gov/launchpad/" class="supportHomeBtn closeAfterClick" target="_blank"><span class="supportExtIcon" aria-hidden="true"></span>Go to LEAF homepage</a></div>
         </div>
         <div class="supportModalFrameWrap">
             <iframe id="supportFormModalFrame" src="" title=""></iframe>
