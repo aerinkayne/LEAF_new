@@ -66,6 +66,14 @@
         width: 16px;
         height: 16px;
     }
+
+    .supportFormModalOverlay #supportOpenNewWindow,
+    .supportFormModalOverlay #supportOpenNewWindow:visited,
+    .supportFormModalOverlay .supportHomeBtn,
+    .supportFormModalOverlay .supportHomeBtn:visited {
+        color: #1a4480;
+    }
+
     .supportModalClose {
         position: static;
         width: 32px;
