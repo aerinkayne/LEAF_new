@@ -239,6 +239,17 @@ function attachFrameFocusTrap() {
     });
 }
 
+// getSupportSourceURL returns the page the modal was launched from, '' if unknown
+function getSupportSourceURL() {
+    try {
+        let params = new URLSearchParams(window.location.search);
+        let pageURL = params.get('url') || params.get('src');
+        if (pageURL) return pageURL;
+        if (document.referrer != '') return document.referrer;
+    } catch(err) {}
+    return '';
+}
+
 // Open the modal
 function openFormModal(src, title, trigger) {
     var modal = document.getElementById("supportFormModal");
@@ -250,8 +261,12 @@ function openFormModal(src, title, trigger) {
     formModalTrigger = trigger || document.activeElement;
     titleEl.textContent = title;
     frame.title = title || "Form";
-    frame.src = src;
     var newTabUrl = new URL(src, window.location.href);
+    var sourceURL = getSupportSourceURL();
+    if (sourceURL != '') {
+        newTabUrl.searchParams.set('url', sourceURL);
+    }
+    frame.src = newTabUrl.toString();
     newTabUrl.searchParams.delete('iframe');
     openNewWindow.href = newTabUrl.toString();
     modal.removeAttribute("hidden");

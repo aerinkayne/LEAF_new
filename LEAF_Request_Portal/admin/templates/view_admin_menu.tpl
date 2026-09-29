@@ -2,10 +2,10 @@
 
     <h3 role="heading" aria-level="1" tabindex="0">Get Help</h3>
 
-    <a href="../report.php?a=LEAF_Start_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library"
+    <a href="/Test_Request_Portal/report.php?a=LEAF_Support_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library"
        role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
        data-action="form-modal"
-       data-modal-src="../report.php?a=LEAF_Start_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library&iframe=1"
+       data-modal-src="/Test_Request_Portal/report.php?a=LEAF_Support_Request&id=form_cea1d&title=Consultation+Request+from+Help+Library&iframe=1"
        data-modal-title="Consultation Request from Help Library">
         <i class="leaf-admin-btnicon fas fa-info-circle text-blue-cool-50" title="LEAF Support"></i>
         <span class="leaf-admin-btntitle">LEAF Support</span>
