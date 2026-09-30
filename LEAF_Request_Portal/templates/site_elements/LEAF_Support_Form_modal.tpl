@@ -9,7 +9,7 @@
 *}-->
 <style>
     .supportFormModalOverlay {
-        position: fixed;
+        position: fixed;margin-bottom: 10px;
         inset: 0;
         background: rgba(0,0,0,0.82);
         z-index: 1000;
@@ -118,6 +118,7 @@
         padding: 20px 24px;
         border-bottom: 2px solid rgb(26, 68, 128);
         flex-shrink: 0;
+        margin-bottom: 10px;
     }
     .supportBannerArrow {
         width: 32px;
