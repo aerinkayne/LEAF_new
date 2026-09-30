@@ -26,7 +26,7 @@ const URL_INDICATOR_ID = 119;
 
 // SUPPORT_FORM_ID / SUPPORT_REQUEST_TITLE identify the LEAF Support consultation workflow this report is tied to
 const SUPPORT_FORM_ID = 'form_ba7de';
-const SUPPORT_REQUEST_TITLE = 'Consultation Request from Help Library';
+const SUPPORT_REQUEST_TITLE = 'Consultation Request from Admin Panel';
 
 // findIncompleteRequest returns the record ID (int) of the current user's incomplete request, or 0 if none
 async function findIncompleteRequest(categoryID, requestTitle) {
