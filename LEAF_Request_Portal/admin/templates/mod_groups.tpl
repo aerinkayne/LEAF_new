@@ -303,6 +303,69 @@ function displayDialogOk(message) {
     dialog_ok.show();
 }
 
+function leaf_renderNationalTeamMembers() {
+    const container = document.getElementById('adminSummary');
+    const nationalTeamMembers = <!--{$nationalTeamMembersJSON nofilter}-->;
+
+    if (container === null) {
+        return;
+    }
+
+    const existingSection = document.getElementById('leafNationalTeamMembers');
+
+    if (existingSection !== null) {
+        existingSection.remove();
+    }
+
+    const section = document.createElement('details');
+    section.id = 'leafNationalTeamMembers';
+    section.style.borderTop = '1px solid #dfe1e2';
+    section.style.marginTop = '1rem';
+    section.style.paddingTop = '1rem';
+
+    const summary = document.createElement('summary');
+    summary.style.cursor = 'pointer';
+    summary.style.fontWeight = 'bold';
+    summary.textContent = 'LEAF National Team - View Members';
+
+    const explanation = document.createElement('p');
+    explanation.textContent = 'The following individuals have administrative access to support the LEAF Platform. Access changes are logged in "View History".';
+
+    const memberList = document.createElement('div');
+
+    if (!Array.isArray(nationalTeamMembers) || nationalTeamMembers.length === 0) {
+        memberList.textContent = 'No LEAF National Team members found.';
+    } else {
+        nationalTeamMembers.forEach(member => {
+            const firstName = String(member.firstName || '').trim();
+            const lastName = String(member.lastName || '').trim();
+            const userName = String(member.userName || '').trim();
+            const displayName = [lastName, firstName].filter(Boolean).join(', ')
+                || userName
+                || 'Unknown employee';
+            const item = document.createElement('div');
+            const link = document.createElement('a');
+
+            link.className = 'leaf-user-link';
+            link.href = `<!--{$orgchartPath|escape:'javascript'}-->/?a=view_employee&empUID=${encodeURIComponent(member.empUID)}`;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = userName === ''
+                ? displayName
+                : `${displayName} (${userName})`;
+
+            item.className = 'leaf-marginTop-qtrRem leaf-marginLeft-qtrRem leaf-font0-8rem';
+            item.appendChild(link);
+            memberList.appendChild(item);
+        });
+    }
+
+    section.appendChild(summary);
+    section.appendChild(explanation);
+    section.appendChild(memberList);
+    container.appendChild(section);
+}
+
 const SYSTEM_ACCESS_GROUP_IDS = [1, 4];
 
 function isSystemAccessGroup(groupID) {
@@ -894,6 +957,7 @@ function getGroupList() {
                                 }(res[i].userName));
                                 counter++;
                             }
+                            leaf_renderNationalTeamMembers();
                             dialog.show();
                         } else {
                             displayDialogOk(response.status['message']);
