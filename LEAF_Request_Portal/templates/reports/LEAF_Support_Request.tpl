@@ -22,10 +22,10 @@ function scrubHTML(input) {
 const iframeSuffix = new URLSearchParams(window.location.search).get('iframe') == 1 ? '&iframe=1' : '';
 
 // URL_INDICATOR_ID is the data field on this form that records the URL the request originated from
-const URL_INDICATOR_ID = 150;
+const URL_INDICATOR_ID = 119;
 
 // SUPPORT_FORM_ID / SUPPORT_REQUEST_TITLE identify the LEAF Support consultation workflow this report is tied to
-const SUPPORT_FORM_ID = 'form_605ba';
+const SUPPORT_FORM_ID = 'form_ba7de';
 const SUPPORT_REQUEST_TITLE = 'Consultation Request from Help Library';
 
 // findIncompleteRequest returns the record ID (int) of the current user's incomplete request, or 0 if none
