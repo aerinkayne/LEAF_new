@@ -267,7 +267,7 @@ function getSupportSourceURL() {
     const endpoints = ['admin', 'api', 'login', 'index.php', 'report.php', 'open.php'];
     try {
         let params = new URLSearchParams(window.location.search);
-        let pageURL = params.get('url') || params.get('src') || (document.referrer != '' ? document.referrer : null);
+        let pageURL = params.get('url') || params.get('src') || window.location.href;
         if (!pageURL) return '';
         let u = new URL(pageURL, window.location.origin);
         let segments = u.pathname.split('/').filter(Boolean);
