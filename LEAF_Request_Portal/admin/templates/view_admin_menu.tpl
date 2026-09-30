@@ -6,7 +6,7 @@
        role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
        data-action="form-modal"
        data-modal-src="https://leaf.va.gov/platform/support/report.php?a=LEAF_Support_Request&iframe=1"
-       data-modal-title="Consultation Request from Help Library">
+       data-modal-title="Consultation Request from Admin Panel">
         <i class="leaf-admin-btnicon fas fa-info-circle text-blue-cool-50" title="LEAF Support"></i>
         <span class="leaf-admin-btntitle">LEAF Support</span>
         <span class="leaf-admin-btndesc">Access VA LEAF Support Services</span>
