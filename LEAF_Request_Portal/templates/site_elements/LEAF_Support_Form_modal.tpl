@@ -145,7 +145,7 @@
     .supportFormModalOverlay .supportHomeBtn {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 4px;
         border: 2px solid rgb(26, 68, 128);
         border-radius: 4px;
         padding: 4px 13px;
@@ -153,6 +153,7 @@
         font-weight: bold;
         white-space: nowrap;
         flex-shrink: 0;
+        background: #fff;
     }
     .supportBannerHome {
         /*flex: 0 0 221px;*/
