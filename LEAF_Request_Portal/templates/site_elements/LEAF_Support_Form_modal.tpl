@@ -261,13 +261,24 @@ function attachFrameFocusTrap() {
     });
 }
 
-// getSupportSourceURL returns the page the modal was launched from, '' if unknown
+// getSupportSourceURL returns the portal root of the page the modal was launched from, '' if unknown
 function getSupportSourceURL() {
+    const endpoints = ['admin', 'api', 'login', 'index.php', 'report.php', 'open.php'];
     try {
         let params = new URLSearchParams(window.location.search);
-        let pageURL = params.get('url') || params.get('src');
-        if (pageURL) return pageURL;
-        if (document.referrer != '') return document.referrer;
+        let pageURL = params.get('url') || params.get('src') || (document.referrer != '' ? document.referrer : null);
+        if (!pageURL) return '';
+        let u = new URL(pageURL, window.location.origin);
+        let segments = u.pathname.split('/').filter(Boolean);
+        let idx = segments.findIndex(s => endpoints.indexOf(s) != -1);
+        u.search = '';
+        u.hash = '';
+        if (idx == -1) {
+            // no known LEAF endpoint in the path: keep the path as a breadcrumb back to the source
+            return u.toString();
+        }
+        u.pathname = '/' + segments.slice(0, idx).join('/');
+        return u.toString();
     } catch(err) {}
     return '';
 }
