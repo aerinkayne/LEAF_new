@@ -57,11 +57,11 @@
         return;
     }
     try {
-        var isPopup = new URLSearchParams(window.location.search).get('iframe') == 1 && typeof parent.closeFormModal === 'function';
+        var isPopup = new URLSearchParams(window.location.search).get('iframe') == 1 && typeof parent.leaf_closeFormModal === 'function';
         if (isPopup) {
             document.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape') {
-                    parent.closeFormModal();
+                    parent.leaf_closeFormModal();
                 }
             });
         }

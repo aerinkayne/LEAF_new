@@ -211,7 +211,7 @@
 let formModalTrigger = null;
 
 // Make everything outside the modal inert (unreachable to keyboard/AT) while it is open
-function setBackdropInert(inert) {
+function leaf_setBackdropInert(inert) {
     document.querySelectorAll('body > :not(#supportFormModal)').forEach(function(el) {
         el.inert = inert;
     });
@@ -219,7 +219,7 @@ function setBackdropInert(inert) {
 
 // Keep Shift+Tab from escaping the modal; forward Tab into the frame is allowed
 // (exiting the end of the frame is handled by the frame trap below)
-function supportModalTrapFocus(e) {
+function leaf_supportModalTrapFocus(e) {
     if (e.key !== 'Tab') return;
     var first = document.getElementById("supportOpenNewWindow");
     var frame = document.getElementById("supportFormModalFrame");
@@ -230,7 +230,7 @@ function supportModalTrapFocus(e) {
 }
 
 // Once the form loads in the iframe, keep focus inside the modal there as well (same-origin)
-function attachFrameFocusTrap() {
+function leaf_attachFrameFocusTrap() {
     var frame = document.getElementById("supportFormModalFrame");
     if (!frame) return;
     frame.addEventListener('load', function() {
@@ -262,8 +262,8 @@ function attachFrameFocusTrap() {
     });
 }
 
-// getSupportSourceURL returns the portal root of the page the modal was launched from, '' if unknown
-function getSupportSourceURL() {
+// leaf_getSupportSourceURL returns the portal root of the page the modal was launched from, '' if unknown
+function leaf_getSupportSourceURL() {
     const endpoints = ['admin', 'api', 'login', 'index.php', 'report.php', 'open.php'];
     try {
         let params = new URLSearchParams(window.location.search);
@@ -285,7 +285,7 @@ function getSupportSourceURL() {
 }
 
 // Open the modal
-function openFormModal(src, title, trigger) {
+function leaf_openFormModal(src, title, trigger) {
     var modal = document.getElementById("supportFormModal");
     var frame = document.getElementById("supportFormModalFrame");
     var titleEl = document.getElementById("supportFormModalTitle");
@@ -296,7 +296,7 @@ function openFormModal(src, title, trigger) {
     titleEl.textContent = title;
     frame.title = title || "Form";
     var newTabUrl = new URL(src, window.location.href);
-    var sourceURL = getSupportSourceURL();
+    var sourceURL = leaf_getSupportSourceURL();
     if (sourceURL != '') {
         newTabUrl.searchParams.set('url', sourceURL);
     }
@@ -305,19 +305,19 @@ function openFormModal(src, title, trigger) {
     openNewWindow.href = newTabUrl.toString();
     modal.removeAttribute("hidden");
     document.documentElement.classList.add("supportModalOpen");
-    setBackdropInert(true);
+    leaf_setBackdropInert(true);
     var closeBtn = document.getElementById("supportFormModalClose");
     if (closeBtn) closeBtn.focus();
 }
 
 // Close the modal
-function closeFormModal() {
+function leaf_closeFormModal() {
     var modal = document.getElementById("supportFormModal");
     var frame = document.getElementById("supportFormModalFrame");
     if (!modal || !frame || modal.hasAttribute("hidden")) return;
     frame.src = "";
     modal.setAttribute("hidden", "");
-    setBackdropInert(false);
+    leaf_setBackdropInert(false);
     document.documentElement.classList.remove("supportModalOpen");
     if (formModalTrigger) {
         formModalTrigger.focus();
@@ -329,29 +329,29 @@ document.addEventListener("DOMContentLoaded", function() {
     // Move modal to body so page chrome can be made fully inert while open
     var modal = document.getElementById("supportFormModal");
     if (modal) document.body.appendChild(modal);
-    if (modal) modal.addEventListener("keydown", supportModalTrapFocus);
-    attachFrameFocusTrap();
+    if (modal) modal.addEventListener("keydown", leaf_supportModalTrapFocus);
+    leaf_attachFrameFocusTrap();
 
     // Open modal on trigger click
     document.body.addEventListener("click", function(e) {
         var btn = e.target.closest('[data-action="form-modal"]');
         if (!btn) return;
         e.preventDefault();
-        openFormModal(btn.getAttribute("data-modal-src"),
+        leaf_openFormModal(btn.getAttribute("data-modal-src"),
                       btn.getAttribute("data-modal-title"),
                       btn);
     });
 
     // Close on X button or clicking backdrop
     var closeBtn = document.getElementById("supportFormModalClose");
-    if (closeBtn) closeBtn.addEventListener("click", closeFormModal);
+    if (closeBtn) closeBtn.addEventListener("click", leaf_closeFormModal);
     if (modal) modal.addEventListener("click", function(e) {
-        if (e.target === modal) closeFormModal();
+        if (e.target === modal) leaf_closeFormModal();
     });
 
     document.querySelectorAll('.closeAfterClick').forEach(function(el) {
         el.addEventListener("click", function(e) {
-            setTimeout(closeFormModal, 100);
+            setTimeout(leaf_closeFormModal, 100);
         });
     });
 
@@ -359,7 +359,7 @@ document.addEventListener("DOMContentLoaded", function() {
     document.addEventListener("keydown", function(e) {
         var modal = document.getElementById("supportFormModal");
         if (e.key === "Escape" && modal && !modal.hasAttribute("hidden")) {
-            closeFormModal();
+            leaf_closeFormModal();
         }
     });
 });
