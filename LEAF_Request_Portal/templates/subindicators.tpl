@@ -160,6 +160,50 @@
                 	indicator.val(indicator.val().replace(/(?:\<br\s?\/?>)+\r?\n?/g, "\n"));
                     document.getElementById('<!--{$indicator.indicatorID|strip_tags}-->')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
                 }
+
+                function cleanFromMS(htmlIn = '') {
+                    if (htmlIn.trim() === '' ) {
+                        return htmlIn;
+                    } else {
+                        const editorPurify = DOMPurify();
+                        //Create instance specific to this content. Add custom hook to strip out Microsoft o: and v: tags, and 'mso-' styles
+                        editorPurify.addHook('afterSanitizeAttributes', (node) => {
+                            if (node.hasAttribute('style')) {
+                                const rawStyle = node.getAttribute('style');
+                                const style = rawStyle.replace(/\s*mso-[\w-]+\s*:\s*(?:"[^"]*"|'[^']*'|[^;'"]+)\s*;?/gi, '');
+                                if (style.trim() === '') {
+                                    node.removeAttribute('style');
+                                } else {
+                                    node.setAttribute('style', style);
+                                }
+                            }
+
+                            if (node.hasAttribute('class')) {
+                                const rawClassName = node.getAttribute('class');
+                                const className = rawClassName.replace(/\bMso\w*\b/g, '').trim();
+                                if (className === '') {
+                                    node.removeAttribute('class');
+                                } else {
+                                    node.setAttribute('class', className);
+                                }
+                            }
+                        });
+
+                        const cleanHTML = editorPurify.sanitize(htmlIn, {
+                            /* (sanitize method is registered to smarty from XSSHelpers.sanitizeHTML, which allows the tags below) */
+                            ALLOWED_TAGS: [
+                                'b', 'i', 'u', 'ol', 'ul', 'li', 'br', 'p', 'table',
+                                'td', 'tr', 'thead', 'tbody', 'span', 'strong', 'em', 'colgroup', 'col'
+                            ],
+                            ALLOWED_ATTR: ['style', 'class', 'href', 'target'],
+
+                            //forbid Mso-specific inline styles and empty tags
+                            FORBID_TAGS: ['meta', 'link', 'xml', 'font', 'o:p', 'st1:style'],
+                        });
+                        editorPurify.removeAllHooks();
+                        return cleanHTML;
+                    }
+                }
                 function useAdvancedEditor() {
                     const currentValue = XSSHelpers.stripTags(indicator.val(), ['<script>']);
                     const trumbowValue = currentValue.replace(/\n/g, '<br>');
@@ -169,6 +213,12 @@
                     });
                     $('#textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->').css('display', 'none');
                     document.querySelector('div.response.blockIndicator_<!--{$indicator.indicatorID|strip_tags}--> .trumbowyg-editor')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
+
+                    indicator.on('tbwpaste', function() {
+                        const currHTML = indicator.trumbowyg('html');
+                        const cleanHTML = cleanFromMS(currHTML);
+                        indicator.trumbowyg('html', cleanHTML);
+                    });
                 }
                 $('#textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->').on('click', function() {
                     useAdvancedEditor();
