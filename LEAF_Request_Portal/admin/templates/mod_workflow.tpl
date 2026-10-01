@@ -1830,23 +1830,22 @@
                     });
 
                     const currentValue = steps[stepID]?.indicatorID_for_assigned_empUID;
-                    let invalidSelected = false;
+                    let invalidBlockHTML = '';
                     if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
-                        invalidSelected = true;
-                        indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
+                        invalidBlockHTML = '<div class="entry_error bg-red-10">' +
+                            '<span role="img" aria-label="Error">⚠️</span>' +
+                            '<span>The currently selected data field (id: ' + currentValue + ') is no longer available on forms using this workflow.<br>' +
+                            'Only fields on forms using this workflow are listed.</span></div>';
                     }
                     if (indOptions.length === 0) {
-                        indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
-                    }
-                    let hintExtra = '';
-                    if ((invalidSelected || indOptions.length === 0) && formList !== '') {
-                        hintExtra = '<br>Only fields on forms using this workflow are listed.';
+                        indicatorHTML += '<option value="" disabled selected>No matching data fields found</option>';
                     }
                     dialog.setContent(
                         '<div id="set_indicator_modal"><br>' +
                         '<div class="entry_info bg-blue-5v">' +
                         'Select the data field that will be used to route to the selected individual.<br>' +
-                        'Your form must have a field with the "Orgchart Employee" or "Raw Data" input format.' + hintExtra + '</div><br>' +
+                        'Your form must have a field with the "Orgchart Employee" or "Raw Data" input format.</div><br>' +
+                        invalidBlockHTML + (invalidBlockHTML !== '' ? '<br>' : '') +
                         '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
                         indicatorHTML + '</select><br><br>' +
                         '</div>'
@@ -1923,23 +1922,22 @@
                     });
 
                     const currentValue = steps[stepID]?.indicatorID_for_assigned_groupID
-                    let invalidSelected = false;
+                    let invalidBlockHTML = '';
                     if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
-                        invalidSelected = true;
-                        indicatorHTML = `<option value="${currentValue}" disabled selected>Selected field (id: ${currentValue}) is no longer available on forms using this workflow</option>` + indicatorHTML;
+                        invalidBlockHTML = '<div class="entry_error bg-red-10">' +
+                            '<span role="img" aria-label="Error">⚠️</span>' +
+                            '<span>The currently selected data field (id: ' + currentValue + ') is no longer available on forms using this workflow.<br>' +
+                            'Only fields on forms using this workflow are listed.</span></div>';
                     }
                     if (indOptions.length === 0) {
-                        indicatorHTML += `<option value="" disabled ${invalidSelected ? '' : 'selected'}>No matching data fields found</option>`;
-                    }
-                    let hintExtra = '';
-                    if ((invalidSelected || indOptions.length === 0) && formList !== '') {
-                        hintExtra = '<br>Only fields on forms using this workflow are listed.';
+                        indicatorHTML += '<option value="" disabled selected>No matching data fields found</option>';
                     }
                     dialog.setContent(
                         '<div id="set_indicator_modal"><br>' +
                         '<div class="entry_info bg-blue-5v">' +
                         'Select the data field that will be used to route to the selected group.<br>' +
-                        'Your form must have a field with the "Orgchart Group" or "Raw Data" input format.' + hintExtra + '</div><br>' +
+                        'Your form must have a field with the "Orgchart Group" or "Raw Data" input format.</div><br>' +
+                        invalidBlockHTML + (invalidBlockHTML !== '' ? '<br>' : '') +
                         '<label for="indicatorID">Data Field:</label><br><select id="indicatorID" style="max-width:610px;">' +
                         indicatorHTML + '</select><br><br>' +
                         '</div>'
