@@ -28,6 +28,9 @@ function scrubHTML(input) {
     return t.textContent;
 }
 
+// iframeSuffix preserves ?iframe=1 through the redirects below so chromeless pages stay chromeless
+const iframeSuffix = new URLSearchParams(window.location.search).get('iframe') == 1 ? '&iframe=1' : '';
+
 // findIncompleteRequest returns the record ID (int) of the current user's incomplete request, or 0 if none
 async function findIncompleteRequest(categoryID, requestTitle) {
     let query = new LeafFormQuery();
@@ -56,7 +59,7 @@ async function startNewRequest(categoryID, requestTitle) {
         body: formData
     }).then(res => res.json());
     if(!isNaN(recordID) && isFinite(recordID) && recordID != 0) {
-        window.location = 'index.php?a=view&recordID=' + recordID;
+        window.location = 'index.php?a=view&recordID=' + recordID + iframeSuffix;
     }
     else {
         alert(recordID + '\n\nPlease contact your primary administrator.');
@@ -104,7 +107,7 @@ async function main() {
     if(categoryID != null) {
         let incompleteRequestID = await findIncompleteRequest(categoryID, requestTitle);
         if(incompleteRequestID > 0) {
-            window.location = 'index.php?a=view&recordID=' + incompleteRequestID;
+            window.location = 'index.php?a=view&recordID=' + incompleteRequestID + iframeSuffix;
         }
         else {
             startNewRequest(categoryID, requestTitle);

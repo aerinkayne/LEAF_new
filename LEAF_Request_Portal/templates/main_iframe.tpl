@@ -51,5 +51,24 @@
         </div>
     </div>
 </div>
+<script>
+(function() {
+    if (window.parent === window) {
+        return;
+    }
+    try {
+        var isPopup = new URLSearchParams(window.location.search).get('iframe') == 1 && typeof parent.leaf_closeFormModal === 'function';
+        if (isPopup) {
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    parent.leaf_closeFormModal();
+                }
+            });
+        }
+    } catch (err) {
+        /* cross-origin parent; nothing to forward */
+    }
+})();
+</script>
 </body>
 </html>{/strip}
