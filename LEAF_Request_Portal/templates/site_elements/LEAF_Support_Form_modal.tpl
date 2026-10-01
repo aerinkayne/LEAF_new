@@ -291,7 +291,7 @@ function leaf_openFormModal(src, title, trigger) {
     var titleEl = document.getElementById("supportFormModalTitle");
     var openNewWindow = document.getElementById("supportOpenNewWindow");
     if (!modal || !frame || !titleEl) return;
-    closeFormModal(); // Close any existing
+    leaf_closeFormModal(); // Close any existing
     formModalTrigger = trigger || document.activeElement;
     titleEl.textContent = title;
     frame.title = title || "Form";
