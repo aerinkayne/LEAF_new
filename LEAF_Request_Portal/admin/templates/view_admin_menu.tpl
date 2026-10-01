@@ -2,7 +2,11 @@
 
     <h3 role="heading" aria-level="1" tabindex="0">Get Help</h3>
 
-    <a href="https://leaf.va.gov/platform/service_requests_launchpad/" target="_blank" role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue">
+    <a href="https://leaf.va.gov/platform/support/report.php?a=LEAF_Support_Request"
+       role="button" class="leaf-admin-button bg-blue-cool-10 lf-trans-blue"
+       data-action="form-modal"
+       data-modal-src="https://leaf.va.gov/platform/support/report.php?a=LEAF_Support_Request&iframe=1"
+       data-modal-title="Consultation Request from Admin Panel">
         <i class="leaf-admin-btnicon fas fa-info-circle text-blue-cool-50" title="LEAF Support"></i>
         <span class="leaf-admin-btntitle">LEAF Support</span>
         <span class="leaf-admin-btndesc">Access VA LEAF Support Services</span>
@@ -221,6 +225,8 @@
     </a>
 
 </div>
+
+<!--{include file="../../templates/site_elements/LEAF_Support_Form_modal.tpl"}-->
 
 <script type="text/javascript">
     /* <![CDATA[ */
