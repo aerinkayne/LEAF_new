@@ -465,21 +465,13 @@ var LeafFormGrid = function (containerID, options) {
         }
         currentData[i].sDate[key] = 0;
 
-        if (
-          currentData[i][key] != undefined &&
-          currentData[i][key] !== "" &&
-          isNaN(currentData[i][key]) &&
-          (String(currentData[i][key]).indexOf("-") != -1 ||
-            String(currentData[i][key]).indexOf("/") != -1)
-        ) {
+        if (currentData[i][key] != undefined && currentData[i][key] !== "") {
           tDate = Date.parse(currentData[i][key]);
           if (!isNaN(tDate)) {
             currentData[i].sDate[key] = tDate;
           } else {
             isDate = false;
           }
-        } else {
-          isDate = false;
         }
       }
 
