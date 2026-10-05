@@ -36,7 +36,7 @@ $t_menu->assign('is_admin', $login->checkGroup(1));
 $t_menu->assign('hide_main_control', false);
 
 $qrcodeURL = "https://" . HTTP_HOST . $_SERVER['REQUEST_URI'];
-$main->assign('qrcodeURL', urlencode($qrcodeURL));
+$main->assign('qrcodeURL', $qrcodeURL);
 $main->assign('abs_portal_path', ABSOLUTE_PORT_PATH);
 $main->assign('app_js_path', APP_JS_PATH);
 
@@ -495,7 +495,8 @@ switch ($action) {
         $main->assign('city', $settings['subHeading'] == '' ? $config->city : XSSHelpers::sanitizeHTML($settings['subHeading']));
         $main->assign('logout', true);
         $main->assign('javascripts', array(
-            APP_JS_PATH . '/qr-code/qrcode.min.js'));
+            APP_JS_PATH . '/qr-code/qrcode.min.js',
+            'js/qrcodePrint.js'));
         $main->assign('leafSecure', XSSHelpers::sanitizeHTML($settings['leafSecure']));
         $main->assign('revision', XSSHelpers::sanitizeHTML($settings['version']));
 
@@ -566,6 +567,15 @@ $main->assign('tabText', XSSHelpers::sanitizeHTML($tabText));
 $main->assign('title', $settings['heading'] == '' ? $config->title : XSSHelpers::sanitizeHTML($settings['heading']));
 $main->assign('city', $settings['subHeading'] == '' ? $config->city : XSSHelpers::sanitizeHTML($settings['subHeading']));
 $main->assign('revision', XSSHelpers::sanitizeHTML($settings['version']));
+
+$javascripts = $main->getTemplateVars('javascripts');
+$javascripts = is_array($javascripts) ? $javascripts : array();
+$qrcodeLibrary = APP_JS_PATH . '/qr-code/qrcode.min.js';
+if (!in_array($qrcodeLibrary, $javascripts, true)) {
+    $javascripts[] = $qrcodeLibrary;
+}
+$javascripts[] = 'js/qrcodePrint.js';
+$main->assign('javascripts', $javascripts);
 
 if (!isset($_GET['iframe'])) {
     $main->display(customTemplate('main.tpl'));
