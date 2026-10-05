@@ -1833,7 +1833,6 @@
                     let invalidBlockHTML = '';
                     if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
                         invalidBlockHTML = '<div class="entry_error bg-red-10">' +
-                            '<span role="img" aria-label="Error">⚠️</span>' +
                             '<span>The currently selected data field (id: ' + currentValue + ') is no longer available on forms using this workflow.<br>' +
                             'Only fields on forms using this workflow are listed.</span></div>';
                     }
@@ -1925,7 +1924,6 @@
                     let invalidBlockHTML = '';
                     if (currentValue > 0 && !indOptions.some(ind => +ind.indicatorID === +currentValue)) {
                         invalidBlockHTML = '<div class="entry_error bg-red-10">' +
-                            '<span role="img" aria-label="Error">⚠️</span>' +
                             '<span>The currently selected data field (id: ' + currentValue + ') is no longer available on forms using this workflow.<br>' +
                             'Only fields on forms using this workflow are listed.</span></div>';
                     }
