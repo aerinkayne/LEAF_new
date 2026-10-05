@@ -305,7 +305,8 @@ function displayDialogOk(message) {
 
 function leaf_renderNationalTeamMembers() {
     const container = document.getElementById('adminSummary');
-    const nationalTeamMembers = <!--{$nationalTeamMembersJSON nofilter}-->;
+    const nationalOrgchartPath = '<!--{$nationalOrgchartPath|escape:'javascript'}-->'
+        .replace(/\/$/, '');
 
     if (container === null) {
         return;
@@ -332,38 +333,75 @@ function leaf_renderNationalTeamMembers() {
     explanation.textContent = 'The following individuals have administrative access to support the LEAF Platform. Access changes are logged in "View History".';
 
     const memberList = document.createElement('div');
-
-    if (!Array.isArray(nationalTeamMembers) || nationalTeamMembers.length === 0) {
-        memberList.textContent = 'No LEAF National Team members found.';
-    } else {
-        nationalTeamMembers.forEach(member => {
-            const firstName = String(member.firstName || '').trim();
-            const lastName = String(member.lastName || '').trim();
-            const userName = String(member.userName || '').trim();
-            const displayName = [lastName, firstName].filter(Boolean).join(', ')
-                || userName
-                || 'Unknown employee';
-            const item = document.createElement('div');
-            const link = document.createElement('a');
-
-            link.className = 'leaf-user-link';
-            link.href = `<!--{$orgchartPath|escape:'javascript'}-->/?a=view_employee&empUID=${encodeURIComponent(member.empUID)}`;
-            link.target = '_blank';
-            link.rel = 'noopener';
-            link.textContent = userName === ''
-                ? displayName
-                : `${displayName} (${userName})`;
-
-            item.className = 'leaf-marginTop-qtrRem leaf-marginLeft-qtrRem leaf-font0-8rem';
-            item.appendChild(link);
-            memberList.appendChild(item);
-        });
-    }
+    memberList.textContent = 'Loading members...';
 
     section.appendChild(summary);
     section.appendChild(explanation);
     section.appendChild(memberList);
     container.appendChild(section);
+
+    if (nationalOrgchartPath === '') {
+        memberList.textContent = 'Unable to locate the national orgchart.';
+        return;
+    }
+
+    fetch(`${nationalOrgchartPath}/api/group/54/employees`, {
+        credentials: 'same-origin',
+        cache: 'no-store'
+    })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Unable to load LEAF National Team members. HTTP ${response.status}`);
+            }
+
+            return response.json();
+        })
+        .then(rows => {
+            const nationalTeamMembers = Array.isArray(rows)
+                ? rows
+                : Object.values(rows || {});
+
+            memberList.textContent = '';
+
+            if (nationalTeamMembers.length === 0) {
+                memberList.textContent = 'No LEAF National Team members found.';
+                return;
+            }
+
+            nationalTeamMembers
+                .sort((a, b) => {
+                    const aName = `${a.lastName || ''} ${a.firstName || ''} ${a.userName || ''}`;
+                    const bName = `${b.lastName || ''} ${b.firstName || ''} ${b.userName || ''}`;
+
+                    return aName.localeCompare(bName);
+                })
+                .forEach(member => {
+                    const firstName = String(member.firstName || '').trim();
+                    const lastName = String(member.lastName || '').trim();
+                    const userName = String(member.userName || '').trim();
+                    const displayName = [lastName, firstName].filter(Boolean).join(', ')
+                        || userName
+                        || 'Unknown employee';
+                    const item = document.createElement('div');
+                    const link = document.createElement('a');
+
+                    link.className = 'leaf-user-link';
+                    link.href = `${nationalOrgchartPath}/?a=view_employee&empUID=${encodeURIComponent(member.empUID)}`;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = userName === ''
+                        ? displayName
+                        : `${displayName} (${userName})`;
+
+                    item.className = 'leaf-marginTop-qtrRem leaf-marginLeft-qtrRem leaf-font0-8rem';
+                    item.appendChild(link);
+                    memberList.appendChild(item);
+                });
+        })
+        .catch(error => {
+            memberList.textContent = 'Unable to load LEAF National Team members.';
+            console.error(error);
+        });
 }
 
 const SYSTEM_ACCESS_GROUP_IDS = [1, 4];

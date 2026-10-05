@@ -122,24 +122,11 @@ switch ($action) {
         $tz = isset($settings['timeZone']) ? $settings['timeZone'] : null;
 
         $t_form->assign('orgchartPath', $site_paths['orgchart_path']);
+        $t_form->assign('nationalOrgchartPath', NATIONAL_ORGCHART_PATH);
         $t_form->assign('CSRFToken', $_SESSION['CSRFToken']);
         $t_form->assign('timeZone', $tz);
         $t_form->assign('orgchartImportTag', $settings['orgchartImportTags'][0]);
         $t_form->assign('app_libs', APP_LIBS_PATH);
-
-        $db_national = new Db(DIRECTORY_HOST, DIRECTORY_USER, DIRECTORY_PASS, DIRECTORY_DB);
-        $nationalTeamMembers = $db_national->prepared_query(
-            'SELECT employee.empUID, employee.userName, employee.firstName, employee.lastName
-             FROM employee
-             INNER JOIN relation_group_employee USING (empUID)
-             WHERE relation_group_employee.groupID = :groupID
-             ORDER BY employee.lastName, employee.firstName, employee.userName',
-            array(':groupID' => 54)
-        );
-        $t_form->assign('nationalTeamMembersJSON', json_encode(
-            $nationalTeamMembers,
-            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-        ));
 
         $main->assign('useUI', true);
         $main->assign('stylesheets', array('css/mod_groups.css',
