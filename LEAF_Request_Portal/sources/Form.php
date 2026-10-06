@@ -692,23 +692,14 @@ class Form
             return array();
         }
 
-        // get request initiator
-        $vars = array(':recordID' => (int)$recordID);
-        $resInitiator = $this->db->prepared_query(
-            'SELECT userID FROM records
-                WHERE recordID=:recordID',
-            $vars
-        );
-
         $vars = array(':recordID' => (int)$recordID,
                       ':indicatorID' => (int)$indicatorID,
                       ':series' => (int)$series, );
 
 
         $res = $this->db->prepared_query(
-            'SELECT h.recordID, h.indicatorID, h.series, h.data, h.timestamp, h.userID, i.is_sensitive, groupID
+            'SELECT h.recordID, h.indicatorID, h.series, h.data, h.timestamp, h.userID, i.is_sensitive
                 FROM data_history h
-                    LEFT JOIN indicator_mask USING (indicatorID)
                     LEFT JOIN indicators i USING (indicatorID)
                     WHERE h.recordID=:recordID
                     AND h.indicatorID=:indicatorID
@@ -718,28 +709,16 @@ class Form
         );
 
         $dir = new VAMC_Directory;
+        $isMasked = $this->isMasked($indicatorID);
 
         $res2 = array();
         foreach ($res as $line)
         {
             $user = $dir->lookupLogin($line['userID']);
 
-            // if 'groupID' is set, this means there is an entry for it in the `indicator_mask`
-            // database table and the access permissions for that indicator needs to be checked
-            if (isset($line['groupID']))
+            if ($isMasked)
             {
-                $groups = $this->login->getMembership();
-
-                // check if logged in user is request initiator
-                if ($this->login->getUserID() != $resInitiator[0]['userID'])
-                {
-                    // the user does not need permission to view the indicator data, so the data
-                    // must be masked
-                    if (!isset($groups['groupID'][$line['groupID']]))
-                    {
-                        $line['data'] = '[protected data]';
-                    }
-                }
+                $line['data'] = '[protected data]';
             }
             $name = isset($user[0]) ? "{$user[0]['Fname']} {$user[0]['Lname']}" : $line['userID'];
             $line['name'] = $name;
@@ -2497,7 +2476,8 @@ class Form
     }
 
     /**
-     * Check if field is masked/protected
+     * Check whether the current user lacks group access to a protected field.
+     * Request ownership does not grant access to protected field data.
      * @param int $indicatorID
      * @param int $recordID
      * @return int (0 = not masked, 1 = masked)
@@ -2511,10 +2491,6 @@ class Form
             return 0;
         }
 
-        if (is_numeric($recordID) && ($this->getOwnerID($recordID) == $this->login->getUserID()))
-        {
-            return 0;
-        }
         foreach ($res as $indicator)
         {
             if ($this->login->checkGroup($indicator['groupID']))
