@@ -214,7 +214,8 @@ switch ($action) {
         $t_form->assign('empUID', (int)$login->getEmpUID());
         $t_form->assign('empMembership', $login->getMembership());
         $t_form->assign('name', XSSHelpers::sanitizeHTML($recordInfo['name']));
-        $t_form->assign('title', XSSHelpers::sanitizeHTML($recordInfo['title']));
+        $sanitizedTitle = XSSHelpers::sanitizeHTML($recordInfo['title']);
+        $t_form->assign('title', $sanitizedTitle);
         $t_form->assign('priority', (int)$recordInfo['priority']);
         $t_form->assign('submitted', XSSHelpers::sanitizeHTML($recordInfo['submitted']));
         $t_form->assign('stepID', (int)$recordInfo['stepID']);
@@ -262,7 +263,8 @@ switch ($action) {
                     }
                 }
 
-                $main->assign('body', $t_form->fetch(customTemplate('print_form.tpl')));
+                $printForm = $t_form->fetch(customTemplate('print_form.tpl'));
+                $main->assign('body', XSSHelpers::escapeBackticksInScripts($printForm, $sanitizedTitle));
 
                 break;
         }
