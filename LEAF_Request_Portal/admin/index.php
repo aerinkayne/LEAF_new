@@ -122,6 +122,7 @@ switch ($action) {
         $tz = isset($settings['timeZone']) ? $settings['timeZone'] : null;
 
         $t_form->assign('orgchartPath', $site_paths['orgchart_path']);
+        $t_form->assign('nationalOrgchartPath', NATIONAL_ORGCHART_PATH);
         $t_form->assign('CSRFToken', $_SESSION['CSRFToken']);
         $t_form->assign('timeZone', $tz);
         $t_form->assign('orgchartImportTag', $settings['orgchartImportTags'][0]);

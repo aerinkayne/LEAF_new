@@ -26,7 +26,17 @@ class DataActionLogger
         $this->login = $login;
     }
 
-    public function logAction($verb, $type, $toLog)
+    /**
+     * Records a data action, optionally overriding the actor label shown in history.
+     *
+     * @param string $verb
+     * @param string $type
+     * @param array $toLog
+     * @param string|null $userDisplay
+     *
+     * @return void
+     */
+    public function logAction($verb, $type, $toLog, ?string $userDisplay = null)
     {
 
         $action = $verb . '-' . $type;
@@ -34,7 +44,7 @@ class DataActionLogger
         $vars = array(
             ':userID' => (int)$this->login->getEmpUID(),
             ':action' => $action,
-            ':userDisplay' =>  $this->login->getName()
+            ':userDisplay' => $userDisplay ?? $this->login->getName()
         );
 
         $sql =
