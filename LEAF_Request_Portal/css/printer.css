@@ -340,7 +340,7 @@ img {
   visibility: initial;
 }
 
-#qrcode-js {
+body.leaf-request-printview #qrcode-js {
   display: block !important;
   width: 112px !important;
   height: 112px !important;
@@ -349,11 +349,11 @@ img {
   background: #ffffff;
 }
 
-#qrcode-js canvas {
+body.leaf-request-printview #qrcode-js canvas {
   display: none !important;
 }
 
-#qrcode-js img {
+body.leaf-request-printview #qrcode-js img {
   display: block !important;
   visibility: visible !important;
   width: 112px !important;
@@ -363,13 +363,13 @@ img {
   print-color-adjust: exact !important;
 }
 
-#header {
+body.leaf-request-printview #header {
   position: relative;
   height: 144px;
 }
 
-#headerDescription,
-span#headerLabel {
+body.leaf-request-printview #headerDescription,
+body.leaf-request-printview span#headerLabel {
   left: 160px;
 }
 

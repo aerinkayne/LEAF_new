@@ -495,8 +495,7 @@ switch ($action) {
         $main->assign('city', $settings['subHeading'] == '' ? $config->city : XSSHelpers::sanitizeHTML($settings['subHeading']));
         $main->assign('logout', true);
         $main->assign('javascripts', array(
-            APP_JS_PATH . '/qr-code/qrcode.min.js',
-            'js/qrcodePrint.js'));
+            APP_JS_PATH . '/qr-code/qrcode.min.js'));
         $main->assign('leafSecure', XSSHelpers::sanitizeHTML($settings['leafSecure']));
         $main->assign('revision', XSSHelpers::sanitizeHTML($settings['version']));
 
@@ -574,7 +573,6 @@ $qrcodeLibrary = APP_JS_PATH . '/qr-code/qrcode.min.js';
 if (!in_array($qrcodeLibrary, $javascripts, true)) {
     $javascripts[] = $qrcodeLibrary;
 }
-$javascripts[] = 'js/qrcodePrint.js';
 $main->assign('javascripts', $javascripts);
 
 if (!isset($_GET['iframe'])) {
