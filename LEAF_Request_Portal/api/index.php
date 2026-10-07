@@ -75,7 +75,15 @@ $controllerMap->register('formStack', function () use ($p_db, $login, $action) {
 });
 
 // admin only do not scrub output returns Json data needed for proper functionality
-if ($login->checkGroup(1) || ($key === 'group' && isset($parts[0]) && $parts[0] === '1' && isset($parts[1]) && $parts[1] === 'members')) {
+$isReadOnlyGroupList = $_SERVER['REQUEST_METHOD'] === 'GET'
+    && $key === 'group'
+    && isset($parts[0])
+    && $parts[0] === 'list'
+    && count($parts) === 1;
+
+if ($login->checkGroup(1)
+    || $isReadOnlyGroupList
+    || ($key === 'group' && isset($parts[0]) && $parts[0] === '1' && isset($parts[1]) && $parts[1] === 'members')) {
     $controllerMap->register('group', function () use ($p_db, $login, $action) {
         $groupController = new Portal\GroupController($p_db, $login);
         echo $groupController->handler($action);
