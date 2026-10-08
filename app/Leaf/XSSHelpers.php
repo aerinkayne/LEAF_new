@@ -271,6 +271,31 @@ class XSSHelpers
     }
 
     /**
+     * Escape backticks in a value after it has been rendered inside script blocks.
+     *
+     * @param string $html rendered HTML
+     * @param string $value rendered value to protect
+     *
+     * @return string
+     */
+    public static function escapeBackticksInScripts($html, $value)
+    {
+        if ($html === '' || $value === '' || strpos($value, '`') === false) {
+            return $html;
+        }
+
+        $escapedValue = str_replace('`', '\\x60', $value);
+
+        return preg_replace_callback(
+            '/(<script\\b[^>]*>)(.*?)(<\\/script>)/is',
+            function ($matches) use ($value, $escapedValue) {
+                return $matches[1] . str_replace($value, $escapedValue, $matches[2]) . $matches[3];
+            },
+            $html
+        );
+    }
+
+    /**
      * Sanitize a HTML string, allows some tags for use in rich text editors.
      * Used in form field headings, which include some links and formatted text
      *
