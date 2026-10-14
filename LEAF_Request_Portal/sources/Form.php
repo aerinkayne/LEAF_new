@@ -630,13 +630,14 @@ class Form
                 $form[$idx]['value'] = $temp !== null ? $temp : preg_split('/,(?!\s)/', $data[0]['data']);
             }
 
-            // prevent masked data from being output
+            // prevent masked data from being output. When viewing, a user who
+            // cannot read the field always sees "[protected data]" (even if they
+            // can write it); the blank, editable value is produced only on the
+            // edit path (ajaxIndex.php a=getindicator), so an authorized writer
+            // can overwrite without being shown the existing protected value.
             if ($form[$idx]['isMasked'])
             {
-                if ($form[$idx]['isWritable']) {
-                    $form[$idx]['value'] = '';
-                    $form[$idx]['displayedValue'] = '';
-                } elseif (isset($data[0]['data'])
+                if (isset($data[0]['data'])
                     && ($data[0]['format'] == 'fileupload'
                         || $data[0]['format'] == 'image')) {
                     $form[$idx]['value'] = $this->fileToArray('[protected data]');
@@ -4723,19 +4724,14 @@ class Form
 
                 if ($child[$idx]['isMasked'])
                 {
-                    if ($child[$idx]['isWritable']) {
-                        $child[$idx]['value'] = '';
-                        $child[$idx]['displayedValue'] = '';
-                    } else {
-                        $child[$idx]['value'] = (isset($data[$idx]['data']) && $data[$idx]['data'] != '')
-                                                    ? '[protected data]' : '';
-                        if ($field['format'] == 'fileupload'
-                            || $field['format'] == 'image') {
-                            $child[$idx]['displayedValue'] = $this->fileToArray('[protected data]');
-                        }
-                        if(isset($child[$idx]['displayedValue']) && $child[$idx]['displayedValue'] != '') {
-                            $child[$idx]['displayedValue'] = '[protected data]';
-                        }
+                    $child[$idx]['value'] = (isset($data[$idx]['data']) && $data[$idx]['data'] != '')
+                                                ? '[protected data]' : '';
+                    if ($field['format'] == 'fileupload'
+                        || $field['format'] == 'image') {
+                        $child[$idx]['displayedValue'] = $this->fileToArray('[protected data]');
+                    }
+                    if(isset($child[$idx]['displayedValue']) && $child[$idx]['displayedValue'] != '') {
+                        $child[$idx]['displayedValue'] = '[protected data]';
                     }
                 }
 

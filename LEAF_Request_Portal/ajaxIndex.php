@@ -61,6 +61,20 @@ switch ($action) {
             $recordID = (int)$_GET['recordID'];
 
             $indicator = $form->getIndicator($indicatorID, $series, $recordID);
+
+            // On the edit form, a masked field the user can write is shown blank
+            // (editable) instead of "[protected data]" so an authorized writer can
+            // enter a value without being shown the existing protected value. The
+            // display paths keep "[protected data]".
+            foreach ($indicator as $maskedIID => $maskedField)
+            {
+                if (!empty($maskedField['isMasked']) && !empty($maskedField['isWritable']))
+                {
+                    $indicator[$maskedIID]['value'] = '';
+                    $indicator[$maskedIID]['displayedValue'] = '';
+                }
+            }
+
             $recordInfo = $form->getRecordInfo($recordID);
 
             $t_form->left_delimiter = '<!--{';
