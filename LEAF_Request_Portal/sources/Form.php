@@ -630,7 +630,11 @@ class Form
                 $form[$idx]['value'] = $temp !== null ? $temp : preg_split('/,(?!\s)/', $data[0]['data']);
             }
 
-            // prevent masked data from being output
+            // prevent masked data from being output. When viewing, a user who
+            // cannot read the field always sees "[protected data]" (even if they
+            // can write it); the blank, editable value is produced only on the
+            // edit path (ajaxIndex.php a=getindicator), so an authorized writer
+            // can overwrite without being shown the existing protected value.
             if ($form[$idx]['isMasked'])
             {
                 if (isset($data[0]['data'])
