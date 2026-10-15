@@ -416,6 +416,7 @@ var LeafFormGrid = function (containerID, options) {
     var isNumeric = true;
     var idKey = "id" + key;
     var tDate;
+    var datePattern = /^(?:(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4})(?:[ T].*)?|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{2,4}))(?:[ T].*)?$/i;
     for (let i in currentData) {
       if (currentData[i][key] == undefined) {
         currentData[i][key] = document.querySelector(`#${prefixID}${currentData[i].recordID}_${key}`)?.innerHTML;
@@ -466,8 +467,15 @@ var LeafFormGrid = function (containerID, options) {
         currentData[i].sDate[key] = 0;
 
         if (currentData[i][key] != undefined && currentData[i][key] !== "") {
-          tDate = Date.parse(currentData[i][key]);
-          if (!isNaN(tDate)) {
+          tDate = null;
+          if (
+            typeof currentData[i][key] === "string" &&
+            isNaN(currentData[i][key]) &&
+            datePattern.test(currentData[i][key])
+          ) {
+            tDate = Date.parse(currentData[i][key]);
+          }
+          if (tDate != null && !isNaN(tDate)) {
             currentData[i].sDate[key] = tDate;
           } else {
             isDate = false;
