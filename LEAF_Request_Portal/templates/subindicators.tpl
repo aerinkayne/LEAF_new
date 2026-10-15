@@ -152,25 +152,53 @@
             <div id="textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->" style="text-align: right; font-size: 12px"><span class="link">formatting options</span></div>
             <script>
             $(function() {
-                var indicator = $('#<!--{$indicator.indicatorID|strip_tags}-->');
-                if(XSSHelpers.containsTags(indicator.val(), ['<b>','<i>','<u>','<ol>','<li>','<p>','<td>'])) {
-                    useAdvancedEditor();
-                }
-                else {
-                	indicator.val(indicator.val().replace(/(?:\<br\s?\/?>)+\r?\n?/g, "\n"));
-                    document.getElementById('<!--{$indicator.indicatorID|strip_tags}-->')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
-                }
-
-                function cleanFromMS(htmlIn = '') {
+                const editorPurify = DOMPurify();
+                const editorCleanHTML = (htmlIn = '') => {
                     if (htmlIn.trim() === '' ) {
                         return htmlIn;
                     } else {
-                        const editorPurify = DOMPurify();
-                        //Create instance specific to this content. Add custom hook to strip out Microsoft o: and v: tags, and 'mso-' styles
+                        const cleanHTML = editorPurify.sanitize(htmlIn, {
+                            /*Tags allowed by XSSHelpers.sanitizeHTML (registered to smarty as 'sanitize') */
+                            ALLOWED_TAGS: [
+                                'b', 'i', 'u', 'ol', 'ul', 'li', 'br', 'p', 'table',
+                                'td', 'tr', 'thead', 'tbody', 'span', 'strong', 'em', 'colgroup', 'col'
+                            ],
+                            ALLOWED_ATTR: ['style', 'class', 'href', 'target'],
+
+                            //forbid script and Mso-specific inline styles and empty tags
+                            FORBID_TAGS: [ 'script', 'meta', 'link', 'xml', 'font', 'o:p', 'st1:style' ],
+                        });
+
+                        return cleanHTML;
+                    }
+                }
+                let indicator = $('#<!--{$indicator.indicatorID|strip_tags}-->');
+                const currentValue = editorCleanHTML(indicator.val());
+
+                if(XSSHelpers.containsTags(currentValue, ['<b>','<i>','<u>','<ol>','<li>','<p>','<td>'])) {
+                    useAdvancedEditor();
+                }
+                else {
+                    indicator.val(currentValue.replace(/(?:\<br\s?\/?>)+\r?\n?/g, "\n"));
+                    document.getElementById('<!--{$indicator.indicatorID|strip_tags}-->')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
+                }
+
+                function useAdvancedEditor() {
+                    const trumbowValue = currentValue.replace(/\n/g, '<br>');
+                    indicator.val(trumbowValue);
+                    indicator.trumbowyg({
+                        btns: ['bold', 'italic', 'underline', '|', 'unorderedList', 'orderedList', '|', 'justifyLeft', 'justifyCenter', 'justifyRight', 'fullscreen']
+                    });
+                    $('#textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->').css('display', 'none');
+                    document.querySelector('div.response.blockIndicator_<!--{$indicator.indicatorID|strip_tags}--> .trumbowyg-editor')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
+
+                    indicator.on('tbwpaste', function() {
+                        //If pasted, add custom hook to the DomPurify instance specific to this content to strip out Microsoft o: and v: tags, and 'mso-' styles
                         editorPurify.addHook('afterSanitizeAttributes', (node) => {
                             if (node.hasAttribute('style')) {
                                 const rawStyle = node.getAttribute('style');
-                                const style = rawStyle.replace(/\s*mso-[\w-]+\s*:\s*(?:"[^"]*"|'[^']*'|[^;'"]+)\s*;?/gi, '');
+                                let style = rawStyle.replace(/\s*mso-[\w-]+\s*:\s*(?:"[^"]*"|'[^']*'|[^;'"]+)\s*;?/gi, '');
+                                style = style.replace(/\n/g, '');
                                 if (style.trim() === '') {
                                     node.removeAttribute('style');
                                 } else {
@@ -188,36 +216,10 @@
                                 }
                             }
                         });
-
-                        const cleanHTML = editorPurify.sanitize(htmlIn, {
-                            /* (sanitize method is registered to smarty from XSSHelpers.sanitizeHTML, which allows the tags below) */
-                            ALLOWED_TAGS: [
-                                'b', 'i', 'u', 'ol', 'ul', 'li', 'br', 'p', 'table',
-                                'td', 'tr', 'thead', 'tbody', 'span', 'strong', 'em', 'colgroup', 'col'
-                            ],
-                            ALLOWED_ATTR: ['style', 'class', 'href', 'target'],
-
-                            //forbid Mso-specific inline styles and empty tags
-                            FORBID_TAGS: ['meta', 'link', 'xml', 'font', 'o:p', 'st1:style'],
-                        });
-                        editorPurify.removeAllHooks();
-                        return cleanHTML;
-                    }
-                }
-                function useAdvancedEditor() {
-                    const currentValue = XSSHelpers.stripTags(indicator.val(), ['<script>']);
-                    const trumbowValue = currentValue.replace(/\n/g, '<br>');
-                    indicator.val(trumbowValue);
-                    indicator.trumbowyg({
-                        btns: ['bold', 'italic', 'underline', '|', 'unorderedList', 'orderedList', '|', 'justifyLeft', 'justifyCenter', 'justifyRight', 'fullscreen']
-                    });
-                    $('#textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->').css('display', 'none');
-                    document.querySelector('div.response.blockIndicator_<!--{$indicator.indicatorID|strip_tags}--> .trumbowyg-editor')?.setAttribute('aria-labelledby', 'format_label_<!--{$indicator.indicatorID|strip_tags}-->');
-
-                    indicator.on('tbwpaste', function() {
                         const currHTML = indicator.trumbowyg('html');
-                        const cleanHTML = cleanFromMS(currHTML);
+                        const cleanHTML = editorCleanHTML(currHTML);
                         indicator.trumbowyg('html', cleanHTML);
+                        editorPurify.removeAllHooks();
                     });
                 }
                 $('#textarea_format_button_<!--{$indicator.indicatorID|strip_tags}-->').on('click', function() {
