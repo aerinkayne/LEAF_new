@@ -10,7 +10,7 @@ COMMIT;
 /**** Revert DB *****
 START TRANSACTION;
 
-ALTER TABLE `indicators` DROP COLUMN `redirects`;
+ALTER TABLE `sites` DROP COLUMN `redirects`;
 
 UPDATE `settings` SET `data` = '2026082300' WHERE `settings`.`setting` = 'dbversion';
 
