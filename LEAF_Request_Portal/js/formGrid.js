@@ -416,6 +416,8 @@ var LeafFormGrid = function (containerID, options) {
     var isNumeric = true;
     var idKey = "id" + key;
     var tDate;
+    
+    // Matches numeric dates separated by -, /, or . and English month-name dates (e.g., Oct 19, 2026),
     var datePattern = /^(?:(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4})(?:[ T].*)?|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{2,4}))(?:[ T].*)?$/i;
     for (let i in currentData) {
       if (currentData[i][key] == undefined) {
