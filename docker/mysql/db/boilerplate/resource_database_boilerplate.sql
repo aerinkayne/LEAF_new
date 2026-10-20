@@ -575,6 +575,7 @@ CREATE TABLE `sites` (
   `launchpadID` mediumint unsigned NOT NULL,
   `site_type` varchar(8) NOT NULL,
   `site_path` varchar(250) NOT NULL,
+  `site_directory` varchar(250) NOT NULL DEFAULT '',
   `site_uploads` varchar(250) DEFAULT NULL,
   `portal_database` varchar(250) DEFAULT NULL,
   `orgchart_path` varchar(250) DEFAULT NULL,
@@ -584,6 +585,7 @@ CREATE TABLE `sites` (
   `created` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `site_path` (`site_path`),
+  KEY `site_directory` (`site_directory`),
   KEY `site_type` (`site_type`),
   KEY `launchpadID` (`launchpadID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;

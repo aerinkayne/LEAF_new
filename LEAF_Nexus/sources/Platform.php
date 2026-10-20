@@ -37,7 +37,7 @@ class Platform
     {
         $orgchart_path = strpos(LEAF_NEXUS_URL, HTTP_HOST) !== false ? str_replace('/orgchart', '', trim(PORTAL_PATH, '/')) : trim(PORTAL_PATH, '/');
         $vars = array(':orgchart_path' => '/' . $orgchart_path);
-        $sql = 'SELECT `launchpadID`, `site_path`, `portal_database`
+        $sql = 'SELECT `launchpadID`, `site_path`, `site_directory`, `portal_database`
                 FROM `sites`
                 WHERE `orgchart_path` = :orgchart_path
                 AND `site_type` = "portal"';

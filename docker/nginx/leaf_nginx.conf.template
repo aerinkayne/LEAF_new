@@ -185,14 +185,6 @@ server {
         return 301 $uri$is_args$args;
     }
 
-    location / {
-        try_files $uri $uri/ /index.php$is_args$args @loadurlcheck;
-    }
-
-    location @loadurlcheck {
-        rewrite .* /scripts/landingpage.php;
-    }
-
     #this is for everything except gallery.php and svgs since those need to load still
     location ~* ^(.*)/libs/dynicons(?!(/gallery.php|/(.*).svg)){
 
@@ -219,7 +211,7 @@ server {
     }
 
     location ~ \.php$ {
-        try_files $uri $uri/ /index.php @loadurlcheck;
+        try_files $uri $uri/ /index.php =404;
         fastcgi_pass ${LEAF_POD}:9000;
         fastcgi_index index.php;
         fastcgi_buffers 16 16k;

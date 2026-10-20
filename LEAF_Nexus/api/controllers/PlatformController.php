@@ -54,6 +54,7 @@ class PlatformController extends RESTfulResponse
                         $return_value[] = array(
                             'launchpadID' => $portal['launchpadID'],
                             'site_path' => $portal['site_path'],
+                            'site_directory' => $portal['site_directory'],
                             'orgchartImportTags' => $this->platform->getTags($this->db)
                         );
                     }
