@@ -6,6 +6,11 @@ upstream backend_lq_api_servers{
   server ${NGINX_POD}:${HTTP_API_LQ_PORT};
 }
 
+map $http_leaf_large_query $api_backend {
+    default backend_api_servers;
+    "~*^true$" backend_lq_api_servers;
+}
+
 server {
     listen ${HTTP_PORT} default_server;
     #listen [::]:${HTTP_PORT};
@@ -286,7 +291,7 @@ server {
     }
 
     location ~ /api/(.*?)$ {
-        proxy_pass http://backend_api_servers;
+        proxy_pass http://$api_backend;
 
         #this is what is used to tell nginx that we want the next server
         #proxy_next_upstream error timeout http_503;
