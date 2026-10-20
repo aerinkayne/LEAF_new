@@ -340,6 +340,39 @@ img {
   visibility: initial;
 }
 
+body.leaf-request-printview #qrcode-js {
+  display: block !important;
+  width: 112px !important;
+  height: 112px !important;
+  padding: 8px;
+  margin: 4px 16px 0 8px;
+  background: #ffffff;
+}
+
+body.leaf-request-printview #qrcode-js canvas {
+  display: none !important;
+}
+
+body.leaf-request-printview #qrcode-js img {
+  display: block !important;
+  visibility: visible !important;
+  width: 112px !important;
+  height: 112px !important;
+  image-rendering: pixelated;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+body.leaf-request-printview #header {
+  position: relative;
+  height: 144px;
+}
+
+body.leaf-request-printview #headerDescription,
+body.leaf-request-printview span#headerLabel {
+  left: 160px;
+}
+
 div#tabcontainer_tablist {
   display: none;
   visibility: hidden;
