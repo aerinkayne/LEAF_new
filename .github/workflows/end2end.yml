@@ -95,7 +95,7 @@ jobs:
               https://host.docker.internal/health-check-server > /dev/null &&
               curl --insecure --fail --silent --show-error --max-time 5 \
               --resolve host.docker.internal:443:127.0.0.1 \
-              https://host.docker.internal/Test_Request_Portal/ > /dev/null; then
+              https://host.docker.internal/LEAF_Request_Portal/ > /dev/null; then
               exit 0
             fi
             sleep 2
@@ -109,6 +109,14 @@ jobs:
           set -euo pipefail
           docker compose run --rm --no-deps --entrypoint go --workdir /API-tests \
             api-test-helper test -count=1 -timeout=20m -v 2>&1 | tee ci-results/api-tests.log
+
+      - name: Verify initialized test portal
+        run: |
+          set -euo pipefail
+          curl --insecure --fail-with-body --silent --show-error --max-time 30 \
+            --resolve host.docker.internal:443:127.0.0.1 \
+            https://host.docker.internal/Test_Request_Portal/ \
+            --output ci-results/test-portal-readiness.html
 
       - name: Run Playwright suite serially
         timeout-minutes: 55
