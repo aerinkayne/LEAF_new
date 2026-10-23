@@ -9,9 +9,9 @@
             </span>
             <script>
                 var stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = false;
-                const sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("xhrIndicator_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
-                const sensitiveMask_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("<!--{$indicator.indicatorID|strip_tags}-->_masked");
-                const sensitiveCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
+                var sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("xhrIndicator_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
+                var sensitiveMask_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("<!--{$indicator.indicatorID|strip_tags}-->_masked");
+                var sensitiveCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
 
                 sensitiveMask_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.addEventListener('mouseenter', function () {
                     if (stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> === false) {
