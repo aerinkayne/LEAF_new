@@ -62,28 +62,6 @@ switch ($action) {
 
             $indicator = $form->getIndicator($indicatorID, $series, $recordID);
 
-            // On the edit form, a masked field the user can write is shown blank
-            // (editable) instead of "[protected data]" so an authorized writer can
-            // enter a value without being shown the existing protected value. The
-            // display paths keep "[protected data]". getIndicator nests child
-            // fields under ['child'], so walk the whole tree.
-            $blankMaskedWritable = function (&$fields) use (&$blankMaskedWritable) {
-                foreach ($fields as &$maskedField)
-                {
-                    if (!empty($maskedField['isMasked']) && !empty($maskedField['isWritable']))
-                    {
-                        $maskedField['value'] = '';
-                        $maskedField['displayedValue'] = '';
-                    }
-                    if (!empty($maskedField['child']) && is_array($maskedField['child']))
-                    {
-                        $blankMaskedWritable($maskedField['child']);
-                    }
-                }
-                unset($maskedField);
-            };
-            $blankMaskedWritable($indicator);
-
             $recordInfo = $form->getRecordInfo($recordID);
 
             $t_form->left_delimiter = '<!--{';
