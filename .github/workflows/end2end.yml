@@ -1,0 +1,143 @@
+name: E2E
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/end2end.yml'
+      - 'docker/docker-compose.ci.yml'
+      - 'docker/playwright/playwright.dockerfile'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  end2end:
+    name: End-to-end tests
+    runs-on: ubuntu-4-cores-22.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      COMPOSE_FILE: docker/docker-compose.yml:docker/docker-compose.ci.yml
+      COMPOSE_PROJECT_NAME: leaf-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      REMOTE_USER: '\tester'
+      BUILD_UID: '1000'
+      HTTP_PORT: '8080'
+      HTTPS_PORT: '8443'
+    steps:
+      - name: Check out LEAF
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Verify test repository credential
+        env:
+          TESTS_REPO_TOKEN: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TESTS_REPO_TOKEN" ]]; then
+            echo "::error::Configure the LEAF_TESTS_READ_TOKEN Actions secret before running E2E."
+            exit 1
+          fi
+
+      - name: Read pinned test revision
+        id: tests
+        run: |
+          set -euo pipefail
+          echo "revision=$(git rev-parse HEAD:LEAF-Automated-Tests)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out pinned automated tests
+        uses: actions/checkout@v5
+        with:
+          repository: software/LEAF-Automated-Tests
+          ref: ${{ steps.tests.outputs.revision }}
+          path: LEAF-Automated-Tests
+          token: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Prepare disposable environment
+        run: |
+          set -euo pipefail
+          mkdir -p ci-results
+          docker version
+          docker compose version
+          docker compose config --quiet
+          # The development stack uses bind mounts; PHP needs to write compiled templates and uploads.
+          sudo chown -R 33:33 LEAF_Request_Portal LEAF_Nexus LEAF_library_test_uploads
+          chmod 644 docker/env_files/leaf.key docker/env_files/leaf.pem
+          sed -i 's/\r$//' docker/mysql/dev_bootstrap.sh
+
+      - name: Build application and browser images
+        timeout-minutes: 20
+        run: docker compose build php-fpm php-fpm-large-queries nginx playwright
+
+      - name: Start disposable application services
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          docker compose up -d --wait --wait-timeout 300 mysql
+          docker compose up -d php-fpm php-fpm-large-queries nginx smtp4dev leaf-agent
+
+      - name: Wait for application readiness
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            echo "Checking application readiness ($attempt/60)"
+            if curl --insecure --fail --silent --show-error --max-time 5 \
+              --resolve host.docker.internal:443:127.0.0.1 \
+              https://host.docker.internal/health-check-server > /dev/null &&
+              curl --insecure --fail --silent --show-error --max-time 5 \
+              --resolve host.docker.internal:443:127.0.0.1 \
+              https://host.docker.internal/Test_Request_Portal/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::LEAF did not become ready within the startup deadline."
+          exit 1
+
+      - name: Initialize test data and run API tests
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          docker compose run --rm --no-deps --entrypoint go --workdir /API-tests \
+            api-test-helper test -count=1 -timeout=20m -v 2>&1 | tee ci-results/api-tests.log
+
+      - name: Run Playwright suite serially
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          docker compose run --rm --no-deps -e CI=true playwright \
+            npx --no-install playwright test --workers=1 2>&1 | tee ci-results/playwright.log
+
+      - name: Collect container diagnostics
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-results
+          docker compose ps -a > ci-results/containers.txt
+          docker compose logs --no-color > ci-results/containers.log 2>&1
+
+      - name: Upload reports and diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-results-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ci-results/
+            LEAF-Automated-Tests/end2end/playwright-report/
+            LEAF-Automated-Tests/end2end/test-results/
+            LEAF-Automated-Tests/end2end/test-results.json
+
+      - name: Remove disposable services and volumes
+        if: ${{ always() }}
+        run: docker compose down --volumes --remove-orphans --timeout 30

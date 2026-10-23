@@ -1,11 +1,10 @@
 FROM node:24-slim
 WORKDIR /usr/app/leaf
 
-# Copy just package.json
-COPY LEAF-Automated-Tests/end2end/package.json ./
+# Install the committed dependency versions, including the matching Playwright version.
+COPY LEAF-Automated-Tests/end2end/package.json LEAF-Automated-Tests/end2end/package-lock.json ./
 
-# Use npm install (generates lock file inside container)
-RUN npm install
+RUN npm ci
 
 # Install Playwright browsers
 RUN npx playwright install --with-deps
