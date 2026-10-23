@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out LEAF
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -50,7 +50,7 @@ jobs:
           echo "revision=$(git rev-parse HEAD:LEAF-Automated-Tests)" >> "$GITHUB_OUTPUT"
 
       - name: Check out pinned automated tests
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: software/LEAF-Automated-Tests
           ref: ${{ steps.tests.outputs.revision }}
