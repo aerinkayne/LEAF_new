@@ -1,0 +1,82 @@
+name: E2E Preflight
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/end2end-preflight.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Verify E2E prerequisites
+    runs-on: ubuntu-4-cores-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out LEAF
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify runner and Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -m
+          nproc
+          free -h
+          docker version
+          docker info
+          docker compose version
+
+      - name: Verify test repository credential
+        shell: bash
+        env:
+          TESTS_REPO_TOKEN: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TESTS_REPO_TOKEN" ]]; then
+            echo "::error::Configure the LEAF_TESTS_READ_TOKEN Actions secret with read access to software/LEAF-Automated-Tests."
+            exit 1
+          fi
+
+      - name: Read pinned test revision
+        id: tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "revision=$(git rev-parse HEAD:LEAF-Automated-Tests)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out pinned automated tests
+        uses: actions/checkout@v4
+        with:
+          repository: software/LEAF-Automated-Tests
+          ref: ${{ steps.tests.outputs.revision }}
+          path: LEAF-Automated-Tests
+          token: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Verify test checkout
+        shell: bash
+        env:
+          EXPECTED_REVISION: ${{ steps.tests.outputs.revision }}
+        run: |
+          set -euo pipefail
+          actual_revision=$(git -C LEAF-Automated-Tests rev-parse HEAD)
+          if [[ "$actual_revision" != "$EXPECTED_REVISION" ]]; then
+            echo "::error::The automated-tests checkout does not match LEAF's pinned revision."
+            exit 1
+          fi
+          test -f LEAF-Automated-Tests/end2end/package-lock.json
+          test -f LEAF-Automated-Tests/end2end/playwright.config.ts
+          {
+            echo "## E2E preflight passed"
+            echo "- Runner: ubuntu-4-cores-22.04"
+            echo "- Docker daemon and Docker Compose are accessible."
+            echo "- Private automated-tests repository is readable."
+            echo "- Automated-tests revision: $actual_revision"
+            echo ""
+            echo "This checks prerequisites only; it does not start LEAF or run tests."
+          } >> "$GITHUB_STEP_SUMMARY"
