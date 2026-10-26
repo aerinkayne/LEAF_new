@@ -70,6 +70,9 @@ jobs:
           docker compose config --quiet
           # The development stack uses bind mounts; PHP needs to write compiled templates and uploads.
           sudo chown -R 33:33 LEAF_Request_Portal LEAF_Nexus LEAF_library_test_uploads
+          # Icons without committed cache entries are generated on first request.
+          sudo install -d -o 33 -g 33 -m 755 app/libs/dynicons/cache
+          sudo chown -R 33:33 app/libs/dynicons/cache
           chmod 644 docker/env_files/leaf.key docker/env_files/leaf.pem
           sed -i 's/\r$//' docker/mysql/dev_bootstrap.sh
 
