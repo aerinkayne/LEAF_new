@@ -61,6 +61,24 @@ jobs:
           token: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
           persist-credentials: false
 
+      - name: Record automated-tests revision
+        env:
+          EXPECTED_REVISION: ${{ steps.tests.outputs.revision }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-results
+          git -C LEAF-Automated-Tests rev-parse HEAD | tee ci-results/automated-tests-revision.txt
+          if [[ "$(cat ci-results/automated-tests-revision.txt)" != "$EXPECTED_REVISION" ]]; then
+            echo "::error::Automated-tests checkout does not match LEAF's pinned revision."
+            exit 1
+          fi
+          {
+            echo "## Automated tests"
+            echo "- Source: software/LEAF-Automated-Tests"
+            echo "- Commit: $(cat ci-results/automated-tests-revision.txt)"
+            echo "- CI uses the exact submodule commit recorded in the selected LEAF revision."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare disposable environment
         run: |
           set -euo pipefail
