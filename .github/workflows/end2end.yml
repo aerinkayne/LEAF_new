@@ -15,7 +15,7 @@ on:
         type: string
   pull_request:
     branches:
-      - main
+      - master
     types: [opened, synchronize, reopened]
 
 permissions:
