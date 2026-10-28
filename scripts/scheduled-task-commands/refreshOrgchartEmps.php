@@ -10,10 +10,10 @@ $db = new App\Leaf\Db(DIRECTORY_HOST, DIRECTORY_USER, DIRECTORY_PASS, 'national_
 
 $vars = array();
 
-$sql = 'SELECT `site_path`
+$sql = 'SELECT `site_directory`
         FROM `sites`
         WHERE `site_type` = "orgchart"
-        ORDER BY `site_path`';
+        ORDER BY `site_directory`';
 
 $paths = $db->prepared_query($sql, $vars);
 
@@ -24,7 +24,7 @@ echo "Refresh Orgcharts Started ...\r\n";
 $forgcharts = fopen('/var/www/tmp/refreshOrgcharts.txt', 'w');
 
 foreach ($paths as $path) {
-    $site = rtrim($path['site_path'], '/');
+    $site = rtrim($path['site_directory'], '/');
     fwrite($forgcharts, "{$dir}{$site}/\r\n");
 }
 

@@ -28,7 +28,7 @@ class Site
 
     public function getAllSitePaths()
     {
-        $res = $this->db->prepared_query("SELECT site_type, site_path FROM sites ORDER BY site_path ASC", null);
+        $res = $this->db->prepared_query("SELECT site_type, site_path, site_directory FROM sites ORDER BY site_path ASC", null);
         return $res;
     }
 

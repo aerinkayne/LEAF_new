@@ -46,20 +46,34 @@ $loader->addNamespace('Leaf', $curr_dir . '/libs/logger/formatters');
 
 $working_dir = $curr_dir;
 
-if (is_dir($working_dir . $site_paths['site_path'])) {
-    $loader->addNamespace('Portal', $working_dir . $site_paths['site_path']);
-    $loader->addNamespace('Portal', $working_dir . $site_paths['site_path'] . '/api');
-    $loader->addNamespace('Portal', $working_dir . $site_paths['site_path'] . '/api/controllers');
-    $loader->addNamespace('Portal', $working_dir . $site_paths['site_path'] . '/sources');
-    $loader->addNamespace('Portal', $working_dir . $site_paths['site_path'] . '/scripts/events');
+if (is_dir($working_dir . $site_paths['site_directory'])) {
+    $loader->addNamespace('Portal', $working_dir . $site_paths['site_directory']);
+    $loader->addNamespace('Portal', $working_dir . $site_paths['site_directory'] . '/api');
+    $loader->addNamespace('Portal', $working_dir . $site_paths['site_directory'] . '/api/controllers');
+    $loader->addNamespace('Portal', $working_dir . $site_paths['site_directory'] . '/sources');
+    $loader->addNamespace('Portal', $working_dir . $site_paths['site_directory'] . '/scripts/events');
 }
 
-if (is_dir($working_dir . $site_paths['orgchart_path'])) {
+/*
+    TODO: move this to the Site class
+*/
+$vars = array(':site_path' => $site_paths['orgchart_path']);
+$sql = 'SELECT site_uploads, site_directory
+        FROM sites
+        WHERE site_path= BINARY :site_path';
 
-    $loader->addNamespace('Orgchart', $working_dir . $site_paths['orgchart_path']);
-    $loader->addNamespace('Orgchart', $working_dir . $site_paths['orgchart_path'] . '/api');
-    $loader->addNamespace('Orgchart', $working_dir . $site_paths['orgchart_path'] . '/api/controllers');
-    $loader->addNamespace('Orgchart', $working_dir . $site_paths['orgchart_path'] . '/sources');
+$oc_site_paths = $file_paths_db->prepared_query($sql, $vars)[0];
+
+if (empty($oc_site_paths['site_directory'])) {
+    $oc_site_paths['site_directory'] = $site_paths['orgchart_path'];
+}
+
+if (is_dir($working_dir . $oc_site_paths['site_directory'])) {
+
+    $loader->addNamespace('Orgchart', $working_dir . $oc_site_paths['site_directory']);
+    $loader->addNamespace('Orgchart', $working_dir . $oc_site_paths['site_directory'] . '/api');
+    $loader->addNamespace('Orgchart', $working_dir . $oc_site_paths['site_directory'] . '/api/controllers');
+    $loader->addNamespace('Orgchart', $working_dir . $oc_site_paths['site_directory'] . '/sources');
 }
 
 /* This ends the deprecation area
@@ -95,16 +109,6 @@ if (class_exists('Portal\Config')) {
     $config = new Portal\Config($site_paths, $settings);
     if (!defined('PORTAL_CONFIG')) define('PORTAL_CONFIG', $config);
 }
-
-/*
-    TODO: move this to the Site class
-*/
-$vars = array(':site_path' => $site_paths['orgchart_path']);
-$sql = 'SELECT site_uploads
-        FROM sites
-        WHERE site_path= BINARY :site_path';
-
-$oc_site_paths = $file_paths_db->prepared_query($sql, $vars)[0];
 
 $oc_setting_up = new Setting($oc_db);
 $oc_settings = $oc_setting_up->getSettings();

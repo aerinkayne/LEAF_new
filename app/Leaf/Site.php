@@ -81,12 +81,21 @@ class Site
     private function checkPath(): array
     {
         $vars = array(':site_path' => $this->match);
-        $sql = 'SELECT `site_path`, `site_uploads`, `portal_database`, `orgchart_path`,
+        $sql = 'SELECT `site_path`, `site_directory`, `site_uploads`, `portal_database`, `orgchart_path`,
                     `orgchart_database`, `launchpadID`, `decommissionTimestamp`
                 FROM `sites`
                 WHERE `site_path` = BINARY :site_path';
 
         $return_value = $this->db->pdo_select_query($sql, $vars);
+
+        if (!empty($return_value['data'])) {
+            foreach ($return_value['data'] as &$row) {
+                if (empty($row['site_directory'])) {
+                    $row['site_directory'] = $row['site_path'];
+                }
+            }
+            unset($row);
+        }
 
         return $return_value;
     }
