@@ -637,7 +637,10 @@ class Form
             // can overwrite without being shown the existing protected value.
             if ($form[$idx]['isMasked'])
             {
-                if (isset($data[0]['data'])
+                if ($form[$idx]['isEmpty']) {
+                    $form[$idx]['value'] = '';
+                    $form[$idx]['displayedValue'] = '';
+                } elseif (isset($data[0]['data'])
                     && ($data[0]['format'] == 'fileupload'
                         || $data[0]['format'] == 'image')) {
                     $form[$idx]['value'] = $this->fileToArray('[protected data]');
@@ -713,7 +716,7 @@ class Form
         );
 
         $dir = new VAMC_Directory;
-        $isMasked = $this->isMasked($indicatorID);
+        $isMasked = $this->isMasked($indicatorID, $recordID);
 
         $res2 = array();
         foreach ($res as $line)
@@ -1136,7 +1139,6 @@ class Form
      */
     private function writeDataField($recordID, $key, $series)
     {
-
         if (is_array($_POST[$key])) //multiselect, checkbox, grid items
         {
             $_POST[$key] = XSSHelpers::scrubObjectOrArray($_POST[$key]);
@@ -1675,20 +1677,12 @@ class Form
             if(!$parentOrSelfHidden && (int)$formNode['required'] === 1) {
                 $required_visible += 1;
                 $answered = false;
-                $val = $formNode['value'];
-                if(isset($val) && $val !== '') {
-                    /*value property is already processed based on format and could be string or array.
-                    Convert to array for more consistent comparison and to simplify checkbox(es) and grid formats.*/
-                    $valType = gettype($val);
-
-                    $arrVal = array();
-                    if($valType === 'array') {
-                        $arrVal = $val;
-                    } elseif ($valType === 'string') {
-                        $val = trim($val);
-                        $temp = @Security::parseSerializedData($val);
-                        $arrVal = $temp !== null ? $temp : array($val);
-                    }
+                $indicatorID = (int)($formNode['indicatorID'] ?? 0);
+                $val = trim($dataTable[$indicatorID] ?? '');
+                if($val !== '') {
+                    /* Convert raw stored data to an array for consistent format checks. */
+                    $temp = @Security::parseSerializedData($val);
+                    $arrVal = $temp !== null ? $temp : array($val);
                     //these formats can have values despite being unanswered ('no', or serialized data about the entry)
                     $specialFormat = $format === 'checkbox' || $format === 'checkboxes' || $format === 'grid';
                     if ($specialFormat === true) {
@@ -2491,6 +2485,13 @@ class Form
         $vars = array(':indicatorID' => (int)$indicatorID);
         $res = $this->db->prepared_query('SELECT * FROM indicator_mask WHERE indicatorID = :indicatorID', $vars);
         if (count($res) == 0)
+        {
+            return 0;
+        }
+
+        if (is_numeric($recordID)
+            && strtolower($this->getOwnerID($recordID)) === strtolower($this->login->getUserID())
+            && $this->hasWriteAccess($recordID))
         {
             return 0;
         }
