@@ -9,20 +9,24 @@
             </span>
             <script>
                 var stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = false;
-                $("#<!--{$indicator.indicatorID|strip_tags}-->_masked").on({
-                    mouseenter: function () {
-                        if (stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> === false) {
-                            $("#sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->").prop('checked', true);
-                            toggleSensitiveIndicator(<!--{$indicator.indicatorID|strip_tags}-->, <!--{$indicator.series|strip_tags}-->, $("#sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->").prop('checked'));
-                        }
+                var sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("xhrIndicator_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
+                var sensitiveMask_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("<!--{$indicator.indicatorID|strip_tags}-->_masked");
+                var sensitiveCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> = document.getElementById("sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->");
+
+                sensitiveMask_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.addEventListener('mouseenter', function () {
+                    if (stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> === false) {
+                        sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.style.minWidth =
+                            `${sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.getBoundingClientRect().width}px`;
+                        sensitiveCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.checked = true;
+                        toggleSensitiveIndicator(<!--{$indicator.indicatorID|strip_tags}-->, <!--{$indicator.series|strip_tags}-->, true);
                     }
                 });
-                $("#xhrIndicator_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->").on({
-                    mouseleave: function () {
-                        if (stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> === false) {
-                            $("#sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->").prop('checked', false);
-                            toggleSensitiveIndicator(<!--{$indicator.indicatorID|strip_tags}-->, <!--{$indicator.series|strip_tags}-->, $("#sensitiveIndicatorMaskCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->").prop('checked'));
-                        }
+
+                sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.addEventListener('mouseleave', function () {
+                    if (stayVisible_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}--> === false) {
+                        sensitiveCheckbox_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.checked = false;
+                        toggleSensitiveIndicator(<!--{$indicator.indicatorID|strip_tags}-->, <!--{$indicator.series|strip_tags}-->, false);
+                        sensitiveWrapper_<!--{$indicator.indicatorID|strip_tags}-->_<!--{$indicator.series|strip_tags}-->.style.minWidth = '';
                     }
                 });
 
