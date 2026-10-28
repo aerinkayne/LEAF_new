@@ -2,17 +2,27 @@ name: E2E
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/end2end.yml'
-      - 'docker/docker-compose.ci.yml'
-      - 'docker/playwright/playwright.dockerfile'
+    inputs:
+      leaf_ref:
+        description: 'LEAF branch, tag, or commit to test'
+        required: true
+        default: master
+        type: string
+      tests_ref:
+        description: 'Automated-tests branch, tag, or commit to run'
+        required: true
+        default: main
+        type: string
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +44,7 @@ jobs:
       - name: Check out LEAF
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.leaf_ref || github.sha }}
           persist-credentials: false
 
       - name: Verify test repository credential
@@ -47,16 +58,17 @@ jobs:
           fi
 
       - name: Read pinned test revision
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         id: tests
         run: |
           set -euo pipefail
           echo "revision=$(git rev-parse HEAD:LEAF-Automated-Tests)" >> "$GITHUB_OUTPUT"
 
-      - name: Check out pinned automated tests
+      - name: Check out automated tests
         uses: actions/checkout@v5
         with:
           repository: software/LEAF-Automated-Tests
-          ref: ${{ steps.tests.outputs.revision }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tests_ref || steps.tests.outputs.revision }}
           path: LEAF-Automated-Tests
           token: ${{ secrets.LEAF_TESTS_READ_TOKEN }}
           persist-credentials: false
@@ -64,19 +76,22 @@ jobs:
       - name: Record automated-tests revision
         env:
           EXPECTED_REVISION: ${{ steps.tests.outputs.revision }}
+          TEST_SELECTION: ${{ github.event_name == 'workflow_dispatch' && 'Manual tests ref override' || 'Pinned submodule commit' }}
         run: |
           set -euo pipefail
           mkdir -p ci-results
+          git rev-parse HEAD | tee ci-results/leaf-revision.txt
           git -C LEAF-Automated-Tests rev-parse HEAD | tee ci-results/automated-tests-revision.txt
-          if [[ "$(cat ci-results/automated-tests-revision.txt)" != "$EXPECTED_REVISION" ]]; then
+          if [[ -n "$EXPECTED_REVISION" && "$(cat ci-results/automated-tests-revision.txt)" != "$EXPECTED_REVISION" ]]; then
             echo "::error::Automated-tests checkout does not match LEAF's pinned revision."
             exit 1
           fi
           {
-            echo "## Automated tests"
+            echo "## Tested revisions"
+            echo "- LEAF commit: $(cat ci-results/leaf-revision.txt)"
             echo "- Source: software/LEAF-Automated-Tests"
             echo "- Commit: $(cat ci-results/automated-tests-revision.txt)"
-            echo "- CI uses the exact submodule commit recorded in the selected LEAF revision."
+            echo "- Tests selection: $TEST_SELECTION"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare disposable environment
