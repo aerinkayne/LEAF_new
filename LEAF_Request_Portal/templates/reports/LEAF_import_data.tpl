@@ -159,7 +159,6 @@
     var totalImported = 0;
     var createdRequests = 0;
     var failedRequests = [];
-    var currentIndicators = [];
     var indicatorArray = [];
     var blankIndicators = [];
     var sheet_data = {};
@@ -331,7 +330,7 @@
             .appendTo(row);
 
         var indicatorName = $(document.createElement('td'))
-            .html(indicator.name)
+            .html(scrubHTML(indicator.name))
             .appendTo(row);
 
         var indicatorFormat = $(document.createElement('td'))
@@ -472,6 +471,17 @@
         var jsDate = new Date((excelDate - (25567 + 1))*86400*1000);
         var formattedJSDate = (jsDate.getMonth() + 1) + '/' + jsDate.getDate() + '/' + jsDate.getFullYear();
         return formattedJSDate;
+    }
+
+    function scrubHTML(input) {
+        if(input == undefined) {
+            return '';
+        }
+        let t = new DOMParser().parseFromString(input, 'text/html').body;
+        while(input != t.textContent) {
+            return scrubHTML(t.textContent);
+        }
+        return t.textContent;
     }
 
     $(function () {
@@ -996,19 +1006,22 @@
         portalAPI.Forms.getAllForms(
             function (results) {
                 /* build a select options for each form */
-                var opt = $(document.createElement('option'))
+                let opt = $(document.createElement('option'))
                     .attr('value', '-1')
                     .html('');
 
                 categorySelect.append(opt);
 
-                for (var i = 0; i < results.length; i++) {
-                    var category = results[i];
-                    var opt = $(document.createElement('option'))
-                        .attr('value', category.categoryID)
-                        .html(category.categoryName + ' : ' + category.categoryDescription);
+                for (let i = 0; i < results.length; i++) {
+                    const category = results[i];
+                    const parentID = (category?.parentID ?? '').trim();
+                    if(parentID === '') {
+                        opt = $(document.createElement('option'))
+                            .attr('value', category.categoryID)
+                            .html(category.categoryName + ' : ' + category.categoryDescription);
 
-                    categorySelect.append(opt);
+                        categorySelect.append(opt);
+                    }
                 }
 
             },
@@ -1060,22 +1073,65 @@
             dialog_confirm.show();
         });
 
-        categorySelect.on('change', function () {
+        categorySelect.on('change', async function () {
             categoryIndicators.html('');
+            const selectedCategory = categorySelect.val()
 
-            portalAPI.Forms.getIndicatorsForForm(categorySelect.val(),
-                function (results) {
-                    currentIndicators = results;
-                    indicatorArray = new Array();
-
-                    for (var i = 0; i < results.length; i++) {
-                        var indicator = results[i];
-                        buildRows(indicator);
+            const indicatorsRes = await fetch('api/form/indicator/list?x-filterData=indicatorID,format,categoryID,categoryName,parentCategoryID,parentStaples');
+            const indicatorList = await indicatorsRes.json();
+            let formLookup = {
+                main: [],
+                internals: {},
+                staples: {},
+            };
+            indicatorList.forEach(ind => {
+                if(ind.categoryID === selectedCategory) {
+                    formLookup.main.push(ind);
+                } else {
+                    const catID = ind.categoryID;
+                    //internals
+                    if(ind.parentCategoryID === selectedCategory) {
+                        if(typeof formLookup.internals?.[catID] === 'undefined') {
+                            formLookup.internals[catID] = [ind];
+                        } else {
+                            formLookup.internals[catID].push(ind);
+                        }
                     }
-                },
-                function (error) {
+                    //stapled forms
+                    if(
+                        Array.isArray(ind.parentStaples) && 
+                        ind.parentStaples.some(catID => catID === selectedCategory)
+                    ) {
+                        if(typeof formLookup.staples?.[catID] === 'undefined') {
+                            formLookup.staples[catID] = [ind];
+                        } else {
+                            formLookup.staples[catID].push(ind);
+                        }
+                    }
                 }
-            );
+            });
+
+            let indicators = formLookup.main;
+            for (let i = 0; i < indicators.length; i++) {
+                const indicator = indicators[i];
+                buildRows(indicator);
+            }
+            const stapledForms = formLookup.staples;
+            for(const formID in stapledForms) {
+                indicators = stapledForms[formID];
+                for (let i = 0; i < indicators.length; i++) {
+                    const indicator = indicators[i];
+                    buildRows(indicator);
+                }
+            }
+            const internalForms = formLookup.internals;
+            for(const formID in internalForms) {
+                indicators = internalForms[formID];
+                for (let i = 0; i < indicators.length; i++) {
+                    const indicator = indicators[i];
+                    buildRows(indicator);
+                }
+            }
         });
 
         sheetUpload.on('change', function (e) {
