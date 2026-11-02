@@ -1,4 +1,4 @@
-name: E2E
+name: API and E2E Suite Run
 
 on:
   workflow_dispatch:
