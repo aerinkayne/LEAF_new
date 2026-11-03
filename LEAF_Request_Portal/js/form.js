@@ -629,6 +629,7 @@ var LeafForm = function (containerID) {
             elChildResponse.classList.remove('response-hidden');
             elsChild.removeAttr('aria-hidden');
             elsChild.show();
+            restoreDefaultValue(childID);
           }
           break;
         case "show":
@@ -636,6 +637,7 @@ var LeafForm = function (containerID) {
             elChildResponse.classList.remove('response-hidden');
             elsChild.removeAttr('aria-hidden');
             elsChild.show();
+            restoreDefaultValue(childID);
           } else {
             clearValues(childID);
             elChildResponse.classList.add('response-hidden');
@@ -772,6 +774,83 @@ var LeafForm = function (containerID) {
         (c.selectedOutcome === "crosswalk" || confirmedParElsByIndID.includes(+c.parentIndID))
       );
     }
+    /*capture server-rendered default answers before the initial condition checks can clear them.
+    * orgchart formats are skipped: their selector widgets re-render asynchronously and cannot be reliably restored here */
+    const orgchartChildFormats = ["orgchart_employee", "orgchart_group", "orgchart_position"];
+    const defaultValuesByChildID = {};
+    for (let entry in formConditionsByChild) {
+      const childID = +entry.slice(2);
+      const childFormat = (formConditionsByChild[entry].format || '').toLowerCase();
+      if (childID > 0 && !orgchartChildFormats.includes(childFormat) && defaultValuesByChildID[childID] === undefined) {
+        let defaultValue = '';
+        switch (childFormat) {
+          case 'radio':
+            defaultValue = document.querySelector(`input[id^="${childID}_radio"]:checked`)?.value || '';
+            break;
+          case 'checkboxes':
+            defaultValue = Array.from(
+              document.querySelectorAll(`input[type="checkbox"][id^="${childID}_"]:checked`)
+            ).map(el => el.value);
+            break;
+          case 'multiselect':
+            defaultValue = Array.from(document.getElementById(childID)?.selectedOptions || [])
+              .map(opt => opt.value).filter(v => v !== '');
+            break;
+          default: //text, dropdown, textarea, date, currency, number...
+            defaultValue = $('#' + childID).val() || '';
+            break;
+        }
+        const hasValue = Array.isArray(defaultValue) ? defaultValue.length > 0 : defaultValue !== '';
+        if (hasValue) {
+          defaultValuesByChildID[childID] = { format: childFormat, value: defaultValue };
+        }
+      }
+    }
+
+    /*fill a question back in with its default answer when it becomes visible again after being cleared.
+    * only fills empty inputs so user entries are never overwritten */
+    const restoreDefaultValue = (childID = 0) => {
+      const saved = defaultValuesByChildID[childID];
+      if (saved === undefined) return;
+      switch (saved.format) {
+        case 'radio':
+          const checkedRadio = document.querySelector(`input[id^="${childID}_radio"]:checked`);
+          if (checkedRadio === null || checkedRadio.value === '') {
+            $(`input[id^="${childID}_radio"][value="${saved.value}"]`).prop('checked', true);
+          }
+          break;
+        case 'checkboxes':
+          if (document.querySelector(`input[type="checkbox"][id^="${childID}_"]:checked`) === null) {
+            saved.value.forEach(val =>
+              $(`input[type="checkbox"][id^="${childID}_"][value="${val}"]`).prop('checked', true)
+            );
+          }
+          break;
+        case 'multiselect': {
+          const elSelect = document.getElementById(childID);
+          if (elSelect !== null) {
+            const activeValues = Array.from(elSelect.selectedOptions || []).map(opt => opt.value).filter(v => v !== '');
+            if (activeValues.length === 0) {
+              const elChoices = elSelect.choicesjs;
+              elChoices?.removeActiveItems();
+              elChoices?.setChoiceByValue(saved.value);
+            }
+          }
+          break;
+        }
+        default: {
+          const elChildInput = $('#' + childID);
+          if ((elChildInput.val() || '') === '') {
+            elChildInput.val(saved.value);
+            if (document.querySelector(`select[id="${childID}"] + .chosen-container`) !== null) {
+              elChildInput.trigger('chosen:updated');
+            }
+          }
+          break;
+        }
+      }
+    };
+
     confirmedParElsByIndID.forEach((id) => {
       checkConditions(null, null, id);
       //initial condition check and listeners for confirmed parents.  input depends on format. jq will not err if element is not there
