@@ -2,7 +2,13 @@
     #import_data_existing_form, #import_data_new_form, #uploadBox, #toggler {
         padding: 20px;
     }
-
+    #category_indicators {
+        border-collapse: collapse;
+    }
+    #category_indicators .form_subheader {
+        background-color: #DBDBDB;
+        padding: 6px;
+    }
     #category_indicators thead tr, #new_form_indicators thead tr {
         background-color: rgb(185, 185, 185);
     }
@@ -324,6 +330,13 @@
         }
 
         var row = $(document.createElement('tr'));
+        row.addClass(indicator?.categoryID ?? '');
+        if(indicator?.isInternal === true) {
+            row.addClass('internal');
+        }
+        if(Number.isInteger(indicator?.pageIndex)) {
+            row.addClass('page_' + indicator.pageIndex);
+        }
 
         var iid = $(document.createElement('td'))
             .html(indicator.indicatorID)
@@ -485,6 +498,7 @@
     }
 
     $(function () {
+        let formLookupTable = {};
         document.querySelector('title').innerText = 'Import Spreadsheet - <!--{$title}-->';
         $("body").prepend($("#modal-background"));
 
@@ -1014,10 +1028,13 @@
 
                 for (let i = 0; i < results.length; i++) {
                     const category = results[i];
+                    const categoryID = category.categoryID.trim();
+                    formLookupTable[categoryID] = category;
+
                     const parentID = (category?.parentID ?? '').trim();
                     if(parentID === '') {
                         opt = $(document.createElement('option'))
-                            .attr('value', category.categoryID)
+                            .attr('value', categoryID)
                             .html(category.categoryName + ' : ' + category.categoryDescription);
 
                         categorySelect.append(opt);
@@ -1079,59 +1096,144 @@
 
             const indicatorsRes = await fetch('api/form/indicator/list?x-filterData=indicatorID,format,categoryID,categoryName,parentCategoryID,parentStaples');
             const indicatorList = await indicatorsRes.json();
-            let formLookup = {
-                main: [],
-                internals: {},
-                staples: {},
-            };
+
+            let mainForms = [{
+                categoryID: selectedCategory,
+                categoryName: scrubHTML(formLookupTable[selectedCategory].categoryName),
+                sort: formLookupTable[selectedCategory].sort,
+                isInternal: false,
+            }];
+            let internals = [];
+
             indicatorList.forEach(ind => {
-                if(ind.categoryID === selectedCategory) {
-                    formLookup.main.push(ind);
-                } else {
-                    const catID = ind.categoryID;
-                    //internals
-                    if(ind.parentCategoryID === selectedCategory) {
-                        if(typeof formLookup.internals?.[catID] === 'undefined') {
-                            formLookup.internals[catID] = [ind];
-                        } else {
-                            formLookup.internals[catID].push(ind);
-                        }
-                    }
-                    //stapled forms
-                    if(
-                        Array.isArray(ind.parentStaples) && 
-                        ind.parentStaples.some(catID => catID === selectedCategory)
-                    ) {
-                        if(typeof formLookup.staples?.[catID] === 'undefined') {
-                            formLookup.staples[catID] = [ind];
-                        } else {
-                            formLookup.staples[catID].push(ind);
-                        }
-                    }
+                const catID = ind.categoryID;
+                //add stapled form IDs
+                if(
+                    Array.isArray(ind.parentStaples) &&
+                    ind.parentStaples.some(stapleCatID => stapleCatID === selectedCategory) &&
+                    !mainForms.some(formInfo => formInfo.categoryID === catID)
+                ) {
+                    mainForms.push({
+                        categoryID: catID,
+                        categoryName: scrubHTML(formLookupTable[catID].categoryName),
+                        sort: formLookupTable[catID].sort,
+                        isInternal: false,
+                    });
+                }
+                //add internal form IDs
+                if(
+                    ind.parentCategoryID === selectedCategory &&
+                    !internals.some(formInfo => formInfo.categoryID === catID)
+                ) {
+                    internals.push({
+                        categoryID: catID,
+                        categoryName: scrubHTML(formLookupTable[catID].categoryName),
+                        isInternal: true,
+                    });
                 }
             });
+            mainForms.sort((a,b) => a.sort - b.sort);
+            mainForms.forEach((f, idx) => f.index = idx);
+            internals.sort((a,b) =>  a.categoryName.localeCompare(b.categoryName));
+            internals.forEach((f, idx) => f.index = idx);
 
-            let indicators = formLookup.main;
-            for (let i = 0; i < indicators.length; i++) {
-                const indicator = indicators[i];
-                buildRows(indicator);
-            }
-            const stapledForms = formLookup.staples;
-            for(const formID in stapledForms) {
-                indicators = stapledForms[formID];
-                for (let i = 0; i < indicators.length; i++) {
-                    const indicator = indicators[i];
-                    buildRows(indicator);
+            indicatorArray = new Array();
+
+            let structuredMainFormPages = [];
+            let structuredInternalFormPages = [];
+
+            let formLookupQueue = new intervalQueue();
+            formLookupQueue.setConcurrency(3);
+            formLookupQueue.setWorker(formInfo => {
+                const addCategoryInfo = (ind = {}, pageIndex) => {
+                    ind.categoryID = formInfo.categoryID;
+                    ind.isInternal = formInfo.isInternal;
+                    ind.pageIndex = pageIndex;
+                    if(ind?.child) {
+                        for(let indID in ind.child) {
+                            addCategoryInfo(ind.child[indID], pageIndex);
+                        }
+                    }
                 }
+                const catID = formInfo.categoryID;
+                const isInternal = formInfo.isInternal;
+                const sortIndex = formInfo.index;
+                return new Promise((resolve, reject) => {
+                    portalAPI.Forms.getIndicatorsForForm(
+                        catID,
+                        function (results) {
+                            results.forEach((section, idx) => addCategoryInfo(section, idx));
+                            if(isInternal) {
+                                structuredInternalFormPages[sortIndex] = results;
+                            } else {
+                                structuredMainFormPages[sortIndex] = results;
+                            }
+                            resolve();
+                        },
+                        function (error) {
+                            console.log(error);
+                            reject();
+                        }
+                    );
+                });
+            });
+
+            const buildAllRows = (arrPages = []) => {
+                arrPages.forEach(formResults => {
+                    formResults.forEach(indicatorNode => {
+                        buildRows(indicatorNode);
+                    });
+                });
             }
-            const internalForms = formLookup.internals;
-            for(const formID in internalForms) {
-                indicators = internalForms[formID];
-                for (let i = 0; i < indicators.length; i++) {
-                    const indicator = indicators[i];
-                    buildRows(indicator);
+            const addSubheaderRow = (refRow, catID) => {
+                let subheaderRow = document.createElement('tr');
+                let cell = document.createElement('th');
+                cell.colSpan = 7;
+                cell.classList.add('form_subheader');
+                let cellText = scrubHTML(formLookupTable[catID]?.categoryName ?? '');
+                if(refRow?.classList?.contains('internal')) {
+                    cellText += ' (internal form)';
+                } else {
+                    if(catID !== selectedCategory) {
+                        cellText += ' (stapled form)';
+                    }
                 }
+                cell.textContent = cellText;
+                subheaderRow.appendChild(cell);
+                refRow.parentNode.insertBefore(subheaderRow, refRow);
             }
+
+            mainForms.forEach(formInfo => formLookupQueue.push(formInfo));
+            internals.forEach(formInfo => formLookupQueue.push(formInfo));
+            formLookupQueue.start().then(res => {
+                buildAllRows(structuredMainFormPages.concat(structuredInternalFormPages));
+
+                let rows = Array.from(document.querySelectorAll('#category_indicators tr[class*="form_"]'));
+                let currentFormClassName = '';
+                let currentPageClassName = '';
+                rows.forEach((tr, idx) => {
+                    const rowClassName = tr.className;
+                    const formClassName = rowClassName.match(/form_\S+/)?.[0];
+                    const pageClassName = rowClassName.match(/page_\d+/)?.[0];
+
+                    const isNewForm = currentFormClassName !== formClassName;
+                    if(isNewForm) {
+                        currentFormClassName = formClassName;
+                        if( idx !== 0 ||
+                            idx === 0 && (mainForms.length + internals.length > 1)
+                        ) {
+                            addSubheaderRow(tr, currentFormClassName);
+                        }
+                    }
+                    const isNewPage = currentPageClassName !== pageClassName;
+                    if(isNewPage) {
+                        currentPageClassName = pageClassName;
+                        if(idx !== 0 && !isNewForm) {
+                            tr.style.borderTop = '1px solid rgb(185,185,185)';
+                        }
+                    }
+                });
+            });
         });
 
         sheetUpload.on('change', function (e) {
