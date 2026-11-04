@@ -1,0 +1,27 @@
+# CI-only overrides. Always use a unique Compose project on an isolated runner.
+services:
+    mysql:
+        healthcheck:
+            # TCP is unavailable during the image's temporary initialization server.
+            test:
+                - CMD-SHELL
+                - >-
+                    MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h 127.0.0.1
+                    -u root -Nse 'SELECT COUNT(*) FROM national_leaf_launchpad.sites' > /dev/null
+            interval: 5s
+            timeout: 5s
+            retries: 60
+            start_period: 30s
+
+    php-fpm:
+        extra_hosts:
+            - host.docker.internal:host-gateway
+
+    php-fpm-large-queries:
+        extra_hosts:
+            - host.docker.internal:host-gateway
+
+    playwright:
+        stdin_open: false
+        tty: false
+        shm_size: 1gb
