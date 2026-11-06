@@ -1,7 +1,7 @@
 START TRANSACTION;
 
 ALTER TABLE `categories`
-    ADD COLUMN `sorn` INT NULL DEFAULT NULL;
+    ADD COLUMN `sorn` INT NULL DEFAULT NULL AFTER `needToKnow`;
 
 UPDATE `settings` SET `data` = '2026110400' WHERE `settings`.`setting` = 'dbversion';
 
