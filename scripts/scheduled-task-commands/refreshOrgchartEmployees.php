@@ -17,20 +17,23 @@ $failedArray = [];
 
 foreach ($orgcharts as $orgchart) {
 
-    echo "Orgchart: " . $dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php' . "\r\n";
+    echo "Orgchart: " . $dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php';
 
     $scriptPath = realpath($dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php');
     
     if (is_file($scriptPath) && $scriptPath !== false && strpos($scriptPath, $dir) === 0) {
         
-        $response = exec('php ' . $scriptPath) . "\r\n";
+        $response = exec('php ' . $scriptPath);
         
         if($response == '0'){
             $failedArray[] = XSSHelpers::xscrub($orgchart['site_directory']).' (Failed)';
+            echo XSSHelpers::xscrub($orgchart['site_directory']) . " (refreshOrgchartEmployees Failed)\r\n";
+        } else {
+            echo XSSHelpers::xscrub($orgchart['site_directory']) . " (refreshOrgchartEmployees Success)\r\n";
         }
     } else {
         $failedArray[] = XSSHelpers::xscrub($orgchart['site_directory']).' (File Not Found)';
-        echo "File was not found\r\n";
+        echo XSSHelpers::xscrub($orgchart['site_directory']) . " refreshOrgchartEmployees file was not found\r\n";
     }
 }
 
