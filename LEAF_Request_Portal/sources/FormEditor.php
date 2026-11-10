@@ -801,6 +801,13 @@ class FormEditor
             $this->db->prepared_query('INSERT INTO category_privs (categoryID, groupID, readable, writable)
     									VALUES (:categoryID, :groupID, :read, :write)', $vars);
         }
+
+        $privDisplay = $write === 0 ? 'removed' : 'added';
+        $this->dataActionLogger->logAction(DataActions::MODIFY, LoggableTypes::PRIVILEGES, [
+            new LogItem("category_privs", "categoryID", $categoryID),
+            new LogItem("category_privs", "groupID", $groupID),
+            new LogItem("category_privs", "write", $write, $privDisplay),
+        ]);
     }
 
     public function getStapledCategories($categoryID)

@@ -24,7 +24,11 @@ class FormFormatter{
             "key"=>"indicatorID",
             "displayColumns"=>"description,name",
             "loggableColumns"=>"name,format,description,default,parentID,required,is_sensitive,disabled,sort,html,htmlPrint,conditions,privacyRequestID"
-        ]
+        ],
+        DataActions::MODIFY.'-'.LoggableTypes::PRIVILEGES=> [
+            "message"=>"<strong>%s group %s</strong> with access to update data at any time",
+            "variables"=>"write,groupID"
+        ],
     ];
 
     const TABLE = 'categories';
