@@ -37,7 +37,7 @@
             <!--{/if}-->
                 <span onkeydown="onKeyPressClick(event)" tabindex="0" onclick="getForm(<!--{$indicator.indicatorID}-->, <!--{$indicator.series}-->)">
             <!--{if trim($indicator.name) != ''}-->
-                <!--{$indicator.name|sanitizeRichtext|strip_tags}-->
+                <!--{$indicator.name|sanitizeRichtext}-->
             <!--{else}-->
                 [ blank ]
             <!--{/if}-->
@@ -63,7 +63,7 @@
                     <!--{/if}-->
                     <span onkeydown="onKeyPressClick(event)" tabindex="0" onclick="getForm(<!--{$indicator.indicatorID}-->, <!--{$indicator.series}-->)">
                     <!--{if trim($indicator.name) != ''}-->
-                        <!--{$indicator.name|sanitizeRichtext|strip_tags|indent:$depth:""}-->
+                        <!--{$indicator.name|sanitizeRichtext|indent:$depth:""}-->
                     <!--{else}-->
                         [ blank ]
                     <!--{/if}-->
