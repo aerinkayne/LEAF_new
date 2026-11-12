@@ -137,22 +137,26 @@ function getDataHeader(colID, fieldData = null, indicator = null, isFinalProposa
                 }};
     } else {
         newHeader = {name: fieldName + colRemovalBtn, indicatorID: colID, sortable: false, editable: false, callback: function(data, blob) {
-            if(indicator.format == 'fileupload' && blob[data.recordID].s1[`id${colID}`] != null) {
-                let files = blob[data.recordID].s1[`id${colID}`].split("\n");
-                let output = '';
-                let i = 0;
-                files.forEach(file => {
-                    if(file.length > 20) {
-                        file = file.substring(0, 17) + '...' + file.substring(file.length-10, file.length);
-                    }
-                    output += `<div class="file"><img src="dynicons/?img=mail-attachment.svg&w=24" alt=""><a href="file.php?form=${data.recordID}&id=${colID}&series=1&file=${i}" target="_blank">${file}</a></div>`;
-                    i++;
-                });
-                document.querySelector(`#${data.cellContainerID}`).innerHTML = output;
-            } else if(indicator.format == 'currency') {
-                document.querySelector(`#${data.cellContainerID}`).innerHTML = Intl.NumberFormat(undefined, {style: 'currency', currency: 'USD'}).format(blob[data.recordID].s1[`id${colID}`]);
-            } else {
-                document.querySelector(`#${data.cellContainerID}`).innerHTML = blob[data.recordID].s1[`id${colID}`];
+            const baseFormat = (indicator?.format ?? "").split("\n")[0].trim();
+            const formFieldData = blob[data.recordID]?.s1?.[`id${colID}`] ?? "";
+            //add formatting to table cell for some specific formats
+            if(baseFormat == 'fileupload' || baseFormat == 'image') {
+                if(formFieldData !== "") {
+                    let files = formFieldData.split("\n");
+                    let output = '';
+                    let i = 0;
+                    files.forEach(file => {
+                        if(file.length > 20) {
+                            file = file.substring(0, 17) + '...' + file.substring(file.length-10, file.length);
+                        }
+                        output += `<div class="file"><img src="dynicons/?img=mail-attachment.svg&w=24" alt=""><a href="file.php?form=${data.recordID}&id=${colID}&series=1&file=${i}" target="_blank">${file}</a></div>`;
+                        i++;
+                    });
+                    document.querySelector(`#${data.cellContainerID}`).innerHTML = output;
+                }
+            }
+            if(baseFormat == 'currency') {
+                document.querySelector(`#${data.cellContainerID}`).innerHTML = Intl.NumberFormat(undefined, {style: 'currency', currency: 'USD'}).format(formFieldData ?? "");
             }
         }};
     }
