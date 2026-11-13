@@ -65,6 +65,124 @@ var printer = function () {
       return $("<div/>").html(str).text();
     }
 
+    //jsPDF font style name for a styled text run
+    function fontStyleForSegment(seg) {
+      if (seg.bold && seg.italic) return "bolditalic";
+      if (seg.bold) return "bold";
+      if (seg.italic) return "italic";
+      return "normal";
+    }
+
+    //parse rgb()/rgba()/#hex color values into [r,g,b] for jsPDF
+    function parseColorValue(value) {
+      if (!value) return null;
+      value = String(value).trim().toLowerCase();
+      var m = value.match(/^rgba?\(([^)]+)\)$/);
+      if (m) {
+        var parts = m[1].split(",");
+        if (parts.length >= 3) {
+          return [
+            parseInt(parts[0], 10),
+            parseInt(parts[1], 10),
+            parseInt(parts[2], 10),
+          ];
+        }
+        return null;
+      }
+      m = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+      if (m) {
+        var hex = m[1];
+        if (hex.length === 3) {
+          hex = hex
+            .split("")
+            .map(function (c) {
+              return c + c;
+            })
+            .join("");
+        }
+        return [
+          parseInt(hex.substr(0, 2), 16),
+          parseInt(hex.substr(2, 2), 16),
+          parseInt(hex.substr(4, 2), 16),
+        ];
+      }
+      return null;
+    }
+
+    //flatten HTML into styled text runs ({text,color,bold,italic,underline}) for PDF body rendering
+    function parseStyledSegments(html) {
+      var segments = [];
+      if (typeof html === "undefined" || html === null) return segments;
+      html = String(html);
+      if (html.trim() === "") return segments;
+      if (typeof DOMPurify !== "undefined") {
+        html = DOMPurify.sanitize(html);
+      }
+      var container = document.createElement("div");
+      container.innerHTML = html;
+      var blockTags = /^(p|div|h[1-6]|ul|ol|li|blockquote|tr)$/i;
+
+      function extractColor(el) {
+        if (!el.getAttribute) return null;
+        var styleAttr = el.getAttribute("style");
+        if (styleAttr) {
+          var m = styleAttr.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+          if (m) return parseColorValue(m[1]);
+        }
+        if (el.getAttribute("color")) {
+          return parseColorValue(el.getAttribute("color"));
+        }
+        return null;
+      }
+
+      function walk(node, style) {
+        var children = node.childNodes;
+        for (var i = 0; i < children.length; i++) {
+          var child = children[i];
+          if (child.nodeType === 3) {
+            if (child.nodeValue && child.nodeValue.length > 0) {
+              segments.push({
+                text: child.nodeValue,
+                color: style.color,
+                bold: style.bold,
+                italic: style.italic,
+                underline: style.underline,
+              });
+            }
+          } else if (child.nodeType === 1) {
+            var tag = child.tagName.toLowerCase();
+            if (tag === "br") {
+              segments.push({ text: "\n", color: null });
+              continue;
+            }
+            var isBlock = blockTags.test(tag);
+            var nextStyle = {
+              color: extractColor(child) || style.color,
+              bold: style.bold,
+              italic: style.italic,
+              underline: style.underline,
+            };
+            if (/^(strong|b)$/.test(tag)) nextStyle.bold = true;
+            if (/^(em|i)$/.test(tag)) nextStyle.italic = true;
+            if (/^(u|ins)$/.test(tag)) nextStyle.underline = true;
+            if (isBlock && segments.length > 0) {
+              segments.push({ text: "\n", color: null });
+            }
+            walk(child, nextStyle);
+            if (isBlock) segments.push({ text: "\n", color: null });
+          }
+        }
+      }
+
+      walk(container, {
+        color: null,
+        bold: false,
+        italic: false,
+        underline: false,
+      });
+      return segments;
+    }
+
     //get current date
     function getDate(date) {
       return (
@@ -162,6 +280,93 @@ var printer = function () {
       }
 
       //Create an indicator entry based on information passed through for PDF
+      //render styled text runs as wrapped body copy instead of a header bar
+      function drawStyledBodyText(segments) {
+        var lineHeight = 6;
+        var maxLineWidth = 185;
+        doc.setFontSize(11);
+        var lines = [];
+        var currentLine = [];
+        var currentWidth = 0;
+
+        function pushLine() {
+          while (
+            currentLine.length > 0 &&
+            currentLine[currentLine.length - 1].text.trim() === ""
+          ) {
+            currentLine.pop();
+          }
+          lines.push(currentLine);
+          currentLine = [];
+          currentWidth = 0;
+        }
+
+        $.each(segments, function () {
+          var seg = this;
+          if (!seg.text) return true;
+          doc.setFont("times", fontStyleForSegment(seg));
+          var words = seg.text.split(/(\s+)/);
+          for (var w = 0; w < words.length; w++) {
+            var word = words[w];
+            if (word === "") continue;
+            if (word.indexOf("\n") !== -1) {
+              pushLine();
+              continue;
+            }
+            var wordWidth = doc.getTextWidth(word);
+            if (
+              currentWidth + wordWidth > maxLineWidth &&
+              currentLine.length > 0 &&
+              word.trim() !== ""
+            ) {
+              pushLine();
+            }
+            if (currentLine.length === 0 && word.trim() === "") continue;
+            currentLine.push({
+              text: word,
+              color: seg.color,
+              bold: seg.bold,
+              italic: seg.italic,
+              underline: seg.underline,
+            });
+            currentWidth += wordWidth;
+          }
+        });
+        if (currentLine.length > 0) pushLine();
+        while (lines.length > 0 && lines[lines.length - 1].length === 0) {
+          lines.pop();
+        }
+
+        $.each(lines, function () {
+          if (verticalShift > height - 40) {
+            pageFooter(false);
+            doc.addPage();
+            verticalShift = 10;
+          }
+          var x = 11;
+          $.each(this, function () {
+            var run = this;
+            doc.setFont("times", fontStyleForSegment(run));
+            if (run.color) {
+              doc.setTextColor(run.color[0], run.color[1], run.color[2]);
+              doc.setDrawColor(run.color[0], run.color[1], run.color[2]);
+            } else {
+              doc.setTextColor(0);
+              doc.setDrawColor(0);
+            }
+            if (run.text.trim() !== "") {
+              doc.text(run.text, x, verticalShift + 4.5);
+              if (run.underline) {
+                var runWidth = doc.getTextWidth(run.text);
+                doc.line(x, verticalShift + 5.5, x + runWidth, verticalShift + 5.5);
+              }
+            }
+            x += doc.getTextWidth(run.text);
+          });
+          verticalShift += lineHeight;
+        });
+      }
+
       function makeEntry(indicator, parentIndex, depth, numAtLevel, index) {
         var required = Number(indicator.required) === 1 ? " *" : "";
         var number = depth === 0 ? index : parentIndex + "." + subCount;
@@ -689,6 +894,33 @@ var printer = function () {
               doc.setTextColor(255);
               doc.setFont("helvetica");
               splitTitle = doc.splitTextToSize(title, 185);
+              if (splitTitle.length > 2) {
+                //long static text renders as body copy rather than a heading bar
+                var styledSourceSub =
+                  typeof indicator.description !== "undefined" &&
+                  indicator.description !== null &&
+                  indicator.description.length > 0
+                    ? indicator.description
+                    : indicator.name;
+                drawStyledBodyText(
+                  parseStyledSegments(
+                    number + ": " + (styledSourceSub || "") + " " + required
+                  )
+                );
+                verticalShift += 4;
+                doc.setFontSize(12);
+                doc.setFont("Helvetica");
+                doc.setFillColor(30, 70, 125);
+                doc.setTextColor(depth === 0 ? 255 : 0);
+                doc.setDrawColor(0);
+                if (
+                  typeof indicator.child !== "undefined" &&
+                  indicator.child !== null
+                ) {
+                  verticalShift += -4;
+                }
+                break;
+              }
               if (verticalShift + 8 + splitTitle.length * 8 >= height - 40) {
                 doc.rect(
                   10,
@@ -1030,6 +1262,33 @@ var printer = function () {
               //default format is dark-blue header
               doc.setFont("helvetica");
               splitTitle = doc.splitTextToSize(title, 185);
+              if (splitTitle.length > 2) {
+                //long static text renders as body copy rather than a heading bar
+                var styledSource =
+                  typeof indicator.description !== "undefined" &&
+                  indicator.description !== null &&
+                  indicator.description.length > 0
+                    ? indicator.description
+                    : indicator.name;
+                drawStyledBodyText(
+                  parseStyledSegments(
+                    number + ": " + (styledSource || "") + " " + required
+                  )
+                );
+                verticalShift += 4;
+                doc.setFontSize(12);
+                doc.setFont("Helvetica");
+                doc.setFillColor(30, 70, 125);
+                doc.setTextColor(depth === 0 ? 255 : 0);
+                doc.setDrawColor(0);
+                if (
+                  typeof indicator.child !== "undefined" &&
+                  indicator.child !== null
+                ) {
+                  verticalShift += -4;
+                }
+                break;
+              }
               if (verticalShift + 8 + splitTitle.length * 8 >= height - 40) {
                 doc.rect(
                   10,
