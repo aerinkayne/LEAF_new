@@ -13,32 +13,33 @@ $errorNotify = new App\Leaf\ErrorNotify();
 $orgcharts = $db->query("SELECT `site_directory` FROM `sites` WHERE `site_type` = 'orgchart'");
 $dir = '/var/www/html';
 
-$failedArray = [];
 
+$successCount = 0;
+$failCount = 0;
 foreach ($orgcharts as $orgchart) {
 
-    echo "Orgchart: " . $dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php' . "\r\n";
+    echo "Orgchart: " . $dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php';
 
     $scriptPath = realpath($dir . XSSHelpers::xscrub($orgchart['site_directory']) . '/scripts/refreshOrgchartEmployees.php');
     
     if (is_file($scriptPath) && $scriptPath !== false && strpos($scriptPath, $dir) === 0) {
         
-        $response = exec('php ' . $scriptPath) . "\r\n";
+        $response = exec('php ' . $scriptPath);
         
         if($response == '0'){
-            $failedArray[] = XSSHelpers::xscrub($orgchart['site_directory']).' (Failed)';
+            $failCount += 1;
+            echo XSSHelpers::xscrub($orgchart['site_directory']) . " (refreshOrgchartEmployees Failed)\r\n";
+        } else {
+            $successCount += 1;
         }
     } else {
-        $failedArray[] = XSSHelpers::xscrub($orgchart['site_directory']).' (File Not Found)';
-        echo "File was not found\r\n";
+        $failCount += 1;
+        echo XSSHelpers::xscrub($orgchart['site_directory']) . " refreshOrgchartEmployees file was not found\r\n";
     }
 }
 
-// send email this could be brought into the class to allow for reuse
-
-$errorNotify->sendNotification('Orgchart Refresh Error',$failedArray);
-
 $endTime = microtime(true);
 $timeInMinutes = round(($endTime - $startTime) / 60, 2);
-echo "Update took {$timeInMinutes} minutes";
+echo "refreshOrgchartEmployees took {$timeInMinutes} minutes\r\n";
+echo "Success Count: " . $successCount . ", Failure Count: " . $failCount . "\r\n";
 echo date('Y-m-d g:i:s a') . "\r\n";
