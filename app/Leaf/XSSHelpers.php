@@ -171,6 +171,24 @@ class XSSHelpers
 
                         break;
                     // End table related support
+                    // Inline formatting and heading tags that may carry a style attribute (e.g. text color)
+                    case 'b':
+                    case 'i':
+                    case 'u':
+                    case 'strong':
+                    case 'em':
+                    case 'h1':
+                    case 'h2':
+                    case 'h3':
+                    case 'h4':
+                        $pattern[] = '/&lt;' . $tag . ' style=&(quot|#039);(\S.+)&(quot|#039);(\s.+)?&gt;/Ui';
+                        $replace[] = '<' . $tag . ' style="\2">';
+
+                        // cleanup
+                        $pattern[] = '/&lt;(\/)?' . $tag . '(\s.+)?&gt;/U';
+                        $replace[] = '<\1' . $tag . '>';
+
+                        break;
                     default:
                         $pattern[] = '/&lt;(\/)?' . $tag . '(\s.+)?&gt;/U';
                         $replace[] = '<\1' . $tag . '>';
