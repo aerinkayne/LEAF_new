@@ -40,6 +40,6 @@ foreach ($orgcharts as $orgchart) {
 
 $endTime = microtime(true);
 $timeInMinutes = round(($endTime - $startTime) / 60, 2);
-echo "refreshOrgchartEmployees took {$timeInMinutes} minutes";
+echo "refreshOrgchartEmployees took {$timeInMinutes} minutes\r\n";
 echo "Success Count: " . $successCount . ", Failure Count: " . $failCount . "\r\n";
 echo date('Y-m-d g:i:s a') . "\r\n";
