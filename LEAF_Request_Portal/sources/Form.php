@@ -78,7 +78,7 @@ class Form
     public function getAllCategories(): array
     {
         $res = $this->db->prepared_query(
-            'SELECT categoryID, categoryName, categoryDescription FROM categories WHERE disabled = 0 ORDER BY categoryName',
+            'SELECT categoryID, parentID, categoryName, sort, categoryDescription FROM categories WHERE disabled = 0 ORDER BY categoryName',
             array()
         );
 
