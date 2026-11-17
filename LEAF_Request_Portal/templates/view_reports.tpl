@@ -690,12 +690,12 @@ function editLabels_up(id) {
 function editLabels() {
     dialog.setTitle('Edit Labels');
 
-    var buffer = '<table id="labelSorter">';
+    let buffer = '';
 
     if (Object.keys(indicatorSort).length !== 0) {
         resSelectList.sort(function(a, b) {
-            var sortA = indicatorSort[a] == undefined ? 0 : indicatorSort[a];
-            var sortB = indicatorSort[b] == undefined ? 0 : indicatorSort[b];
+            const sortA = indicatorSort[a] == undefined ? 0 : indicatorSort[a];
+            const sortB = indicatorSort[b] == undefined ? 0 : indicatorSort[b];
 
             if(sortA < sortB) {
                 return -1
@@ -707,21 +707,28 @@ function editLabels() {
         });
     }
 
-    for(let i in resSelectList) {
-        if(resIndicatorList[resSelectList[i]] != undefined) {
-            buffer += `<tr id="sortID_${resSelectList[i]}">
+    const resSelIndicators = resSelectList.filter(id => resIndicatorList?.[id] !== undefined)
+    if(resSelIndicators.length > 0) {
+        buffer = '<table id="labelSorter">';
+        resSelIndicators.forEach(ind => {
+            buffer += `<tr id="sortID_${ind}">
                 <td>
-                    <input type="color" aria-label="select header background color" id="colorPicker${resSelectList[i]}" value="#d1dfff" style="height: 26px;" />
-                    <input type="text" aria-label="edit header column text" style="min-width: 400px" id="id_${resSelectList[i]}" value="${resIndicatorList[resSelectList[i]]}"/>
+                    <input type="color" aria-label="select header background color" id="colorPicker${ind}" value="#d1dfff" style="height: 26px;" />
+                    <input type="text" aria-label="edit header column text" style="min-width: 400px" id="id_${ind}" value="${resIndicatorList[ind]}"/>
                 </td>
                 <td>
-                    <button type="button" aria-label="move column down" class="buttonNorm" onclick="editLabels_down(${resSelectList[i]});"><img src="./dynicons/?img=go-down_red.svg&w=16" /></button>
-                    <button type="button" aria-label="move column up" class="buttonNorm" onclick="editLabels_up(${resSelectList[i]});"><img src="./dynicons/?img=go-up.svg&w=16" /></button>
+                    <button type="button" aria-label="move column down" class="buttonNorm" onclick="editLabels_down(${ind});"><img src="./dynicons/?img=go-down_red.svg&w=16" /></button>
+                    <button type="button" aria-label="move column up" class="buttonNorm" onclick="editLabels_up(${ind});"><img src="./dynicons/?img=go-up.svg&w=16" /></button>
                 </td>
-                </tr>`;
-        }
+            </tr>`;
+        });
+        buffer += '</table>';
+    } else {
+        buffer = `<div class="entry_warning bg-yellow-5">
+            <span role="img" alt="warning">⚠️</span> This report does not contain any form field questions.
+        </div>`
     }
-    buffer += '</table>';
+
     dialog.setContent(buffer);
     dialog.show();
 
