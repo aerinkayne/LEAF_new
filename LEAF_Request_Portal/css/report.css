@@ -45,6 +45,111 @@
 .span_1_of_3 {
     width:32.26%
 }
+
+div:has(> #drag_drop_custom_display) {
+    position: relative;
+}
+/* override the drag-drop API default image so that it does not show. */
+#drag_drop_default_img_replacement {
+    position: absolute;
+    left: -9999px;
+    height: 0;
+    width: 0;
+}
+/* replace custom image (it cannot be styled) with a custom display div/card.
+position of this element will need to be programmatically updated during drag events */
+#drag_drop_custom_display {
+    cursor: pointer;
+    position: absolute;
+    left: -9999px;
+    width: 550px;
+    height: 30px;
+    padding: 0.5rem;
+    z-index: 1001;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 4px;
+    box-shadow: 2px 2px 4px 1px rgba(0,0,25,0.25);
+}
+
+#labelSorter {
+    border-collapse: separate;
+    border-spacing: 0 0.75rem; /* vertical space between rows */
+}
+#labelSorter tbody {
+    position: relative;
+}
+#labelSorter tbody.is-dragging * {
+  pointer-events: none;
+}
+#labelSorter tr {
+    position: relative;
+}
+#labelSorter tr td {
+    transition: padding 0.4s ease;
+}
+#labelSorter tr:first-child td {
+  padding-top: 0.5rem;
+}
+#labelSorter tr:last-child td {
+  padding-bottom: 0.5rem;
+}
+/* make element being moved look like an empty slot */
+#labelSorter tr.is_being_dragged {
+    height: 30px;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 2px 2px 8px 2px rgba(0,0,25,0.5) inset !important;
+}
+#labelSorter tr.is_being_dragged * {
+    display: none
+}
+#labelSorter .icon_drag {
+    cursor: grab;
+    padding: 2px 4px;
+    background-color: #eee;
+    font-size: 1rem;
+    font-weight: bold;
+    border-radius: 3px;
+    border: 1px solid #ddd;
+}
+
+/* applied to closest tr tds if it is not at end to add space above */
+tr.entered-drop-zone td {
+    padding-top: calc(30px + 2rem) !important;
+}
+/* applied to the last tr tds if the user is dragging element to end to add space below */
+tr.entered-drop-zone-last td {
+    padding-bottom: calc(30px + 2rem) !important;
+}
+
+/* display ::before styles create a preview display of where the item will be dropped. */
+tr.entered-drop-zone::before, tr.entered-drop-zone-last::before {
+    content: "";
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    display: block;
+    margin: 0;
+    top: calc(-30px - 1rem);
+    left: 0;
+    height: 10px;
+    width: 550px;
+    border-radius: 3px;
+    box-shadow: 2px 2px 4px 1px rgba(0,0,25,0.3) inset;
+    background-color: rgba(0,0,25,0.15);
+    outline: 2px solid #2491ff;
+    transition: height 0.2s ease, opacity 0.2s ease;
+}
+tr.entered-drop-zone-last::before {
+    top: calc(100% + 1rem);
+}
+tr.drop_preview_visible.entered-drop-zone::before,
+tr.drop_preview_visible.entered-drop-zone-last::before {
+    opacity: 1;
+    height: 30px;
+}
+
 @media only screen and (max-width:480px) {
     .col {
         margin:1% 0
