@@ -743,23 +743,22 @@ function editLabels() {
                 event.dataTransfer.dropEffect = 'move';
                 event.dataTransfer.effectAllowed = 'move';
                 event.dataTransfer.setData('text/plain', evCurrentTarget.id);
-                evCurrentTarget.style.height = '30px';
-                evCurrentTarget.classList.add("is_being_dragged");
-                evCurrentTarget.parentElement.classList.add('is-dragging');
                 draggedElID = evCurrentTarget.id;
                 
                 //define/update a min height for a parent element or the dragged item could be dropped.
                 let elDisplay = document.getElementById(`labelSorter`);
                 const currentHeight = +elDisplay.getBoundingClientRect().height.toFixed(0);
                 elDisplay.style.minHeight = currentHeight + 'px';
+                //size set programmatically.  Other styles in CSS class.
+                evCurrentTarget.style.height = '40px';
+                evCurrentTarget.classList.add("is_being_dragged");
+                evCurrentTarget.parentElement.classList.add('is-dragging');
 
-                const elReplacementImg = document.getElementById(`drag_drop_default_img_replacement`);
-                if(elReplacementImg !== null) {
-                    event.dataTransfer.setDragImage(elReplacementImg, 0, 0);
-                    const text = evCurrentTarget.querySelector(`input[type="text"]`)?.value;
-                    if(customDisplay) {
-                        customDisplay.textContent = text;
-                    }
+                const emptyCanvas = document.getElementById('drag_drop_default_img_replacement');
+                event.dataTransfer.setDragImage(emptyCanvas, 0, 0);
+                const text = evCurrentTarget.querySelector(`input[type="text"]`)?.value;
+                if(customDisplay) {
+                    customDisplay.textContent = text;
                 }
             }
         }
@@ -841,16 +840,16 @@ function editLabels() {
      * @param {Object} event adds the drop zone hilite
     */
     const onDragEnter = (event = {}) => {
-        console.log("ENTER 1")
         //remove possible drag-drop related classes
         removeDragDropClasses();
         if(event?.dataTransfer && event.dataTransfer.effectAllowed === 'move' && event?.target?.classList.contains('edit-labels-table')) {
-            console.log("ENTER 2", event);
             let dropTargetTRs = Array.from(document.querySelectorAll('#labelSorter tr'));
             const tableTop = event.target.getBoundingClientRect().top;
             const draggedTr = document.getElementById(draggedElID);
             const draggedTrIndex = dropTargetTRs.indexOf(draggedTr);
             const closestTr = dropTargetTRs.find(item => event.clientY - tableTop <= item.offsetTop + item.offsetHeight/2) || null;
+
+            console.log("table top, dragged tr idx, closest", tableTop, draggedTrIndex, closestTr);
             const isDirectlyAboveCurrentLocation = draggedElID === closestTr?.id;
             const isDirectlyBelowCurrentLocation =
                 (
@@ -866,15 +865,15 @@ function editLabels() {
             if (!isDirectlyAboveCurrentLocation && !isDirectlyBelowCurrentLocation) {
                 let el = null;
                 if (closestTr !== null) {
-                    console.log("closest not null", closestTr);
+                    console.log("closest not null entered-drop-zone", closestTr);
                     el = closestTr;
-                    closestTr.classList.add('entered-drop-zone');
+                    el.classList.add('entered-drop-zone');
                 } else {
                     //element is at bottom, add 'last' styles
                     let lastTR = dropTargetTRs[dropTargetTRs.length - 1]
                     el = lastTR;
-                    console.log("last TR", lastTR);
-                    lastTR.classList.add('entered-drop-zone-last');
+                    console.log("last TR entered-drop-zone-last", el);
+                    el.classList.add('entered-drop-zone-last');
                 }
                 setTimeout(()=>{
                     console.log("add drop_preview_visible class to closest tr");
@@ -886,8 +885,7 @@ function editLabels() {
 
     const resSelIndicators = resSelectList.filter(id => resIndicatorList?.[id] !== undefined)
     if(resSelIndicators.length > 0) {
-        buffer += `<div id="drag_drop_default_img_replacement" aria-hidden="true"></div>
-                   <div id="drag_drop_custom_display" aria-hidden="true"></div>`;
+        buffer += `<canvas id="drag_drop_default_img_replacement" width="1" height="1" aria-hidden="true"></canvas><div id="drag_drop_custom_display" aria-hidden="true"></div>`;
 
         buffer += '<table id="labelSorter" class="edit-labels-table"><tbody class="edit-labels-body" data-effect-allowed="move">';
 
@@ -919,21 +917,18 @@ function editLabels() {
 
     let elSorter = document.querySelector('#labelSorter');
     elSorter.addEventListener('drop', (event) => {
-        console.log("table drop, stop, handler");
         event.stopPropagation();
         onDrop(event);
     });
     elSorter.addEventListener('dragover', (event) => {
-        console.log("table dragover, prevent, handler");
         event.preventDefault();
     });
     elSorter.addEventListener('dragenter', (event) => {
-        console.log("table dragenter, prevent, handler");
         event.preventDefault();
         onDragEnter(event);
     });
     elSorter.addEventListener('dragleave', (event) => {
-        console.log("table dragleave handler");
+        console.log("dleave", event);
         onDragLeave(event);
     });
 
@@ -952,28 +947,33 @@ function editLabels() {
             handleOnDragCustomizations(event);
         });
     });
-    /*
-ul / table body
+/*
+ul / table
     data-effect-allowed="move"
     @drop.stop="onDrop($event)"
     @dragover.prevent
     @dragenter.prevent="onDragEnter"
     @dragleave="onDragLeave">
 
+drop	Drop target	The item is released over a valid drop target.
+dragover	Drop target	A dragged item is moved over a drop target (fires continuously).
+dragenter	Drop target	A dragged item enters the boundaries of a valid drop target.
+dragleave	Drop target	A dragged item leaves a valid drop target.
+
+
 li / tr
     :draggable="true"
     @dragstart.stop="startDrag"
     @dragend.stop="endDrag"
     @drag.stop="handleOnDragCustomizations">
-    
 
 dragstart	Dragged element	The user starts dragging the item.
-drag	Dragged element	The item is actively being dragged (fires continuously).
-dragenter	Drop target	A dragged item enters the boundaries of a valid drop target.
-dragover	Drop target	A dragged item is moved over a drop target (fires continuously).
-dragleave	Drop target	A dragged item leaves a valid drop target.
-drop	Drop target	The item is released over a valid drop target.
 dragend	Dragged element	The drag operation ends (whether dropped on a target or canceled).
+drag	Dragged element	The item is actively being dragged (fires continuously).
+
+
+
+
 
     */
 
