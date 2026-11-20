@@ -58,11 +58,12 @@ div:has(> #drag_drop_custom_display) {
 position of this element will need to be programmatically updated during drag events */
 #drag_drop_custom_display {
     cursor: pointer;
+    pointer-events: none;
     position: absolute;
     left: -9999px;
     width: 550px;
-    height: 30px;
-    padding: 0.5rem;
+    height: 28px;
+    padding: 0.25rem;
     z-index: 1001;
     background-color: white;
     border: 1px solid black;
@@ -70,39 +71,44 @@ position of this element will need to be programmatically updated during drag ev
     box-shadow: 2px 2px 4px 1px rgba(0,0,25,0.25);
 }
 
-#labelSorter {
-    border-collapse: separate;
-    border-spacing: 0 0.75rem; /* vertical space between rows */
+ul#labelSorter {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    max-width: fit-content;
+    flex-direction: column;
+    list-style-type: none;
+    padding: 1px 0; /*top and bottom padding needed for drop area visibility */
+}
+ul#labelSorter * {
+    box-sizing: border-box;
 }
 
-#labelSorter tbody.is-dragging,
-#labelSorter tbody.is-dragging * {
-    pointer-events: none;
-}
-#labelSorter tr {
+ul#labelSorter li[draggable="true"] {
+    margin: 0.5rem 0;
+    width:100%;
+    display: flex;
+    gap: 0 0.5rem;
     position: relative;
+    transition: margin 0.4s ease;
 }
-#labelSorter tr td {
-    transition: padding 0.4s ease;
+ul#labelSorter li[draggable="true"] > div {
+    display: flex;
+    gap: 0.25rem;
 }
-#labelSorter tr:first-child td {
-  border-top: 0.5rem solid transparent;
-}
-#labelSorter tr:last-child td {
-  padding-bottom: 0.5rem;
-}
+
 /* make element being moved look like an empty slot */
-#labelSorter tr.is_being_dragged {
+ul#labelSorter li.is_being_dragged {
     height: 40px;
+    width:100%;
     border-radius: 3px;
     overflow: hidden;
-    box-shadow: 2px 2px 8px 2px rgba(0,0,25,0.5) inset !important;
+    background-color: rgba(0,0,0,0.2) !important;
+    box-shadow: 2px 2px 4px 1px rgba(0,0,25,0.3) inset !important;
 }
-#labelSorter tr.is_being_dragged * {
-    display: none;
-}
-#labelSorter .icon_drag {
+ul#labelSorter .edit-labels-sorter {
     cursor: grab;
+    margin-left: auto;
     padding: 2px 4px;
     background-color: #eee;
     font-size: 1rem;
@@ -110,18 +116,22 @@ position of this element will need to be programmatically updated during drag ev
     border-radius: 3px;
     border: 1px solid #ddd;
 }
-
-/* applied to closest tr tds if it is not at end to add space above */
-tr.entered-drop-zone td {
-    padding-top: calc(40px + 2rem) !important;
+ul#labelSorter li.is_being_dragged .edit-labels-sorter,
+ul#labelSorter li.is_being_dragged * {
+    display: none;
 }
-/* applied to the last tr tds if the user is dragging element to end to add space below */
-tr.entered-drop-zone-last td {
-    padding-bottom: calc(40px + 2rem) !important;
+
+/* applied to closest li if it is not at end of ul list to add space above */
+li.entered-parent-ul-drop-zone {
+    margin-top: calc(40px + 2rem) !important;
+}
+/* applied to the last li if the user is dragging element to end of ul list to add space below */
+li.entered-parent-ul-drop-zone-last {
+    margin-bottom: calc(40px + 2rem) !important;
 }
 
 /* display ::before styles create a preview display of where the item will be dropped. */
-tr.entered-drop-zone::before, tr.entered-drop-zone-last::before {
+li.entered-parent-ul-drop-zone::before, li.entered-parent-ul-drop-zone-last::before {
     content: "";
     position: absolute;
     opacity: 0;
@@ -131,18 +141,18 @@ tr.entered-drop-zone::before, tr.entered-drop-zone-last::before {
     top: calc(-40px - 1rem);
     left: 0;
     height: 10px;
-    width: 550px;
+    width: 100%;
     border-radius: 3px;
     box-shadow: 2px 2px 4px 1px rgba(0,0,25,0.3) inset;
     background-color: rgba(0,0,25,0.15);
     outline: 2px solid #2491ff;
     transition: height 0.2s ease, opacity 0.2s ease;
 }
-tr.entered-drop-zone-last::before {
+li.entered-parent-ul-drop-zone-last::before {
     top: calc(100% + 1rem);
 }
-tr.drop_preview_visible::before,
-tr.drop_preview_visible::before {
+li.drop_preview_visible.entered-parent-ul-drop-zone::before,
+li.drop_preview_visible.entered-parent-ul-drop-zone-last::before {
     opacity: 1;
     height: 40px;
 }

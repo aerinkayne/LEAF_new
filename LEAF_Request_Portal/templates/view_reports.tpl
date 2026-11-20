@@ -714,197 +714,26 @@ function editLabels() {
         });
     }
 
-    let draggedElID = '';
-    let customDisplay = null;
-
-    const removeDragDropClasses = () => {
-        //remove possible drag-drop related classes
-        let prevEls = Array.from(document.querySelectorAll(`#labelSorter tr`));
-        prevEls.forEach(el => {
-            el.classList.remove('entered-drop-zone');
-            el.classList.remove('entered-drop-zone-last');
-            el.classList.remove('drop_preview_visible');
-        });
-    }
-    const startDrag = (event = {}) => {
-        const evCurrentTarget = event?.currentTarget;
-        const evDragIcon = evCurrentTarget.querySelector('.icon_drag');
-        const curTargetRect = evCurrentTarget?.getBoundingClientRect();
-        const iconRect = evDragIcon?.getBoundingClientRect();
-        const iconStart = curTargetRect.x + curTargetRect.width - iconRect.width;
-        const iconEnd = curTargetRect.x + curTargetRect.width;
-        const inBounds = event.clientX > iconStart && event.clientX < iconEnd;
-
-        //restrict action to bounds of visual drag indicator tab
-        if (!inBounds) {
-            event.preventDefault();
-        } else {
-            if(event?.dataTransfer && evCurrentTarget) {
-                event.dataTransfer.dropEffect = 'move';
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', evCurrentTarget.id);
-                draggedElID = evCurrentTarget.id;
-                
-                //define/update a min height for a parent element or the dragged item could be dropped.
-                let elDisplay = document.getElementById(`labelSorter`);
-                const currentHeight = +elDisplay.getBoundingClientRect().height.toFixed(0);
-                elDisplay.style.minHeight = currentHeight + 'px';
-                //size set programmatically.  Other styles in CSS class.
-                evCurrentTarget.style.height = '40px';
-                evCurrentTarget.classList.add("is_being_dragged");
-                evCurrentTarget.parentElement.classList.add('is-dragging');
-
-                const emptyCanvas = document.getElementById('drag_drop_default_img_replacement');
-                event.dataTransfer.setDragImage(emptyCanvas, 0, 0);
-                const text = evCurrentTarget.querySelector(`input[type="text"]`)?.value;
-                if(customDisplay) {
-                    customDisplay.textContent = text;
-                }
-            }
-        }
-    }
-    const endDrag = (event = {}) => {
-        console.log("END", event.target)
-        //reset custom display coords and remove drag class regardless of outcome
-        if(customDisplay){
-            customDisplay.style.left = '-9999px';
-            customDisplay.style.top = '-1000px';
-            customDisplay.textContent = "";
-        }
-        event.target.style.height = 'auto';
-        event.target.classList.remove('is_being_dragged');
-        event.target.parentElement.classList.remove('is-dragging');
-    }
-    const handleOnDragCustomizations = (event = {}) => {
-        //increase the ranges at which window will scroll
-        const scrollBuffer = 75;
-        const y = +event?.clientY; //event y rel to viewport
-        if (y < scrollBuffer || y > window.innerHeight - scrollBuffer) {
-            const scrollIncrement = 4;
-            const sX = window.scrollX;
-            const sY = window.scrollY;
-            const increment = y < scrollBuffer ? -scrollIncrement : scrollIncrement;
-            window.scrollTo(sX, sY + increment);
-        }
-        //update the custom display coordinates
-        if(customDisplay) {
-            const tBodyEl = document.querySelector('#labelSorter tbody');
-            const displayWrapper = document.querySelector('div:has(> #drag_drop_custom_display)');
-            if(tBodyEl !== null && displayWrapper !== null) {
-                const tableRect = tBodyEl.getBoundingClientRect();
-                const wrapperRect = displayWrapper.getBoundingClientRect();
-                customDisplay.style.width = tableRect.width + 'px';
-                customDisplay.style.left = '4px';
-                customDisplay.style.top = y - wrapperRect.y + 'px';
-            }
-        }
-    }
-    const onDrop = (event = {}) => {
-        console.log("DROP", event);
-        const parentEl = event.currentTarget; //NOTE: drop event is on table, the tr is being moved
-        if(parentEl.nodeName === 'TABLE' && event?.dataTransfer && event.dataTransfer.effectAllowed === 'move') {
-            event.preventDefault();
-            console.log("el ID 1", draggedElID);
-            const draggedElID = event.dataTransfer.getData('text');
-            console.log("el ID 2", draggedElID);
-            const elTrToMove = document.getElementById(draggedElID);
-
-            const indID = parseInt(draggedElID.split('_')?.[1]);
-
-            const elsTR = Array.from(document.querySelectorAll(`#labelSorter tr`));
-
-            //find the closest tr to the drop-point and move it if it has changed position
-            const parTop = parentEl.getBoundingClientRect().top;
-            console.log("table top", parTop);
-            const closest = elsTR.find(item => event.clientY - parTop <= item.offsetTop + item.offsetHeight/2) || null;
-            if (closest !== elTrToMove) {
-                try {
-                    parentEl.insertBefore(elTrToMove, closest);
-                } catch(error) {
-                    console.log(error);
-                }
-            }
-            removeDragDropClasses();
-        }
-    }
-    /**
-     * @param {Object} event removes the drop zone hilite
-    */
-    const onDragLeave = (event = {}) => {
-        if(event?.target?.classList.contains('edit-labels-table')){
-            console.log("LEAVE table", event);
-            removeDragDropClasses();
-        }
-    }
-    /**
-     * @param {Object} event adds the drop zone hilite
-    */
-    const onDragEnter = (event = {}) => {
-        //remove possible drag-drop related classes
-        removeDragDropClasses();
-        if(event?.dataTransfer && event.dataTransfer.effectAllowed === 'move' && event?.target?.classList.contains('edit-labels-table')) {
-            let dropTargetTRs = Array.from(document.querySelectorAll('#labelSorter tr'));
-            const tableTop = event.target.getBoundingClientRect().top;
-            const draggedTr = document.getElementById(draggedElID);
-            const draggedTrIndex = dropTargetTRs.indexOf(draggedTr);
-            const closestTr = dropTargetTRs.find(item => event.clientY - tableTop <= item.offsetTop + item.offsetHeight/2) || null;
-
-            console.log("table top, dragged tr idx, closest", tableTop, draggedTrIndex, closestTr);
-            const isDirectlyAboveCurrentLocation = draggedElID === closestTr?.id;
-            const isDirectlyBelowCurrentLocation =
-                (
-                    //at the end and the dragged item is last
-                    closestTr === null && dropTargetTRs.length - 1 === draggedTrIndex
-                    ||
-                    //next tr is immediately next to the dragged one
-                    closestTr !== null &&
-                    dropTargetTRs?.[dropTargetTRs.indexOf(draggedTr) + 1]?.id === closestTr?.id
-                )
-
-            //don't bother doing anything further if it's in the same location
-            if (!isDirectlyAboveCurrentLocation && !isDirectlyBelowCurrentLocation) {
-                let el = null;
-                if (closestTr !== null) {
-                    console.log("closest not null entered-drop-zone", closestTr);
-                    el = closestTr;
-                    el.classList.add('entered-drop-zone');
-                } else {
-                    //element is at bottom, add 'last' styles
-                    let lastTR = dropTargetTRs[dropTargetTRs.length - 1]
-                    el = lastTR;
-                    console.log("last TR entered-drop-zone-last", el);
-                    el.classList.add('entered-drop-zone-last');
-                }
-                setTimeout(()=>{
-                    console.log("add drop_preview_visible class to closest tr");
-                    el.classList.add('drop_preview_visible');
-                }, 150);
-            }
-        }
-    }
-
     const resSelIndicators = resSelectList.filter(id => resIndicatorList?.[id] !== undefined)
     if(resSelIndicators.length > 0) {
-        buffer += `<canvas id="drag_drop_default_img_replacement" width="1" height="1" aria-hidden="true"></canvas><div id="drag_drop_custom_display" aria-hidden="true"></div>`;
-
-        buffer += '<table id="labelSorter" class="edit-labels-table"><tbody class="edit-labels-body" data-effect-allowed="move">';
+        buffer += '<canvas id="drag_drop_default_img_replacement" width="1" height="1" aria-hidden="true"></canvas>';
+        buffer += '<div id="drag_drop_custom_display" aria-hidden="true"></div>';
+        buffer += '<ul id="labelSorter" class="edit-labels-list" data-effect-allowed="move">';
 
         resSelIndicators.forEach(ind => {
-            buffer += `<tr id="sortID_${ind}" draggable="true">
-                <td>
+            buffer += `<li id="sortID_${ind}" draggable="true">
+                <div>
                     <input type="color" aria-label="select header background color" id="colorPicker${ind}" value="#d1dfff" style="height: 26px;" />
                     <input type="text" aria-label="edit header column text" style="min-width: 400px" id="id_${ind}" value="${resIndicatorList[ind]}"/>
-                </td>
-                <td>
-                    <button type="button" aria-label="move column down" class="buttonNorm" onclick="editLabels_down(${ind});"><img src="./dynicons/?img=go-down_red.svg&w=16" /></button>
-                    <button type="button" aria-label="move column up" class="buttonNorm" onclick="editLabels_up(${ind});"><img src="./dynicons/?img=go-up.svg&w=16" /></button>
-                </td>
-                <td class="edit-labels-sorter">
-                    <div role="img" aria-hidden="true" alt="" class="icon_drag" title="'drag to move indicatorID ${ind}">∷</div>
-                </td>
-            </tr>`;
+                </div>
+                <div>
+                    <button type="button" aria-label="move column down" class="buttonNorm" onclick="editLabels_down(${ind});"><img src="./dynicons/?img=go-down_red.svg&w=16" alt=""></button>
+                    <button type="button" aria-label="move column up" class="buttonNorm" onclick="editLabels_up(${ind});"><img src="./dynicons/?img=go-up.svg&w=16" alt=""></button>
+                </div>
+                <div class="edit-labels-sorter" role="img" aria-hidden="true" alt="" title="'drag to move indicatorID ${ind}">∷</div>
+            </li>`;
         });
-        buffer += '</tbody></table>';
+        buffer += '</ul>';
     } else {
         buffer += `<div class="entry_warning bg-yellow-5">
             <span role="img" alt="warning">⚠️</span> This report does not contain any form field questions.
@@ -913,69 +742,6 @@ function editLabels() {
 
     dialog.setContent(buffer);
     dialog.show();
-    customDisplay = document.getElementById('drag_drop_custom_display');
-
-    let elSorter = document.querySelector('#labelSorter');
-    elSorter.addEventListener('drop', (event) => {
-        event.stopPropagation();
-        onDrop(event);
-    });
-    elSorter.addEventListener('dragover', (event) => {
-        event.preventDefault();
-    });
-    elSorter.addEventListener('dragenter', (event) => {
-        event.preventDefault();
-        onDragEnter(event);
-    });
-    elSorter.addEventListener('dragleave', (event) => {
-        console.log("dleave", event);
-        onDragLeave(event);
-    });
-
-
-    document.querySelectorAll('#labelSorter tr[draggable="true"]').forEach(row => {
-        row.addEventListener('dragstart', (event) => {
-            event.stopPropagation();
-            startDrag(event);
-        });
-        row.addEventListener('dragend', (event) => {
-            event.stopPropagation();
-            endDrag(event);
-        });
-        row.addEventListener('drag', (event) => {
-            event.stopPropagation();
-            handleOnDragCustomizations(event);
-        });
-    });
-/*
-ul / table
-    data-effect-allowed="move"
-    @drop.stop="onDrop($event)"
-    @dragover.prevent
-    @dragenter.prevent="onDragEnter"
-    @dragleave="onDragLeave">
-
-drop	Drop target	The item is released over a valid drop target.
-dragover	Drop target	A dragged item is moved over a drop target (fires continuously).
-dragenter	Drop target	A dragged item enters the boundaries of a valid drop target.
-dragleave	Drop target	A dragged item leaves a valid drop target.
-
-
-li / tr
-    :draggable="true"
-    @dragstart.stop="startDrag"
-    @dragend.stop="endDrag"
-    @drag.stop="handleOnDragCustomizations">
-
-dragstart	Dragged element	The user starts dragging the item.
-dragend	Dragged element	The drag operation ends (whether dropped on a target or canceled).
-drag	Dragged element	The item is actively being dragged (fires continuously).
-
-
-
-
-
-    */
 
     resSelectList.map(function(checkedIndicator) {
         if(resIndicatorList[checkedIndicator] != undefined) {
@@ -992,8 +758,192 @@ drag	Dragged element	The item is actively being dragged (fires continuously).
         }
     });
 
+    if(resSelIndicators.length > 1) {
+        let draggedElID = '';
+        let customDisplay = document.getElementById('drag_drop_custom_display');
+
+        const removeDragDropClasses = () => {
+            //remove possible drag-drop related classes
+            let prevEls = Array.from(document.querySelectorAll(`ul#labelSorter > li`));
+            prevEls.forEach(el => {
+                el.classList.remove('entered-parent-ul-drop-zone');
+                el.classList.remove('entered-parent-ul-drop-zone-last');
+                el.classList.remove('drop_preview_visible');
+            });
+        }
+        const startDrag = (event = {}) => {
+            const evCurrentTarget = event?.currentTarget;
+            const evDragIcon = evCurrentTarget.querySelector('.edit-labels-sorter');
+            const curTargetRect = evCurrentTarget?.getBoundingClientRect();
+            const iconRect = evDragIcon?.getBoundingClientRect();
+            const iconStart = curTargetRect.x + curTargetRect.width - iconRect.width;
+            const iconEnd = curTargetRect.x + curTargetRect.width;
+            const inBounds = event.clientX > iconStart && event.clientX < iconEnd;
+            //restrict action to bounds of visual drag indicator tab
+            if (!inBounds) {
+                event.preventDefault();
+            } else {
+                if(event?.dataTransfer && evCurrentTarget) {
+                    event.dataTransfer.dropEffect = 'move';
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', evCurrentTarget.id);
+                    draggedElID = evCurrentTarget.id;
+                    
+                    //define/update a min height for a parent element or the dragged item could be dropped.
+                    let elDisplay = document.getElementById(`labelSorter`);
+                    const currentHeight = +elDisplay.getBoundingClientRect().height.toFixed(0);
+                    elDisplay.style.minHeight = currentHeight + 'px';
+                    //size set programmatically.  Other styles in CSS class.
+                    evCurrentTarget.style.height = '40px';
+                    evCurrentTarget.classList.add("is_being_dragged");
+
+                    const emptyCanvas = document.getElementById('drag_drop_default_img_replacement');
+                    event.dataTransfer.setDragImage(emptyCanvas, 0, 0);
+                    const text = evCurrentTarget.querySelector(`input[type="text"]`)?.value;
+                    if(customDisplay) {
+                        customDisplay.textContent = text;
+                    }
+                }
+            }
+        }
+        const endDrag = (event = {}) => {
+            //reset custom display coords and remove drag class regardless of outcome
+            if(customDisplay){
+                customDisplay.style.left = '-9999px';
+                customDisplay.style.top = '-1000px';
+                customDisplay.textContent = "";
+            }
+            event.target.style.height = 'auto';
+            event.target.classList.remove('is_being_dragged');
+        }
+        const handleOnDragCustomizations = (event = {}) => {
+            //increase the ranges at which window will scroll
+            const scrollBuffer = 75;
+            const y = +event?.clientY; //event y rel to viewport
+            if (y < scrollBuffer || y > window.innerHeight - scrollBuffer) {
+                const scrollIncrement = 4;
+                const sX = window.scrollX;
+                const sY = window.scrollY;
+                const increment = y < scrollBuffer ? -scrollIncrement : scrollIncrement;
+                window.scrollTo(sX, sY + increment);
+            }
+            //update the custom display coordinates
+            if(customDisplay) {
+                const listEl = document.getElementById('labelSorter');
+                const displayWrapper = document.querySelector('div:has(> #drag_drop_custom_display)');
+                if(listEl !== null && displayWrapper !== null) {
+                    const listRect = listEl.getBoundingClientRect();
+                    const wrapperRect = displayWrapper.getBoundingClientRect();
+                    customDisplay.style.width = listRect.width + 'px';
+                    customDisplay.style.left = '0px';
+                    customDisplay.style.top = y - wrapperRect.y + 'px';
+                }
+            }
+        }
+        const onDrop = (event = {}) => {
+            const parentListEl = event.currentTarget; //NOTE: drop event is on ul, the li is being moved
+            if(parentListEl.nodeName === 'UL' && event?.dataTransfer && event.dataTransfer.effectAllowed === 'move') {
+                event.preventDefault();
+                const draggedElID = event.dataTransfer.getData('text');
+                const elLiToMove = document.getElementById(draggedElID);
+
+                const elsLI = Array.from(parentListEl.querySelectorAll(`li`));
+                //find the closest tr to the drop-point and move it if it has changed position
+                const parTop = parentListEl.getBoundingClientRect().top;
+                const closest = elsLI.find(item => event.clientY - parTop <= item.offsetTop + item.offsetHeight/2) || null;
+                if (closest !== elLiToMove) {
+                    try {
+                        parentListEl.insertBefore(elLiToMove, closest);
+                    } catch(error) {
+                        console.log(error);
+                    }
+                }
+                removeDragDropClasses();
+            }
+        }
+        /**
+         * @param {Object} event removes the drop zone hilite
+        */
+        const onDragLeave = (event = {}) => {
+            if(event?.target?.classList.contains('edit-labels-list')){
+                removeDragDropClasses();
+            }
+        }
+        /**
+         * @param {Object} event adds the drop zone hilite
+        */
+        const onDragEnter = (event = {}) => {
+            //remove possible drag-drop related classes
+            removeDragDropClasses();
+            if(event?.dataTransfer && event.dataTransfer.effectAllowed === 'move' && event?.target?.classList.contains('edit-labels-list')) {
+                let dropTargetLIs = Array.from(document.querySelectorAll('ul#labelSorter > li'));
+                const listTop = event.target.getBoundingClientRect().top;
+                const draggedLi = document.getElementById(draggedElID);
+                const draggedLiIndex = dropTargetLIs.indexOf(draggedLi);
+                const closestLi = dropTargetLIs.find(item => event.clientY - listTop <= item.offsetTop + item.offsetHeight/2) || null;
+
+                const isDirectlyAboveCurrentLocation = draggedElID === closestLi?.id;
+                const isDirectlyBelowCurrentLocation = (
+                    //at the end and the dragged item is last
+                    closestLi === null && dropTargetLIs.length - 1 === draggedLiIndex
+                    ||
+                    //next tr is immediately next to the dragged one
+                    closestLi !== null &&
+                    dropTargetLIs?.[dropTargetLIs.indexOf(draggedLi) + 1]?.id === closestLi?.id
+                );
+
+                //don't bother doing anything further if it's in the same location
+                if (!isDirectlyAboveCurrentLocation && !isDirectlyBelowCurrentLocation) {
+                    let el = null;
+                    if (closestLi !== null) {
+                        el = closestLi;
+                        el.classList.add('entered-parent-ul-drop-zone');
+                    } else {
+                        //element is at bottom, add 'last' styles
+                        el = dropTargetLIs[dropTargetLIs.length - 1];
+                        el.classList.add('entered-parent-ul-drop-zone-last');
+                    }
+                    setTimeout(()=>{
+                        el.classList.add('drop_preview_visible');
+                    }, 150);
+                }
+            }
+        }
+        
+        let elSorter = document.querySelector('ul#labelSorter');
+        elSorter.addEventListener('drop', (event) => {
+            event.stopPropagation();
+            onDrop(event);
+        });
+        elSorter.addEventListener('dragover', (event) => {
+            event.preventDefault();
+        });
+        elSorter.addEventListener('dragenter', (event) => {
+            event.preventDefault();
+            onDragEnter(event);
+        });
+        elSorter.addEventListener('dragleave', (event) => {
+            onDragLeave(event);
+        });
+
+        document.querySelectorAll('ul#labelSorter > li[draggable="true"]').forEach(row => {
+            row.addEventListener('dragstart', (event) => {
+                event.stopPropagation();
+                startDrag(event);
+            });
+            row.addEventListener('dragend', (event) => {
+                event.stopPropagation();
+                endDrag(event);
+            });
+            row.addEventListener('drag', (event) => {
+                event.stopPropagation();
+                handleOnDragCustomizations(event);
+            });
+        });
+    }
+
     dialog.setSaveHandler(function() {
-        $('#labelSorter tr').each(function(i) {
+        $('#labelSorter > li').each(function(i) {
             var curID = this.id.substr(7);
             indicatorSort[curID] = i + 1;
         });
