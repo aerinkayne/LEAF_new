@@ -1284,7 +1284,7 @@ export default {
                 <!-- FORM EDITING AND ENTRY PREVIEW -->
                 <div id="form_entry_and_preview">
                     <!-- visually / access hidden elements used for the drag/drop display -->
-                    <div id="drag_drop_default_img_replacement" aria-hidden="true"></div>
+                    <canvas id="drag_drop_default_img_replacement" aria-hidden="true" width="1" height="1"></canvas>
                     <div id="drag_drop_custom_display" ref="drag_drop_custom_display" aria-hidden="true"></div>
 
                     <div class="printformblock" :data-update-key="updateKey">

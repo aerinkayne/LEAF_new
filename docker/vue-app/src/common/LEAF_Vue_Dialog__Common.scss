@@ -373,9 +373,7 @@ API image replacement, custom display, and drop area list styling
 /* override the drag-drop API default image so that it does not show. */
 #drag_drop_default_img_replacement {
     position: absolute;
-    left: -9999px;
-    height: 0;
-    width: 0;
+    pointer-events: none;
 }
 /* replace custom image (it cannot be styled) with a custom display div/card.
 position of this element will need to be programmatically updated during drag events */
